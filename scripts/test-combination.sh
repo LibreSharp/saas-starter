@@ -4,6 +4,8 @@
 #
 #   scripts/test-combination.sh <marten|efcore> <none|identity|saas>   [output folder]
 #
+# ASPIRE=true also adds the Aspire AppHost (--Aspire true), which the build then covers.
+#
 # Needs Docker running (the API tests start PostgreSQL). Installs this folder as the
 # saas-starter template (replacing any installed version); `dotnet new uninstall ./` removes it.
 set -euo pipefail
@@ -15,7 +17,7 @@ out=${3:-${TMPDIR:-/tmp}/saas-starter-$persistence-$auth}
 
 dotnet new install "$repo" --force > /dev/null
 rm -rf "$out"
-dotnet new saas-starter -n MyApp -o "$out" --Persistence "$persistence" --Auth "$auth" --IncludeTests true > /dev/null
+dotnet new saas-starter -n MyApp -o "$out" --Persistence "$persistence" --Auth "$auth" --IncludeTests true --Aspire "${ASPIRE:-false}" > /dev/null
 echo "Generated $out"
 
 cd "$out"

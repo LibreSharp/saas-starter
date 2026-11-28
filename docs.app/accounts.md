@@ -12,8 +12,15 @@ and `features/admin/`. For how each part protects users, see
 
 - **Tokens.** Login returns a short-lived access token (a JWT) and a refresh token. The client
   refreshes automatically when a request gets a 401; each refresh replaces the refresh token, and
-  reusing an old one revokes the user's tokens. Tokens are kept in memory, not in browser
-  storage, so reloading the page signs you out. Lifetimes are under `Jwt` in `appsettings.json`.
+  reusing an old one revokes the user's tokens. Lifetimes are under `Jwt` in `appsettings.json`.
+- **Reloading the page.** By default tokens are kept in memory, not in browser storage, so
+  reloading the page signs you out. To keep people signed in across reloads, set
+  `VITE_TOKEN_STORAGE=session` in `src/Client/.env` and rebuild the client: the refresh token is
+  then also kept in the tab's `sessionStorage`, and a reloaded page exchanges it for new tokens.
+  The access token stays in memory. Two costs: a script injected into the page could read the
+  refresh token from `sessionStorage`, and duplicating a tab copies it, so both tabs use the same
+  refresh token and reuse detection signs both out. A new tab (not a duplicate) needs its own login
+  either way.
 - **Ways to sign in:** email and password, a passkey, or Google/GitHub when configured.
 <!--#if (Saas) -->
 - **Data belongs to organisations.** Each user works in one organisation at a time (see

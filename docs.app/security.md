@@ -33,6 +33,9 @@ What the app does to protect its users and data, and what's left to you when you
   a few minutes. Refresh tokens are stored only as hashes, replaced on every use, and reusing an
   old one (a sign it was stolen) signs the user out everywhere. The browser keeps tokens in memory,
   never in `localStorage`, so injected scripts can't read them from storage.
+  `VITE_TOKEN_STORAGE=session` (in `src/Client/.env`) trades some of that for staying signed in
+  across reloads: the refresh token is then also in the tab's `sessionStorage`
+  ([details](accounts.md#signing-in)).
 - **The signing key is checked at startup:** outside Development the app refuses to start with a
   missing, too-short or development key.
 - **Email ownership is verified.** New accounts must confirm their email before they can log in,

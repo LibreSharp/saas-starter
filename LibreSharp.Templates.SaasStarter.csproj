@@ -27,7 +27,7 @@
     <None Include="nuget/README.md" Pack="true" PackagePath="/" />
     <Content Include=".template.config\**\*" />
     <Content Include="src\**\*"
-             Exclude="src\**\bin\**;src\**\obj\**;src\**\node_modules\**;src\**\dist\**;src\**\*.user" />
+             Exclude="src\**\bin\**;src\**\obj\**;src\**\node_modules\**;src\**\dist\**;src\**\*.user;src\ApiHost\data\**" />
     <Content Include="tests\**\*"
              Exclude="tests\**\bin\**;tests\**\obj\**;tests\**\*.user;tests\**\node_modules\**;tests\**\test-results\**;tests\**\playwright-report\**" />
     <Content Include="docker-compose.yml" />

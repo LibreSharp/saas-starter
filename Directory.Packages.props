@@ -66,6 +66,20 @@
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
 <!--#endif -->
   </ItemGroup>
+<!--#if (Aspire) -->
+
+  <!-- The Aspire AppHost (src/ApiHost.AppHost), development only. Aspire is MIT licensed, and so is
+       the Community Toolkit's Mailpit integration. -->
+  <ItemGroup>
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.0" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.0" />
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.0" />
+    <PackageVersion Include="Aspire.Hosting.JavaScript" Version="17.0.0" />
+<!--#if (Identity) -->
+    <PackageVersion Include="CommunityToolkit.Aspire.Hosting.MailPit" Version="17.0.0" />
+<!--#endif -->
+  </ItemGroup>
+<!--#endif -->
 <!--#if (IncludeTests) -->
 
   <!-- Tests (tests/ApiHost.Tests) -->

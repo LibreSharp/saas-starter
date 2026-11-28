@@ -1,5 +1,6 @@
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { setRestoring } from '../../lib/api/authTokens'
 import { server } from '../../test/server'
 import { GuestOnly, RequireAdmin, RequireAuth } from './routeGuards'
 import { meHandler, renderWithAuth, signIn } from './testing'
@@ -23,6 +24,18 @@ describe('route guards', () => {
 
     expect(await screen.findByText('Login page')).toBeInTheDocument()
     expect(router.state.location.state).toMatchObject({ from: { pathname: '/settings' } })
+  })
+
+  it('waits while a reloaded page signs back in, instead of sending the user to log in', async () => {
+    setRestoring(true)
+    renderWithAuth(routes, '/settings')
+    expect(screen.queryByText('Login page')).not.toBeInTheDocument()
+
+    act(() => {
+      signIn()
+      setRestoring(false)
+    })
+    expect(await screen.findByText('Settings page')).toBeInTheDocument()
   })
 
   it('lets signed-in users through', async () => {

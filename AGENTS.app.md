@@ -28,6 +28,9 @@ for common changes.
 <!--#endif -->
 | Run the API | `docker compose up -d` then `dotnet run --project src/ApiHost` |
 | Run the client | `npm run dev` in `src/Client` |
+<!--#if (Aspire) -->
+| Run everything (database, Mailpit, API, client) with the Aspire dashboard | `dotnet run --project src/ApiHost.AppHost` |
+<!--#endif -->
 | Test the client | `npm test` in `src/Client` (`npm run test:watch` while working) |
 <!--#if (IncludeTests) -->
 | End-to-end tests (the app running) | `npm test` in `tests/e2e` (see README.md) |

@@ -7,6 +7,8 @@ export type LoginResult = { ok: true } | { ok: false; error: string; reason?: Lo
 
 export interface AuthContextValue {
   isAuthenticated: boolean
+  // Signing back in after a reload (VITE_TOKEN_STORAGE=session): not known yet whether signed in.
+  isRestoring: boolean
   login: (email: string, password: string) => Promise<LoginResult>
   register: (email: string, password: string) => Promise<{ ok: true } | { ok: false; error: string }>
   logout: () => Promise<void>

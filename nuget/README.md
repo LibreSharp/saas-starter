@@ -43,6 +43,7 @@ and read the app's emails in Mailpit at http://localhost:8025.
 | `--Persistence` | `marten`, `efcore` | `marten` | Marten (documents and event sourcing) or EF Core |
 | `--Auth` | `none`, `identity`, `saas` | `saas` | `identity`: accounts with ASP.NET Core Identity and JWT, email confirmation, roles and a back office, Google/GitHub sign-in and passkeys. `saas`: accounts plus organisations, with members, roles and invitations, plans, trials, limits, Stripe billing and a back office for customers |
 | `--IncludeTests` | `true`, `false` | `true` | Integration tests against a real Postgres |
+| `--Aspire` | `true`, `false` | `false` | An Aspire AppHost that starts everything for development, with the Aspire dashboard |
 
 ## What you get
 
@@ -71,6 +72,8 @@ and read the app's emails in Mailpit at http://localhost:8025.
   receiving webhooks.
 - **Notifications and your data** (with accounts): a live notifications list, emailed with
   one-click unsubscribe, and "Download your data" (GDPR, PDPA).
+- **Optional Aspire AppHost** (`--Aspire true`): one command starts PostgreSQL, Mailpit, the API
+  and the Vite dev server, with the Aspire dashboard.
 - **File storage:** one `IFileStorage` interface with signed upload and download URLs, on local
   disk, any S3-compatible store (AWS, Cloudflare R2, Backblaze B2, Google Cloud Storage,
   self-hosted SeaweedFS or Garage) or Azure Blob Storage, chosen in configuration.
@@ -90,6 +93,14 @@ and read the app's emails in Mailpit at http://localhost:8025.
   including passkeys; and end-to-end tests with Playwright.
 
 Every option combination is built, tested and published in CI on each change.
+
+## Changes in 0.6.0
+
+- **File storage** in every app: local disk, any S3-compatible store or Azure Blob Storage, behind
+  one `IFileStorage` interface.
+- **Profile pictures** (uploaded, else Gravatar, else initials) and **organisation logos**.
+- **`--Aspire true`**: an Aspire AppHost for development. **`VITE_TOKEN_STORAGE=session`**: stay
+  signed in across page reloads.
 
 ## Changes in 0.5.0
 

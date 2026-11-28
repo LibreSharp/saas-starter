@@ -18,7 +18,12 @@ Wolverine messages and handlers, and .NET runtime metrics
 (`src/ApiHost/Observability/OpenTelemetrySetup.cs`). Nothing is sent anywhere until you set
 `OTEL_EXPORTER_OTLP_ENDPOINT`.
 
+<!--#if (Aspire) -->
+The Aspire AppHost shows all of this without any set-up ([how](how-to/run-with-aspire.md)). Without
+it, to see it locally in the standalone Aspire dashboard:
+<!--#else -->
 To see it locally in the Aspire dashboard:
+<!--#endif -->
 
 ```bash
 docker compose --profile observability up -d     # dashboard on http://localhost:18888

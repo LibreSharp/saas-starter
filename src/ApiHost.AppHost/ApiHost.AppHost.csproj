@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Aspire's AppHost (the Aspire option): running this project starts PostgreSQL,
+       Mailpit, the API and the Vite dev server, and opens the Aspire dashboard with their logs,
+       traces and metrics. Development only: production stays deploy/docker-compose.yml. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <PackageReference Include="Aspire.Hosting.JavaScript" />
+<!--#if (Identity) -->
+    <PackageReference Include="CommunityToolkit.Aspire.Hosting.MailPit" />
+<!--#endif -->
+  </ItemGroup>
+
+</Project>

@@ -13,8 +13,9 @@ export interface AuthLocationState {
 // Layout route for pages that need a login: sends signed-out users to /login, remembering
 // where they were going. Also runs on logout, which therefore lands on /login.
 export function RequireAuth() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, isRestoring } = useAuth()
   const location = useLocation()
+  if (isRestoring) return null
   if (!isAuthenticated) {
     return <Navigate to="/login" replace state={{ from: location } satisfies AuthLocationState} />
   }
@@ -24,8 +25,9 @@ export function RequireAuth() {
 // Layout route for the signed-out pages (/login, /register, password reset): once signed in,
 // continue to the page the user was going to, or the Todos.
 export function GuestOnly() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, isRestoring } = useAuth()
   const state = useLocation().state as AuthLocationState | null
+  if (isRestoring) return null
   if (isAuthenticated) {
     return <Navigate to={state?.from ? `${state.from.pathname}${state.from.search ?? ''}` : '/todos'} replace />
   }

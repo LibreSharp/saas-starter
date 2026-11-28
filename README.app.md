@@ -12,6 +12,18 @@ In production the API also serves the built React app, so it deploys as one serv
 ## Run it
 
 You need the .NET 11 SDK, Node.js 22.22 or later, and Docker with the Compose plugin.
+<!--#if (Aspire) -->
+
+**With Aspire**, one command starts the database, the API and the dev server, and opens a
+dashboard with their logs and traces ([how](docs/how-to/run-with-aspire.md)):
+
+```bash
+cd src/Client && npm install && cd ../..
+dotnet run --project src/ApiHost.AppHost        # then open http://localhost:5173
+```
+
+Or start each part yourself:
+<!--#endif -->
 
 ```bash
 docker compose up -d                  # PostgreSQL on localhost:5432
@@ -76,6 +88,9 @@ src/ApiHost/
   Identity/Email/         Account emails: messages, their handler, and the SMTP sender (MailKit)
   Identity/External/      Google and GitHub set-up, and linking a provider's account to a user
   Identity/Passkeys/      Passkey set-up (Identity's WebAuthn support)
+<!--#endif -->
+<!--#if (Aspire) -->
+src/ApiHost.AppHost/      Aspire AppHost: starts everything for development, with the dashboard
 <!--#endif -->
 src/Client/src/
   root.tsx, App.tsx       The HTML document (with the description and link-preview tags), and the page frame

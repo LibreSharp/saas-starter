@@ -15,7 +15,8 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:5133',
+        // The API's address: from Aspire when it starts the dev server (--aspire), else the default.
+        target: process.env.services__api__http__0 ?? 'http://localhost:5133',
         changeOrigin: true,
         // Also proxy the SignalR WebSocket (/api/hub) used for live updates.
         ws: true,

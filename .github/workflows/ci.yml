@@ -39,6 +39,34 @@ jobs:
               diff -r "$RUNNER_TEMP/out/package-$persistence-$auth" "$RUNNER_TEMP/out/folder-$persistence-$auth"
             done
           done
+          args="--Auth saas --IncludeTests true --Aspire true"
+          dotnet new saas-starter -n MyApp -o "$RUNNER_TEMP/out/package-aspire" $args --debug:custom-hive "$RUNNER_TEMP/hive-package"
+          dotnet new saas-starter -n MyApp -o "$RUNNER_TEMP/out/folder-aspire" $args --debug:custom-hive "$RUNNER_TEMP/hive-folder"
+          diff -r "$RUNNER_TEMP/out/package-aspire" "$RUNNER_TEMP/out/folder-aspire"
+
+  # --Aspire only adds the AppHost project (development only), so build it for every Persistence
+  # and Auth choice rather than rerunning the whole matrix's tests with it.
+  aspire:
+    name: aspire · ${{ matrix.persistence }} · auth=${{ matrix.auth }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        persistence: [marten, efcore]
+        auth: [none, identity, saas]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Generate with --Aspire true and build (warnings are errors)
+        run: |
+          dotnet new install ./
+          dotnet new saas-starter -n MyApp -o "$RUNNER_TEMP/MyApp" --Persistence ${{ matrix.persistence }} --Auth ${{ matrix.auth }} --IncludeTests false --Aspire true
+          dotnet build "$RUNNER_TEMP/MyApp/MyApp.slnx" -warnaserror
 
   template:
     name: ${{ matrix.persistence }} · auth=${{ matrix.auth }} · tests=${{ matrix.tests }}

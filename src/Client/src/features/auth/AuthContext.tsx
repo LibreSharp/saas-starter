@@ -1,18 +1,25 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { api } from '../../lib/api/client'
-import { getTokens, setTokens, subscribeTokens } from '../../lib/api/authTokens'
+import { api, restoreSession } from '../../lib/api/client'
+import { getTokens, isRestoring, setTokens, subscribeTokens } from '../../lib/api/authTokens'
 import { problemMessage } from '../../lib/api/problemDetails'
 import { authOptionsKey } from './authQueries'
 import { AuthContext, type LoginRefusal, type LoginResult } from './useAuth'
 
 const signedOut = () => null
+const notRestoring = () => false
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  // Signed out while the build pre-renders public pages, and when the app first starts (tokens
-  // are kept in memory only).
+  // Signed out while the build pre-renders public pages, and when the app first starts (unless
+  // the session is kept across reloads: see authTokens.ts).
   const tokens = useSyncExternalStore(subscribeTokens, getTokens, signedOut)
+  const restoring = useSyncExternalStore(subscribeTokens, isRestoring, notRestoring)
   const queryClient = useQueryClient()
+
+  // With VITE_TOKEN_STORAGE=session, sign back in after a reload.
+  useEffect(() => {
+    void restoreSession()
+  }, [])
 
   // Just signed out (logout, or a refresh token that was rejected): drop the user's cached data,
   // so the next person to log in on this browser never sees the previous user's Todos. Only on
@@ -55,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated: tokens !== null, login, register, logout }}>
+    <AuthContext.Provider value={{ isAuthenticated: tokens !== null, isRestoring: restoring, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   )

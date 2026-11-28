@@ -1,6 +1,9 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/ApiHost/ApiHost.csproj" />
+<!--#if (Aspire) -->
+    <Project Path="src/ApiHost.AppHost/ApiHost.AppHost.csproj" />
+<!--#endif -->
   </Folder>
 <!--#if (IncludeTests) -->
   <Folder Name="/tests/">

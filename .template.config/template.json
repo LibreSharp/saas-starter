@@ -62,6 +62,12 @@
       "datatype": "bool",
       "defaultValue": "true",
       "description": "Include the test projects"
+    },
+    "Aspire": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Add an Aspire AppHost that starts PostgreSQL, Mailpit, the API and the Vite dev server with one command, with the Aspire dashboard"
     }
   },
   "SpecialCustomOperations": {
@@ -269,6 +275,10 @@
         {
           "condition": "(!Saas)",
           "exclude": [ "src/ApiHost/Data/EfCore/Migrations.WithSaas/**" ]
+        },
+        {
+          "condition": "(!Aspire)",
+          "exclude": [ "src/ApiHost.AppHost/**", "docs.app/how-to/run-with-aspire.md" ]
         },
         {
           "condition": "(IsEfCore && Identity && !Saas)",

@@ -323,7 +323,7 @@ from that real use rather than designed in advance.
 - [ ] **Webhooks that switch themselves off** after failing for days, with an email to owners.
 - [ ] **API keys for `--Auth identity`**, belonging to a user rather than an organisation.
 
-### v0.6
+### v0.6.0
 
 
 - [x] **File storage** behind one `IFileStorage` interface (signed upload and download URLs,
@@ -368,15 +368,20 @@ from that real use rather than designed in advance.
 - [ ] **Upload rules for larger files** with the first feature that needs them (attachments,
       imports): size and type checks after a signed upload (S3 and Azure can't limit a signed
       upload's size), and storage per organisation counted towards plan limits.
-- [ ] **`--aspire`**, off by default: adds an Aspire AppHost and ServiceDefaults project, so one
-      command starts PostgreSQL, Mailpit, the API and the Vite dev server, with the Aspire
-      dashboard showing logs, traces and metrics (Wolverine and Marten emit OpenTelemetry data).
-      Aspire is MIT licensed. Docker Compose stays the default for local development, and
-      production stays Docker Compose with Caddy, whichever option is chosen. Another yes/no
-      option doubles the CI combinations, so consider it after `--Auth` lands, and test
-      `--aspire` builds without rerunning every combination's full test suite.
-- [ ] **`sessionStorage` token option,** so logins survive a page reload. Tokens are kept in
-      memory today, which is safer against injected scripts.
+- [x] **`--Aspire true`**, off by default: adds an Aspire AppHost (Aspire 17, MIT;
+      `src/ApiHost.AppHost`), so `dotnet run --project src/ApiHost.AppHost` starts PostgreSQL
+      (data in a volume, fixed development password), Mailpit with accounts, the API and the Vite
+      dev server on their usual ports, with the Aspire dashboard showing logs, traces and metrics.
+      No ServiceDefaults project: the app already has its own OpenTelemetry and health checks, and
+      exports to the `OTEL_EXPORTER_OTLP_ENDPOINT` Aspire sets. Docker Compose stays the default
+      for development and production. CI builds the AppHost for all six Persistence and Auth
+      choices, without rerunning the test suites; the package check covers it too.
+- [x] **Keep the session across reloads** with `VITE_TOKEN_STORAGE=session` in `src/Client/.env`:
+      the refresh token is also kept in the tab's `sessionStorage`, and a reloaded page exchanges
+      it for new tokens (pages that need a login wait meanwhile). A client setting rather than a
+      template option, so CI stays at 12 combinations; memory-only stays the default. The docs
+      explain the costs: an injected script could read it, and a duplicated tab trips reuse
+      detection.
 
 ### Extension points for libraries built on the template
 

@@ -1,6 +1,6 @@
 import createClient from 'openapi-fetch'
 import type { paths } from './schema'
-import { getTokens, organisationIdOf, setTokens } from './authTokens'
+import { getTokens, organisationIdOf, setRestoring, setTokens, storedRefreshToken } from './authTokens'
 
 // The page's own origin: the same as a relative URL in the browser, and resolvable in tests.
 // (Empty when the build pre-renders a page in Node, which makes no requests.)
@@ -40,6 +40,23 @@ export async function refreshTokens(): Promise<boolean> {
   }
 
   return refreshPromise
+}
+
+// With VITE_TOKEN_STORAGE=session: after a reload, signs back in with the refresh token kept in
+// sessionStorage (see authTokens.ts). Does nothing otherwise, or when there's none.
+export async function restoreSession(): Promise<void> {
+  const refreshToken = storedRefreshToken()
+  if (!refreshToken || getTokens()) return
+
+  setRestoring(true)
+  try {
+    const { data } = await api.POST('/api/auth/refresh', { body: { refreshToken } })
+    setTokens(data ?? null)
+  } catch {
+    setTokens(null)
+  } finally {
+    setRestoring(false)
+  }
 }
 
 // With organisations: a request was refused because the user is no longer a member of the

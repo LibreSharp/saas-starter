@@ -326,9 +326,36 @@ from that real use rather than designed in advance.
 ### v0.6
 
 
-- [ ] **File uploads** to S3-compatible storage (MinIO in `docker-compose` for development;
-      Cloudflare R2, Backblaze B2 or AWS S3 in production): signed upload URLs, size and type
-      limits, image resizing, and storage per organisation counted towards plan limits.
+- [ ] **File uploads** behind one `IFileStorage` interface (signed upload and download URLs,
+      open, delete, size), chosen in configuration rather than by a template option, so CI stays
+      at 12 combinations. Three implementations:
+      - **Local disk** (the default): no extra service, suits a single VPS; the app signs its own
+        upload URLs with Data Protection.
+      - **S3-compatible** (`AWSSDK.S3`, Apache-2.0, with a custom endpoint): AWS S3, Cloudflare
+        R2, Backblaze B2, Wasabi, Hetzner, DigitalOcean Spaces and others; Google Cloud Storage
+        through its S3-compatible XML API with HMAC keys (documented, with its gaps such as
+        multipart differences); and self-hosted SeaweedFS, Garage, Ceph RGW or RustFS. Set
+        `RequestChecksumCalculation = WhenRequired`, since some providers reject the SDK's
+        default checksums.
+      - **Azure Blob Storage** (`Azure.Storage.Blobs`, MIT), which doesn't speak S3, with SAS
+        URLs in place of presigned ones.
+
+      Size and type limits, image resizing, and storage per organisation counted towards plan
+      limits sit above the interface, so they work the same with every provider. Development and
+      tests use SeaweedFS (Apache-2.0) for S3 and Azurite (MIT) for Azure, in `docker-compose`
+      and Testcontainers. Not MinIO: its community edition lost the admin console, then its
+      published images, in 2025, and it's AGPL (confirm when starting). No storage abstraction
+      library (such as FluentStorage): a small interface the template owns is easier to read.
+- [ ] **Profile and organisation images,** the first feature built on `IFileStorage`: a
+      Profile section in Settings (accounts) to upload, crop and remove a profile picture, next to
+      the display name and email already there, and an organisation logo for owners and admins
+      (`saas`). Images are resized to a few fixed sizes and served with long cache lifetimes.
+      Without an upload, a user's picture comes from [Gravatar](https://gravatar.com) by the
+      SHA-256 hash of their email (`d=404`), then falls back to initials; organisations fall back
+      to initials. Gravatar is on by default but one setting turns it off, and the docs say
+      plainly that it shares a hash of the email and viewers' IP addresses with Gravatar (the
+      Content-Security-Policy allows its image host only when it's on). Pictures appear in the
+      header's user menu, the organisation switcher, member lists and the back office.
 - [ ] **`--aspire`**, off by default: adds an Aspire AppHost and ServiceDefaults project, so one
       command starts PostgreSQL, Mailpit, the API and the Vite dev server, with the Aspire
       dashboard showing logs, traces and metrics (Wolverine and Marten emit OpenTelemetry data).

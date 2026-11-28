@@ -10,13 +10,13 @@ const signedOut = () => null
 const notRestoring = () => false
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  // Signed out while the build pre-renders public pages, and when the app first starts (unless
-  // the session is kept across reloads: see authTokens.ts).
+  // Signed out while the build pre-renders public pages, and until the first page load has
+  // signed back in with the cookie (restoreSession).
   const tokens = useSyncExternalStore(subscribeTokens, getTokens, signedOut)
   const restoring = useSyncExternalStore(subscribeTokens, isRestoring, notRestoring)
   const queryClient = useQueryClient()
 
-  // With VITE_TOKEN_STORAGE=session, sign back in after a reload.
+  // After a reload or in a new tab, sign back in with the cookie.
   useEffect(() => {
     void restoreSession()
   }, [])
@@ -54,9 +54,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(async () => {
-    const current = getTokens()
-    if (current) {
-      await api.POST('/api/auth/logout', { body: { refreshToken: current.refreshToken } })
+    // Revokes the session and deletes the cookie; every other tab signs out too (authTokens.ts).
+    if (getTokens()) {
+      await api.POST('/api/auth/logout', { body: {} })
     }
     setTokens(null)
   }, [])

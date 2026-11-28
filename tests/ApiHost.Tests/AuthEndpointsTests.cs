@@ -111,7 +111,7 @@ public class AuthEndpointsTests
     }
 
     [Fact]
-    public async Task refresh_rotates_the_refresh_token_and_the_old_one_stops_working()
+    public async Task refresh_rotates_the_refresh_token()
     {
         var (email, password) = NewCredentials();
         await RegisterAsync(email, password);
@@ -131,19 +131,7 @@ public class AuthEndpointsTests
         var rotated = refresh.ReadAsJson<RefreshResponse>();
         Assert.NotEqual(original!.RefreshToken, rotated!.RefreshToken, StringComparer.Ordinal);
 
-        // Reusing the now-rotated-away token must be rejected.
-        await _fixture.Host.Scenario(s =>
-        {
-            s.Post.Json(new RefreshRequest(original.RefreshToken)).ToUrl("/api/auth/refresh");
-            s.StatusCodeShouldBe(HttpStatusCode.Unauthorized);
-        });
-
-        // Reuse detection revokes the whole chain, so even the freshly-rotated token is now dead.
-        await _fixture.Host.Scenario(s =>
-        {
-            s.Post.Json(new RefreshRequest(rotated.RefreshToken)).ToUrl("/api/auth/refresh");
-            s.StatusCodeShouldBe(HttpStatusCode.Unauthorized);
-        });
+        // Reusing the old one is covered by RefreshTokenTests (the grace period, then theft).
     }
 
     [Fact]

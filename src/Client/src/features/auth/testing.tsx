@@ -6,7 +6,7 @@ import { AuthProvider } from './AuthContext'
 
 // Helpers for the Identity screens' unit tests.
 
-export const testTokens = { accessToken: 'access-1', refreshToken: 'refresh-1', expiresAtUtc: '2030-01-01T00:00:00Z' }
+export const testTokens = { accessToken: 'access-1', refreshToken: null, expiresAtUtc: '2030-01-01T00:00:00Z' }
 
 export const signIn = () => setTokens(testTokens)
 

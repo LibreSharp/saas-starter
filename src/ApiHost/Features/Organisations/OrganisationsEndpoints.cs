@@ -30,7 +30,9 @@ public record OrganisationCreationResponse : CreationResponse
 }
 
 // RefreshToken: the session's, which is replaced by one for the new organisation.
-public record SwitchOrganisationRequest(Guid OrganisationId, string RefreshToken);
+// RefreshToken: the session's, from a mobile or desktop app; browsers leave it out and send the
+// X-Refresh-Token-Cookie header (see RefreshTokenCookie).
+public record SwitchOrganisationRequest(Guid OrganisationId, string? RefreshToken = null);
 
 // The signed-in user's organisations: listing them, creating one, and switching between them.
 public static class OrganisationsEndpoints
@@ -56,6 +58,7 @@ public static class OrganisationsEndpoints
     [WolverinePost("/api/organisations/switch")]
     public static async Task<Results<Ok<LoginResponse>, UnauthorizedHttpResult, ForbidHttpResult>> Switch(
         SwitchOrganisationRequest request,
+        HttpContext httpContext,
         ClaimsPrincipal principal,
         UserManager<ApplicationUser> userManager,
         IRefreshTokenStore refreshTokenStore,
@@ -65,7 +68,10 @@ public static class OrganisationsEndpoints
         CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
-        var session = await refreshTokenStore.FindByHashAsync(JwtTokenService.HashToken(request.RefreshToken), cancellationToken);
+        var presented = RefreshTokenCookie.Read(httpContext, request.RefreshToken);
+        var session = presented is null
+            ? null
+            : await refreshTokenStore.FindByHashAsync(JwtTokenService.HashToken(presented), cancellationToken);
         if (session is null || session.UserId != userId || !session.IsActive || session.ReplacedByTokenHash is not null)
         {
             return TypedResults.Unauthorized();

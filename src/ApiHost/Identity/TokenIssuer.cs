@@ -6,8 +6,9 @@ using Microsoft.Extensions.Options;
 
 namespace ApiHost.Identity;
 
-// The tokens every way of logging in returns (LoginEndpoint, RefreshEndpoint, ...).
-public record LoginResponse(string AccessToken, string RefreshToken, DateTimeOffset ExpiresAtUtc);
+// The tokens every way of logging in returns (LoginEndpoint, RefreshEndpoint, ...). RefreshToken
+// is null when the request asked for it in a cookie instead (browsers; see RefreshTokenCookie).
+public record LoginResponse(string AccessToken, string? RefreshToken, DateTimeOffset ExpiresAtUtc);
 
 // Signs a user in: creates a new access token and a new stored refresh token. Used by every way
 // of logging in, by change password (which ends every other session first), and to refresh a
@@ -16,6 +17,7 @@ public class TokenIssuer(
     UserManager<ApplicationUser> userManager,
     JwtTokenService tokenService,
     IRefreshTokenStore refreshTokenStore,
+    IHttpContextAccessor httpContextAccessor,
 #if (Saas)
     OrganisationAccess organisations,
 #endif
@@ -57,17 +59,26 @@ public class TokenIssuer(
             await refreshTokenStore.RevokeAsync(replacing, refreshTokenHash, cancellationToken);
         }
 
+        var refreshTokenExpiresAtUtc = tokenService.RefreshTokenExpiry();
         await refreshTokenStore.StoreAsync(new RefreshToken
         {
             Id = Guid.NewGuid(),
             UserId = user.Id,
             TokenHash = refreshTokenHash,
             CreatedAtUtc = DateTimeOffset.UtcNow,
-            ExpiresAtUtc = tokenService.RefreshTokenExpiry(),
+            ExpiresAtUtc = refreshTokenExpiresAtUtc,
 #if (Saas)
             OrganisationId = organisation,
 #endif
         }, cancellationToken);
+
+        // A browser: the refresh token goes in its HttpOnly cookie, out of reach of page scripts.
+        var httpContext = httpContextAccessor.HttpContext;
+        if (RefreshTokenCookie.IsRequested(httpContext))
+        {
+            RefreshTokenCookie.Write(httpContext!, refreshTokenPlaintext, refreshTokenExpiresAtUtc);
+            return new LoginResponse(accessToken, RefreshToken: null, expiresAtUtc);
+        }
 
         return new LoginResponse(accessToken, refreshTokenPlaintext, expiresAtUtc);
     }

@@ -379,12 +379,14 @@ from that real use rather than designed in advance.
       exports to the `OTEL_EXPORTER_OTLP_ENDPOINT` Aspire sets. Docker Compose stays the default
       for development and production. CI builds the AppHost for all six Persistence and Auth
       choices, without rerunning the test suites; the package check covers it too.
-- [x] **Keep the session across reloads** with `VITE_TOKEN_STORAGE=session` in `src/Client/.env`:
-      the refresh token is also kept in the tab's `sessionStorage`, and a reloaded page exchanges
-      it for new tokens (pages that need a login wait meanwhile). A client setting rather than a
-      template option, so CI stays at 12 combinations; memory-only stays the default. The docs
-      explain the costs: an injected script could read it, and a duplicated tab trips reuse
-      detection.
+- [x] **Keep the session across reloads and tabs:** the browser's refresh token is in an
+      HttpOnly, `SameSite=Strict` cookie (asked for with the `X-Refresh-Token-Cookie` header,
+      which also guards against CSRF); other apps still get it in the body. A 30-second grace
+      period on reuse, Web Locks and a `BroadcastChannel` between tabs, and each tab asks to stay
+      in its own organisation when refreshing. (A first version kept the refresh token in
+      `sessionStorage`; review found that a duplicated tab tripped reuse detection and signed the
+      user out everywhere, and that injected scripts could read it. It was replaced before
+      release.)
 
 ### Extension points for libraries built on the template
 

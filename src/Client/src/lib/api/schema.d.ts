@@ -2186,12 +2186,12 @@ export interface components {
         };
         LoginResponse: {
             accessToken: string;
-            refreshToken: string;
+            refreshToken: null | string;
             /** Format: date-time */
             expiresAtUtc: string;
         };
         LogoutRequest: {
-            refreshToken: string;
+            refreshToken?: null | string;
         };
         MeResponse: {
             userId: string;
@@ -2299,11 +2299,13 @@ export interface components {
             acceptLocalUrlOnly?: boolean;
         };
         RefreshRequest: {
-            refreshToken: string;
+            refreshToken?: null | string;
+            /** Format: uuid */
+            organisationId?: null | string;
         };
         RefreshResponse: {
             accessToken: string;
-            refreshToken: string;
+            refreshToken: null | string;
             /** Format: date-time */
             expiresAtUtc: string;
         };
@@ -2364,7 +2366,7 @@ export interface components {
         SwitchOrganisationRequest: {
             /** Format: uuid */
             organisationId: string;
-            refreshToken: string;
+            refreshToken?: null | string;
         };
         Todo: {
             /** Format: uuid */

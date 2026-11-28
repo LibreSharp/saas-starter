@@ -103,7 +103,8 @@ Content-Type: application/json
 ### Without a token, the Todo endpoints answer 401
 GET {{baseUrl}}/api/todos
 
-### Get a new access token (the refresh token rotates: the old one stops working)
+### Get a new access token, as a mobile app does: no X-Refresh-Token-Cookie header, so the refresh
+# token is in the body. It rotates: the old one stops working after a 30-second grace period
 # @name refresh
 POST {{baseUrl}}/api/auth/refresh
 Content-Type: application/json

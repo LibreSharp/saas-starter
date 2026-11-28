@@ -31,11 +31,14 @@ What the app does to protect its users and data, and what's left to you when you
   never logged or returned.
 - **Short-lived access tokens, rotating refresh tokens.** Access tokens (signed JWTs) expire after
   a few minutes. Refresh tokens are stored only as hashes, replaced on every use, and reusing an
-  old one (a sign it was stolen) signs the user out everywhere. The browser keeps tokens in memory,
-  never in `localStorage`, so injected scripts can't read them from storage.
-  `VITE_TOKEN_STORAGE=session` (in `src/Client/.env`) trades some of that for staying signed in
-  across reloads: the refresh token is then also in the tab's `sessionStorage`
-  ([details](accounts.md#signing-in)).
+  old one after a 30-second grace period (a sign it was stolen) signs the user out everywhere.
+- **No token where page scripts can read it.** The browser keeps the access token in memory and
+  the refresh token in an HttpOnly, Secure, `SameSite=Strict` cookie, never in `localStorage` or
+  `sessionStorage`, so an injected script can't steal a session to use elsewhere. The API only
+  reads the cookie when the request also has the `X-Refresh-Token-Cookie` header, which another
+  site can't add without a CORS preflight the API never allows: that stops cross-site requests
+  (CSRF) from using it. Mobile and desktop apps get the refresh token in the response body instead,
+  for the platform's secure storage ([details](accounts.md#signing-in)).
 - **The signing key is checked at startup:** outside Development the app refuses to start with a
   missing, too-short or development key.
 - **Email ownership is verified.** New accounts must confirm their email before they can log in,

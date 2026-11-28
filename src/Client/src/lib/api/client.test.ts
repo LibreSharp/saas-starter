@@ -4,8 +4,9 @@ import { server } from '../../test/server'
 import { getTokens, setTokens } from './authTokens'
 import { api, onOrganisationLost } from './client'
 
-const oldTokens = { accessToken: 'old-access', refreshToken: 'old-refresh', expiresAtUtc: '2030-01-01T00:00:00Z' }
-const newTokens = { accessToken: 'new-access', refreshToken: 'new-refresh', expiresAtUtc: '2030-01-01T00:15:00Z' }
+// As the API returns them to the browser: the refresh token is in the cookie, not here.
+const oldTokens = { accessToken: 'old-access', refreshToken: null, expiresAtUtc: '2030-01-01T00:00:00Z' }
+const newTokens = { accessToken: 'new-access', refreshToken: null, expiresAtUtc: '2030-01-01T00:15:00Z' }
 
 // An access token for an organisation (only its "org" claim is read).
 const tokenFor = (organisationId: string) => `header.${btoa(JSON.stringify({ org: organisationId }))}.signature`
@@ -26,6 +27,22 @@ describe('api client', () => {
     expect(authorization).toBe('Bearer old-access')
   })
 
+  it('asks for the refresh token in the cookie on every request, signed in or not', async () => {
+    const headers: (string | null)[] = []
+    server.use(
+      http.get('*/api/todos', ({ request }) => {
+        headers.push(request.headers.get('X-Refresh-Token-Cookie'))
+        return HttpResponse.json([])
+      }),
+    )
+
+    await api.GET('/api/todos')
+    setTokens(oldTokens)
+    await api.GET('/api/todos')
+
+    expect(headers).toEqual(['true', 'true'])
+  })
+
   it('refreshes an expired access token once and retries the request', async () => {
     const seen: (string | null)[] = []
     let refreshes = 0
@@ -38,13 +55,15 @@ describe('api client', () => {
       }),
       http.post('*/api/auth/refresh', async ({ request }) => {
         refreshes++
-        expect(await request.json()).toEqual({ refreshToken: 'old-refresh' })
+        // No token in the body: the browser sends the cookie.
+        expect(await request.json()).toEqual({})
+        expect(request.headers.get('X-Refresh-Token-Cookie')).toBe('true')
         return HttpResponse.json(newTokens)
       }),
     )
     setTokens(oldTokens)
 
-    // Two requests at once share one refresh (refresh tokens are single-use).
+    // Two requests at once share one refresh (refresh tokens rotate).
     const [first, second] = await Promise.all([api.GET('/api/todos'), api.GET('/api/todos')])
 
     expect(first.response.status).toBe(200)
@@ -65,6 +84,40 @@ describe('api client', () => {
 
     expect(response.status).toBe(401)
     expect(getTokens()).toBeNull()
+  })
+
+  it("stays signed in when the API can't be reached to refresh", async () => {
+    server.use(
+      http.get('*/api/todos', () => new HttpResponse(null, { status: 401 })),
+      http.post('*/api/auth/refresh', () => HttpResponse.error()),
+    )
+    setTokens(oldTokens)
+
+    const { response } = await api.GET('/api/todos')
+
+    // Signing out here would sign out every tab (they share the cookie) over a network blip.
+    expect(response.status).toBe(401)
+    expect(getTokens()).toEqual(oldTokens)
+  })
+
+  it("asks to stay in this tab's organisation when refreshing", async () => {
+    let sent: unknown
+    server.use(
+      http.get('*/api/todos', ({ request }) =>
+        request.headers.get('Authorization') === 'Bearer new-access'
+          ? HttpResponse.json([])
+          : new HttpResponse(null, { status: 401 })),
+      http.post('*/api/auth/refresh', async ({ request }) => {
+        sent = await request.json()
+        return HttpResponse.json({ ...newTokens, accessToken: 'new-access' })
+      }),
+    )
+    setTokens({ ...oldTokens, accessToken: tokenFor('team') })
+
+    await api.GET('/api/todos')
+
+    // Another tab may have switched the shared session to a different organisation.
+    expect(sent).toEqual({ organisationId: 'team' })
   })
 
   it("doesn't repeat a request in another organisation after losing access to the first", async () => {

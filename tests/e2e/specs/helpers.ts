@@ -51,8 +51,8 @@ export async function logIn(page: Page, email: string, pass = password) {
   await page.getByRole('button', { name: 'Log in', exact: true }).click()
 }
 
-// Opens a signed-in page through the header's navigation. (page.goto would reload the app, and a
-// reload signs out: tokens are kept in memory only.)
+// Opens a signed-in page through the header's navigation, as a user would. (page.goto works too:
+// a reload signs back in with the refresh cookie, a moment later.)
 export async function openFromNav(page: Page, name: 'Todos' | 'Settings' | 'Admin') {
   await page.getByRole('banner').getByRole('navigation').getByRole('link', { name, exact: true }).click()
 }

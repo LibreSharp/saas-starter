@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { getTokens, setTokens } from '../../lib/api/authTokens'
 import { server } from '../../test/server'
 import { authOptionsKey } from './authQueries'
-import { authOptionsHandler, renderWithAuth, signIn, testTokens } from './testing'
+import { authOptionsHandler, renderWithAuth, signIn } from './testing'
 import { useAuth } from './useAuth'
 
 function Probe() {
@@ -22,12 +22,12 @@ function Probe() {
 }
 
 describe('AuthProvider', () => {
-  it('logging out revokes the refresh token and forgets the user, but keeps the public sign-in options', async () => {
-    let revoked = ''
+  it('logging out revokes the session in the cookie and forgets the user, but keeps the public sign-in options', async () => {
+    let revoked: unknown
     server.use(
       authOptionsHandler(),
       http.post('*/api/auth/logout', async ({ request }) => {
-        revoked = ((await request.json()) as { refreshToken: string }).refreshToken
+        revoked = { body: await request.json(), cookie: request.headers.get('X-Refresh-Token-Cookie') }
         return new HttpResponse(null, { status: 204 })
       }),
     )
@@ -39,7 +39,7 @@ describe('AuthProvider', () => {
     await act(async () => screen.getByRole('button', { name: 'Log out' }).click())
 
     expect(await screen.findByText('signed out')).toBeInTheDocument()
-    expect(revoked).toBe(testTokens.refreshToken)
+    expect(revoked).toEqual({ body: {}, cookie: 'true' })
     expect(getTokens()).toBeNull()
     expect(queryClient.getQueryData(['todos'])).toBeUndefined()
     expect(queryClient.getQueryData(authOptionsKey)).toBeDefined()

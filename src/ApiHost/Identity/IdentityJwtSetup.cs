@@ -31,6 +31,7 @@ public static class IdentityJwtSetup
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.AddSingleton<JwtTokenService>();
         services.AddScoped<TokenIssuer>();
+        services.AddHttpContextAccessor();
         services.Configure<AccountOptions>(configuration.GetSection(AccountOptions.SectionName));
         services.Configure<PictureOptions>(configuration.GetSection(PictureOptions.SectionName));
 

@@ -1,45 +1,75 @@
 using ApiHost.Identity;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using Wolverine.Http;
 
 namespace ApiHost.Features.Auth;
 
-public record RefreshRequest(string RefreshToken);
+// RefreshToken: from a mobile or desktop app, which keeps it itself. Browsers leave it out and
+// send the X-Refresh-Token-Cookie header instead (see RefreshTokenCookie).
+#if (Saas)
+// OrganisationId: the organisation the caller is working in. Each browser tab can work in a
+// different one while sharing the cookie, so a tab says which it wants; it's used if the user is
+// still a member, and otherwise the session moves to another of theirs.
+public record RefreshRequest(string? RefreshToken = null, Guid? OrganisationId = null);
+#else
+public record RefreshRequest(string? RefreshToken = null);
+#endif
 
-public record RefreshResponse(string AccessToken, string RefreshToken, DateTimeOffset ExpiresAtUtc);
+public record RefreshResponse(string AccessToken, string? RefreshToken, DateTimeOffset ExpiresAtUtc);
 
 public static class RefreshEndpoint
 {
     [WolverinePost("/api/auth/refresh")]
     public static async Task<Results<Ok<RefreshResponse>, UnauthorizedHttpResult>> Post(
         RefreshRequest request,
+        HttpContext httpContext,
         UserManager<ApplicationUser> userManager,
         TokenIssuer tokenIssuer,
         IRefreshTokenStore refreshTokenStore,
+        IOptions<JwtOptions> jwtOptions,
+        TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        var incomingHash = JwtTokenService.HashToken(request.RefreshToken);
-        var existing = await refreshTokenStore.FindByHashAsync(incomingHash, cancellationToken);
+        var presented = RefreshTokenCookie.Read(httpContext, request.RefreshToken);
+        var existing = presented is null
+            ? null
+            : await refreshTokenStore.FindByHashAsync(JwtTokenService.HashToken(presented), cancellationToken);
 
         if (existing is null)
         {
-            return TypedResults.Unauthorized();
+            return Unauthorized(httpContext);
         }
 
+        // The token this refresh replaces, or null for a second refresh with the same token
+        // within the grace period.
+        RefreshToken? replacing = existing;
         if (existing.ReplacedByTokenHash is not null)
         {
-            // Reuse of a token that was already rotated away (replaced by a newer one): someone
-            // may have copied it, so treat it as compromised and revoke all the user's tokens.
-            await refreshTokenStore.RevokeAllForUserAsync(existing.UserId, cancellationToken);
-            return TypedResults.Unauthorized();
+            // Already rotated away (replaced by a newer one). Moments ago: two tabs refreshed at
+            // once, or an app lost the response to its refresh and is trying again. Give this
+            // caller new tokens too, leaving the old token as it is (moving its revoke time would
+            // keep the window open for ever).
+            var grace = TimeSpan.FromSeconds(jwtOptions.Value.RefreshTokenReuseGraceSeconds);
+            var now = clock.GetUtcNow();
+            if (existing.RevokedAtUtc + grace > now && existing.ExpiresAtUtc > now)
+            {
+                replacing = null;
+            }
+            else
+            {
+                // Long after: someone may have copied it, so treat it as compromised and revoke
+                // all the user's tokens.
+                await refreshTokenStore.RevokeAllForUserAsync(existing.UserId, cancellationToken);
+                return Unauthorized(httpContext);
+            }
         }
-
-        // Revoked without a replacement (logout, password change or reset) or expired: refuse
-        // it, but don't sign out the user's other sessions.
-        if (!existing.IsActive)
+        else if (!existing.IsActive)
         {
-            return TypedResults.Unauthorized();
+            // Revoked without a replacement (logout, password change or reset) or expired: refuse
+            // it, but don't sign out the user's other sessions.
+            return Unauthorized(httpContext);
         }
 
         // A locked-out account (failed logins, or locked by an admin) gets no new access tokens,
@@ -47,15 +77,26 @@ public static class RefreshEndpoint
         var user = await userManager.FindByIdAsync(existing.UserId);
         if (user is null || await userManager.IsLockedOutAsync(user))
         {
-            return TypedResults.Unauthorized();
+            return Unauthorized(httpContext);
         }
 
         // New tokens for the same session; the old refresh token is revoked as replaced.
 #if (Saas)
-        var tokens = await tokenIssuer.IssueAsync(user, existing, organisationId: null, cancellationToken);
+        var tokens = await tokenIssuer.IssueAsync(user, replacing, request.OrganisationId ?? existing.OrganisationId, cancellationToken);
 #else
-        var tokens = await tokenIssuer.IssueAsync(user, existing, cancellationToken);
+        var tokens = await tokenIssuer.IssueAsync(user, replacing, cancellationToken);
 #endif
         return TypedResults.Ok(new RefreshResponse(tokens.AccessToken, tokens.RefreshToken, tokens.ExpiresAtUtc));
+    }
+
+    // A browser whose session has ended loses its cookie too.
+    private static UnauthorizedHttpResult Unauthorized(HttpContext httpContext)
+    {
+        if (RefreshTokenCookie.IsRequested(httpContext))
+        {
+            RefreshTokenCookie.Delete(httpContext);
+        }
+
+        return TypedResults.Unauthorized();
     }
 }

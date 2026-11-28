@@ -18,10 +18,14 @@ change can start from the reasons rather than rediscovering them.
 
 ## Accounts
 
-- **JWT in memory, not cookies or browser storage.** The API is a bearer-token API; keeping tokens
-  in memory means injected scripts can't read them from storage, at the cost of a reload signing
-  you out. A `sessionStorage` option waits for demand. Refresh tokens rotate, are stored hashed,
-  and reuse revokes them all.
+- **Bearer access tokens for every client; the refresh token's home depends on the client.** The
+  browser keeps the access token in memory and the refresh token in an HttpOnly, `SameSite=Strict`
+  cookie, asked for with a custom header that also stops CSRF; mobile and desktop apps get it in
+  the response body for their secure storage. One API for both, and nothing page scripts can steal
+  for later. Not cookie-only sessions (a backend for frontend), which would need a second scheme
+  for apps; not `sessionStorage`, tried in 0.6.0's development, where a duplicated tab tripped
+  reuse detection. Refresh tokens rotate, are stored hashed, and reuse after a 30-second grace
+  period revokes them all.
 - **HS256 signing.** One shared secret is enough while only this API validates its tokens; RS256
   with a JWKS endpoint waits for a second service that needs to.
 - **ASP.NET Core Identity for the rules.** Lockout, tokens, password rules and passkeys use

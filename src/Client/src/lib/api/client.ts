@@ -1,6 +1,6 @@
 import createClient from 'openapi-fetch'
 import type { paths } from './schema'
-import { getTokens, organisationIdOf, setRestoring, setTokens, storedRefreshToken } from './authTokens'
+import { getOrganisationId, getTokens, onSignedInElsewhere, organisationIdOf, setRestoring, setTokens, wasSignedIn } from './authTokens'
 
 // The page's own origin: the same as a relative URL in the browser, and resolvable in tests.
 // (Empty when the build pre-renders a page in Node, which makes no requests.)
@@ -11,28 +11,46 @@ export const api = createClient<paths>({
   fetch: (request) => globalThis.fetch(request),
 })
 
+// Asks the API to keep the refresh token in its HttpOnly cookie rather than send it to this code
+// (RefreshTokenCookie.cs). The API only reads the cookie when this header comes with it, which a
+// page on another site can't add: that's what keeps other sites from using the cookie.
+export const refreshCookieHeader = 'X-Refresh-Token-Cookie'
+
 let refreshPromise: Promise<boolean> | null = null
 
-// Exchanges the refresh token for new tokens (also used after leaving or deleting an
-// organisation, to move the session to another). False if the session has ended.
+// New tokens from the cookie. Every tab shares the cookie, so tabs take turns (a Web Lock): a tab
+// refreshes with the cookie the previous one left, rather than two at once with the same one. The
+// API allows that too, for a few seconds (its grace period), for browsers without Web Locks.
+// Asks to stay in this tab's organisation: each tab can work in a different one.
+function refreshWithCookie(): Promise<'refreshed' | 'refused' | 'failed'> {
+  const refresh = async () => {
+    try {
+      const organisationId = getOrganisationId()
+      const { data } = await api.POST('/api/auth/refresh', { body: organisationId ? { organisationId } : {} })
+      if (!data) return 'refused' as const
+      setTokens(data)
+      return 'refreshed' as const
+    } catch {
+      return 'failed' as const
+    }
+  }
+  return typeof navigator !== 'undefined' && navigator.locks
+    ? navigator.locks.request('auth.refresh', refresh)
+    : refresh()
+}
+
+// Exchanges the cookie for new tokens (also used after leaving or deleting an organisation, to
+// move the session to another). False if the session has ended, or the API couldn't be reached.
 export async function refreshTokens(): Promise<boolean> {
-  const current = getTokens()
-  if (!current) return false
+  if (!getTokens()) return false
 
   if (!refreshPromise) {
-    refreshPromise = api
-      .POST('/api/auth/refresh', { body: { refreshToken: current.refreshToken } })
-      .then(({ data }) => {
-        if (!data) {
-          setTokens(null)
-          return false
-        }
-        setTokens(data)
-        return true
-      })
-      .catch(() => {
-        setTokens(null)
-        return false
+    refreshPromise = refreshWithCookie()
+      .then((result) => {
+        // Refused: the session has ended (here and, as the cookie is shared, in every tab). A
+        // network error isn't that: stay signed in and try again on the next request.
+        if (result === 'refused') setTokens(null)
+        return result === 'refreshed'
       })
       .finally(() => {
         refreshPromise = null
@@ -42,22 +60,20 @@ export async function refreshTokens(): Promise<boolean> {
   return refreshPromise
 }
 
-// With VITE_TOKEN_STORAGE=session: after a reload, signs back in with the refresh token kept in
-// sessionStorage (see authTokens.ts). Does nothing otherwise, or when there's none.
+// After a reload, in a new tab, or when another tab signs in: signs in with the cookie, if this
+// browser was signed in. Pages that need a login wait meanwhile (isRestoring).
 export async function restoreSession(): Promise<void> {
-  const refreshToken = storedRefreshToken()
-  if (!refreshToken || getTokens()) return
+  if (getTokens() || !wasSignedIn()) return
 
   setRestoring(true)
   try {
-    const { data } = await api.POST('/api/auth/refresh', { body: { refreshToken } })
-    setTokens(data ?? null)
-  } catch {
-    setTokens(null)
+    if ((await refreshWithCookie()) === 'refused') setTokens(null)
   } finally {
     setRestoring(false)
   }
 }
+
+onSignedInElsewhere(() => void restoreSession())
 
 // With organisations: a request was refused because the user is no longer a member of the
 // organisation it was for (removed, or the organisation was deleted), and refreshing moved the
@@ -70,6 +86,7 @@ export function onOrganisationLost(listener: () => void): () => void {
 
 api.use({
   onRequest({ request }) {
+    request.headers.set(refreshCookieHeader, 'true')
     const tokens = getTokens()
     if (tokens) {
       request.headers.set('Authorization', `Bearer ${tokens.accessToken}`)

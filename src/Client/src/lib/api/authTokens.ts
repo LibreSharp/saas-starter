@@ -1,55 +1,75 @@
+// The tokens a sign-in returns. In the browser the refresh token is never here: the API keeps it
+// in an HttpOnly cookie that this code can't read (see client.ts and RefreshTokenCookie.cs), so
+// an injected script can't steal it. refreshToken is only set by API clients that aren't
+// browsers, which this one never is; it's typed to match the API's responses.
 export interface AuthTokens {
   accessToken: string
-  refreshToken: string
+  refreshToken?: string | null
   expiresAtUtc: string
 }
 
-// Where the session is kept, set by VITE_TOKEN_STORAGE in src/Client/.env:
-//
-// - "memory" (the default): tokens live only in this module, so nothing survives a page reload
-//   and no injected script can read them from Web Storage. A reload means logging in again.
-// - "session": the refresh token is also kept in this tab's sessionStorage, so a reload signs the
-//   user back in (restoreSession in client.ts). An injected script could read it from there, and
-//   duplicating the tab copies it: both tabs then use the same refresh token, which the API takes
-//   as theft (reuse detection) and signs both out.
-//
-// The access token is only ever in memory either way.
-export const keepsSessionAcrossReloads = import.meta.env.VITE_TOKEN_STORAGE === 'session'
-const storageKey = 'auth.refreshToken'
-
+// The access token lives only in this module, in each tab's memory. After a reload, or in a new
+// tab, the client gets a new one with the cookie (restoreSession in client.ts).
 let tokens: AuthTokens | null = null
 let restoring = false
 const listeners = new Set<() => void>()
+
+// Whether this browser was signed in, so a page load only tries the cookie when there's probably
+// one, rather than every visitor's first page asking the API (and getting a 401). Not a secret:
+// it says nothing more than that someone signed in here.
+const hintKey = 'auth.signedIn'
+function readHint(): boolean {
+  try {
+    return localStorage.getItem(hintKey) === '1'
+  } catch {
+    return false
+  }
+}
+function writeHint(signedIn: boolean): void {
+  try {
+    if (signedIn) localStorage.setItem(hintKey, '1')
+    else localStorage.removeItem(hintKey)
+  } catch {
+    // Storage blocked (private mode, settings): new tabs and reloads ask the API anyway.
+  }
+}
+
+export function wasSignedIn(): boolean {
+  return readHint()
+}
+
+// Tells this browser's other tabs when the user signs in or out, so they follow straight away
+// rather than on their next request. (Not while pre-rendering or where BroadcastChannel is missing.)
+const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('auth')
+let signedInElsewhere: (() => void) | null = null
+channel?.addEventListener('message', (event: MessageEvent) => {
+  if (event.data === 'signed-out' && tokens) applyTokens(null)
+  if (event.data === 'signed-in' && !tokens) signedInElsewhere?.()
+})
+
+// What to do when another tab signs in (client.ts: sign in here too, with the shared cookie).
+export function onSignedInElsewhere(handler: () => void): void {
+  signedInElsewhere = handler
+}
 
 export function getTokens(): AuthTokens | null {
   return tokens
 }
 
-export function setTokens(next: AuthTokens | null): void {
+function applyTokens(next: AuthTokens | null): void {
   tokens = next
-  if (keepsSessionAcrossReloads) {
-    try {
-      if (next) sessionStorage.setItem(storageKey, next.refreshToken)
-      else sessionStorage.removeItem(storageKey)
-    } catch {
-      // Storage blocked (private mode, settings): the session just won't survive a reload.
-    }
-  }
+  writeHint(next !== null)
   listeners.forEach((listener) => listener())
 }
 
-// The refresh token kept from before a reload, with VITE_TOKEN_STORAGE=session.
-export function storedRefreshToken(): string | null {
-  if (!keepsSessionAcrossReloads) return null
-  try {
-    return sessionStorage.getItem(storageKey)
-  } catch {
-    return null
-  }
+export function setTokens(next: AuthTokens | null): void {
+  const changed = (tokens === null) !== (next === null)
+  applyTokens(next)
+  if (changed) channel?.postMessage(next ? 'signed-in' : 'signed-out')
 }
 
-// True while a reloaded page is signing back in with the stored refresh token: pages that need a
-// login wait rather than sending the user to /login.
+// True while a page is signing back in with the cookie: pages that need a login wait rather than
+// sending the user to /login.
 export function isRestoring(): boolean {
   return restoring
 }
@@ -59,9 +79,9 @@ export function setRestoring(value: boolean): void {
   listeners.forEach((listener) => listener())
 }
 
-// A page loaded with a stored session starts out restoring it, so the very first render waits
-// instead of sending the user to /login. (Never while pre-rendering: there's no sessionStorage.)
-restoring = storedRefreshToken() !== null
+// A page loaded in a browser that was signed in starts out restoring the session, so the very
+// first render waits instead of sending the user to /login. (Never while pre-rendering.)
+restoring = typeof window !== 'undefined' && readHint()
 
 // The organisation an access token is for (its "org" claim), or null without organisations or a
 // readable token.

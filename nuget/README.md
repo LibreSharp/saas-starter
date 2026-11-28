@@ -99,8 +99,8 @@ Every option combination is built, tested and published in CI on each change.
 - **File storage** in every app: local disk, any S3-compatible store or Azure Blob Storage, behind
   one `IFileStorage` interface.
 - **Profile pictures** (uploaded, else Gravatar, else initials) and **organisation logos**.
-- **`--Aspire true`**: an Aspire AppHost for development. **`VITE_TOKEN_STORAGE=session`**: stay
-  signed in across page reloads.
+- **`--Aspire true`**: an Aspire AppHost for development. Reloads and tabs stay signed in
+  (an HttpOnly refresh cookie), and mobile apps use the same API.
 
 ## Changes in 0.5.0
 

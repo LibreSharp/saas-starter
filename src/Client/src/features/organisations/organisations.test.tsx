@@ -20,21 +20,21 @@ const member = (userId: string, email: string, role: string) => ({ userId, email
 describe('OrganisationSwitcher', () => {
   beforeEach(signIn)
 
-  it('switches to another organisation with the session refresh token', async () => {
+  it('switches to another organisation with the session in the cookie', async () => {
     let switchedWith: unknown
     server.use(
       http.get('*/api/organisations', () => HttpResponse.json(organisations)),
       http.post('*/api/organisations/switch', async ({ request }) => {
         switchedWith = await request.json()
-        return HttpResponse.json({ accessToken: 'access-2', refreshToken: 'refresh-2', expiresAtUtc: '2030-01-01T00:00:00Z' })
+        return HttpResponse.json({ accessToken: 'access-2', refreshToken: null, expiresAtUtc: '2030-01-01T00:00:00Z' })
       }),
     )
     renderWithAuth([{ path: '/', element: <OrganisationSwitcher /> }])
 
     await userEvent.selectOptions(await screen.findByLabelText('Organisation'), 'Team')
 
-    await waitFor(() => expect(getTokens()?.refreshToken).toBe('refresh-2'))
-    expect(switchedWith).toEqual({ organisationId: 'org-2', refreshToken: 'refresh-1' })
+    await waitFor(() => expect(getTokens()?.accessToken).toBe('access-2'))
+    expect(switchedWith).toEqual({ organisationId: 'org-2' })
   })
 })
 

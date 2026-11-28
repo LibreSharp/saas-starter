@@ -94,8 +94,10 @@ public static class ExternalLoginEndpoints
             return ToClient(configuration, httpContext, "external-login", ("error", result.Error!));
         }
 
+        // A full page load, so no X-Refresh-Token-Cookie header: the token comes back here, and
+        // the client's swap at /api/auth/refresh puts its successor in the cookie.
         var tokens = await tokenIssuer.IssueAsync(result.User, cancellationToken);
-        return ToClient(configuration, httpContext, "external-login", ("refreshToken", tokens.RefreshToken));
+        return ToClient(configuration, httpContext, "external-login", ("refreshToken", tokens.RefreshToken!));
     }
 
     // A client page with values in the URL fragment (#name=value).

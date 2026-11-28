@@ -157,7 +157,9 @@ suppressing them, unless `.editorconfig` explains why a rule is off.
 - Call the API with the typed client in `lib/api/client.ts`. Never edit `lib/api/schema.d.ts` by
   hand; regenerate it with `npm run gen:api`.
 <!--#if (Identity) -->
-- Access tokens stay in memory (`lib/api/authTokens.ts`); don't move them to browser storage.
+- Access tokens stay in memory (`lib/api/authTokens.ts`) and the refresh token in its HttpOnly
+  cookie (`Identity/RefreshTokenCookie.cs`); don't move either to browser storage. Other apps
+  (mobile) get the refresh token in the body: keep both ways working.
 <!--#endif -->
 
 ## Tests
@@ -180,9 +182,8 @@ Account emails are captured (`_fixture.Emails`); follow their links with `LinkQu
 endpoints must keep `EndpointSecurityTests` passing (login, roles, rate limiting).
 <!--#endif -->
 
-End-to-end tests in `tests/e2e/specs` use Playwright against the running app. Navigate with the
-app's own links after logging in: `page.goto` reloads the page, which signs out (tokens are in
-memory only).
+End-to-end tests in `tests/e2e/specs` use Playwright against the running app. A reload or
+`page.goto` signs back in with the refresh cookie, so either works after logging in.
 <!--#endif -->
 
 ## Documentation

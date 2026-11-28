@@ -45,7 +45,7 @@ test('an admin invites someone, who chooses a password from the email and is sig
 test("the admin page isn't available to other users", async ({ page }) => {
   await signUp(page)
   await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0)
-  // Navigate inside the app (page.goto would reload it, which signs out).
+  // Navigate inside the app, as a user following a stale link would.
   await page.evaluate(() => {
     window.history.pushState(null, '', '/admin')
     window.dispatchEvent(new PopStateEvent('popstate'))

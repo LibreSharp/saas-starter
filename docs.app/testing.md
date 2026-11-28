@@ -96,8 +96,8 @@ Against a published app instead, set `E2E_BASE_URL` to its address, `MAILPIT_URL
 isn't on `http://localhost:8025`, and list `E2E_ADMIN_EMAIL` (default `admin-e2e@example.com`) in
 the app's `Accounts:AdminEmails`.
 
-After logging in, navigate with the app's links: `page.goto` reloads the page, and a reload signs
-out (tokens are kept in memory only).
+After logging in, `page.goto` and reloads keep you signed in (the page signs back in with the
+refresh cookie as it loads), but navigating with the app's links is closer to what users do.
 <!--#else -->
 They check the home page, and that Todos are added, completed and shown live in other tabs. Run
 the API and the Vite dev server, then in `tests/e2e`: `E2E_BASE_URL=http://localhost:5173 npm test`.

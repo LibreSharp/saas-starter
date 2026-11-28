@@ -11,16 +11,24 @@ and `features/admin/`. For how each part protects users, see
 ## Signing in
 
 - **Tokens.** Login returns a short-lived access token (a JWT) and a refresh token. The client
-  refreshes automatically when a request gets a 401; each refresh replaces the refresh token, and
-  reusing an old one revokes the user's tokens. Lifetimes are under `Jwt` in `appsettings.json`.
-- **Reloading the page.** By default tokens are kept in memory, not in browser storage, so
-  reloading the page signs you out. To keep people signed in across reloads, set
-  `VITE_TOKEN_STORAGE=session` in `src/Client/.env` and rebuild the client: the refresh token is
-  then also kept in the tab's `sessionStorage`, and a reloaded page exchanges it for new tokens.
-  The access token stays in memory. Two costs: a script injected into the page could read the
-  refresh token from `sessionStorage`, and duplicating a tab copies it, so both tabs use the same
-  refresh token and reuse detection signs both out. A new tab (not a duplicate) needs its own login
-  either way.
+  refreshes automatically when a request gets a 401; each refresh replaces the refresh token.
+  Lifetimes are under `Jwt` in `appsettings.json`.
+- **Where the browser keeps them.** The access token only in the page's memory. The refresh token
+  in an HttpOnly, `SameSite=Strict` cookie (`refresh_token`, path `/api`) that page scripts can't
+  read, so an injected script can't steal it. The client asks for the cookie with the
+  `X-Refresh-Token-Cookie: true` header on its requests, and the API only reads the cookie when
+  that header comes with it, which a page on another site can't add (`Identity/RefreshTokenCookie.cs`).
+- **Tabs and reloads.** Every tab shares the cookie, so reloading, opening a new tab or duplicating
+  one keeps you signed in: the page gets a new access token with the cookie as it loads. Tabs take
+  turns to refresh (a Web Lock), and signing in or out in one tab does the same in the others at
+  once (a `BroadcastChannel`).
+- **Mobile and desktop apps** use the same API and leave the header out: their refresh token comes
+  back in the response body, to keep in the platform's secure storage. See
+  [Sign in from a mobile or desktop app](how-to/sign-in-from-a-mobile-app.md).
+- **Reuse detection.** A replaced refresh token is still accepted for
+  `Jwt:RefreshTokenReuseGraceSeconds` (30 by default), so two tabs refreshing at the same moment,
+  or an app retrying a refresh whose response it lost, aren't mistaken for theft. Reusing one after
+  that signs the user out everywhere.
 - **Ways to sign in:** email and password, a passkey, or Google/GitHub when configured.
 <!--#if (Saas) -->
 - **Data belongs to organisations.** Each user works in one organisation at a time (see
@@ -192,7 +200,8 @@ Each provider is turned on by setting its client ID and secret; see
 [Set up external sign-in](how-to/set-up-external-sign-in.md). The provider must vouch for the
 email address: a verified email signs into (and links to) the account with that email, or creates
 one. After the provider, the API redirects to `/external-login` with a refresh token in the URL
-fragment, which the client exchanges for new tokens at once.
+fragment (a full page load can't ask for the cookie), which the client exchanges at once for new
+tokens, and the cookie.
 
 ## Passkeys
 

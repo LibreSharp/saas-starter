@@ -40,4 +40,5 @@ How ApiHost works, how to change it, and how to run it in production. Start with
 - [Add a role](how-to/add-a-role.md)
 - [Make someone an admin](how-to/make-an-admin.md)
 - [Change the JWT signing key](how-to/rotate-the-signing-key.md)
+- [Sign in from a mobile or desktop app](how-to/sign-in-from-a-mobile-app.md)
 <!--#endif -->

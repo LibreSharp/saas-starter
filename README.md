@@ -58,7 +58,8 @@ To try unreleased changes, install from a clone of this repository instead:
 - **Profile pictures** with accounts (uploaded, else Gravatar, else initials) and **organisation
   logos** with `saas`. EF Core: new migrations.
 - **`--Aspire true`** adds an Aspire AppHost that starts everything for development with one
-  command. **`VITE_TOKEN_STORAGE=session`** keeps people signed in across page reloads.
+  command. Staying signed in across reloads and tabs, with the browser's refresh token in an
+  HttpOnly cookie; mobile apps use the same API with the token in the body.
 
 ### Changes in 0.5.0
 
@@ -196,8 +197,9 @@ dotnet new saas-starter -n MyApp --Persistence efcore --Auth identity
 ### Accounts (`--Auth identity` or `saas`)
 
 - **ASP.NET Core Identity with JWT:** short-lived access tokens and rotating refresh tokens with
-  reuse detection, kept in memory in the browser (or, with one setting, the refresh token in
-  `sessionStorage`, so a reload keeps you signed in). With `identity`, each user sees only their own
+  reuse detection. In the browser the refresh token is in an HttpOnly cookie, so reloads and any
+  number of tabs stay signed in and page scripts can't read it; mobile and desktop apps get it in
+  the response body instead, from the same API. With `identity`, each user sees only their own
   data; with `saas`, their organisation's.
 - **Account emails:** email confirmation (required to log in), confirmed email changes, password
   reset and invitations, sent with [MailKit](https://github.com/jstedfast/MailKit) from a
@@ -358,10 +360,6 @@ With `--IncludeTests true` (the default):
   tokens. If you actually need a *separate* service to verify tokens without sharing that
   secret, upgrade to asymmetric signing (RS256) with a `/.well-known/jwks.json` endpoint —
   not included here to keep the default lean.
-- **Reloading the page signs you out by default** (with accounts): tokens are kept in memory, not
-  browser storage, which is safer against injected scripts. `VITE_TOKEN_STORAGE=session` in
-  `src/Client/.env` keeps the refresh token in the tab's `sessionStorage` instead, so a reload
-  keeps you signed in.
 - **No two-factor codes:** passkeys are the stronger alternative offered; TOTP authenticator
   codes aren't included.
 - **Passkeys belong to one domain:** they're created for the site's host name, so moving the app

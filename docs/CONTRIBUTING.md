@@ -111,8 +111,6 @@ The EF Core option has two migration folders, chosen by `Identity`:
 - **Marten's event source generator** treats any class with `Create` or `Apply` methods as an
   event-sourced aggregate, and generates code that doesn't compile. Use other method names.
 - **The analyzer** (Meziantou) runs on every build; generated apps must build with 0 warnings.
-- **Tokens are in memory:** in end-to-end tests, `page.goto` reloads the app and signs out; after
-  logging in, navigate with the app's links.
 - **New dependencies** must be free and open source: check the licence on the package page before
   adding one, and add the version to `Directory.Packages.props` (NuGet) or the right
   `package.json`.

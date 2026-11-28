@@ -16,12 +16,37 @@ test('a new account must confirm its email before logging in', async ({ page }) 
   await expect(page.getByRole('heading', { name: 'Todos' })).toBeVisible()
 })
 
+test('reloading and new tabs stay signed in, and logging out in one tab signs out the others', async ({ browser }) => {
+  const context = await browser.newContext()
+  const first = await context.newPage()
+  await signUp(first)
+
+  await first.reload()
+  await expect(first.getByRole('heading', { name: 'Todos' })).toBeVisible()
+
+  const second = await context.newPage()
+  await second.goto('/settings')
+  await expect(second.getByRole('heading', { name: 'Settings' })).toBeVisible()
+
+  // Page scripts can't read the refresh token: it's in an HttpOnly cookie.
+  const cookie = (await context.cookies()).find((c) => c.name === 'refresh_token')
+  expect(cookie?.httpOnly).toBe(true)
+  expect(cookie?.sameSite).toBe('Strict')
+  expect(await first.evaluate(() => document.cookie)).not.toContain('refresh_token')
+
+  // The other tab leaves its signed-in page at once, not on its next request.
+  await logOut(first)
+  await expect(second).toHaveURL(/\/login/)
+  await context.close()
+})
+
 test("a user's todos update live in their other tabs, and other users don't see them", async ({ browser }) => {
   const mine = await browser.newContext()
   const first = await mine.newPage()
-  const email = await signUp(first)
+  await signUp(first)
+  // A new tab is signed in already: it shares the refresh cookie.
   const second = await mine.newPage()
-  await logIn(second, email)
+  await second.goto('/todos')
   await expect(second.getByRole('heading', { name: 'Todos' })).toBeVisible()
 
   const title = `Private todo ${Date.now()}`

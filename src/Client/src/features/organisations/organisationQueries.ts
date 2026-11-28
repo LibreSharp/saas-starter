@@ -64,10 +64,11 @@ export function useInvitations(enabled: boolean) {
 
 // New tokens for another organisation. The organisation in the token changes, so cached data is
 // dropped (OrganisationSwitcher) and the realtime connection reconnects (useTodoRealtime).
+// Only this tab switches: other tabs share the session's cookie but ask to stay in their own
+// organisation when they refresh (client.ts).
 export async function switchOrganisation(organisationId: string) {
-  const refreshToken = getTokens()?.refreshToken
-  if (!refreshToken) throw new Error('You are signed out.')
-  const { data, error, response } = await api.POST('/api/organisations/switch', { body: { organisationId, refreshToken } })
+  if (!getTokens()) throw new Error('You are signed out.')
+  const { data, error, response } = await api.POST('/api/organisations/switch', { body: { organisationId } })
   if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not switch organisation.'))
   setTokens(data)
 }

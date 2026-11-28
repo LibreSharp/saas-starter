@@ -49,7 +49,7 @@ public class AccountEndpointsTests
         return expected == HttpStatusCode.OK ? result.ReadAsJson<LoginResponse>() : null;
     }
 
-    private Task RefreshAsync(string refreshToken, HttpStatusCode expected) =>
+    private Task RefreshAsync(string? refreshToken, HttpStatusCode expected) =>
         _fixture.Host.Scenario(s =>
         {
             s.Post.Json(new RefreshRequest(refreshToken)).ToUrl("/api/auth/refresh");

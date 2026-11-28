@@ -117,6 +117,26 @@ public class EndpointSecurityTests
         Assert.Equal(Anonymous.Order(StringComparer.Ordinal), open);
     }
 
+    // Endpoints that write a file for the caller.
+    private static readonly string[] UploadLimited =
+    [
+        "PUT /api/account/picture",
+#if (Saas)
+        "PUT /api/organisation/logo",
+#endif
+    ];
+
+    [Fact]
+    public void endpoints_that_store_uploads_are_rate_limited_per_user()
+    {
+        var endpoints = Endpoints();
+        var missing = UploadLimited.Where(route =>
+            !endpoints.TryGetValue(route, out var endpoint)
+            || endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName != ApiHost.Pictures.PictureFiles.UploadRateLimitPolicy);
+
+        Assert.Empty(missing);
+    }
+
     [Fact]
     public void endpoints_that_check_secrets_or_send_email_are_rate_limited()
     {

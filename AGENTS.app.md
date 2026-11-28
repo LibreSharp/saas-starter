@@ -121,7 +121,10 @@ suppressing them, unless `.editorconfig` explains why a rule is off.
   provider's SDK directly, so they work on local disk, S3 and Azure alike. Browsers upload to a
   signed URL from `CreateUploadUrlAsync`; check the result with `GetInfoAsync` before using it.
   Keys start with their owner (`users/{id}/...`, `organisations/{id}/...`) and have an
-  extension. See `docs/file-storage.md`.
+  extension. When an owner is deleted, publish `DeleteStoredFiles(prefix)` from its deletion
+  handler with `IMessageContext.PublishAsync`; never call `IFileStorage` there, and don't return
+  the message. Mark endpoints that store uploads with a per-user rate limit. See
+  `docs/file-storage.md`.
 <!--#if (Identity) -->
 - **Pictures:** show a person with `UserAvatar` (uploaded picture, Gravatar, initials) and an
   organisation with `OrganisationAvatar`; responses carry `PictureUrl`/`LogoUrl` from

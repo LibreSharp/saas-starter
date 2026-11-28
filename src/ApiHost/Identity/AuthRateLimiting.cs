@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using System.Threading.RateLimiting;
+using ApiHost.Pictures;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace ApiHost.Identity;
@@ -18,6 +20,7 @@ public static class AuthRateLimiting
     public static void AddAuthRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         var permitLimit = configuration.GetValue($"{AccountOptions.SectionName}:AuthAttemptsPerMinute", 10);
+        var uploadLimit = configuration.GetValue($"{PictureOptions.SectionName}:UploadsPerMinute", new PictureOptions().UploadsPerMinute);
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -29,6 +32,12 @@ public static class AuthRateLimiting
                 })
                 // Only in-process test servers have no client address.
                 : RateLimitPartition.GetNoLimiter("no-client-address"));
+
+            // Picture and logo uploads, per signed-in user (they need a login, so the user is known
+            // and one office behind one address isn't limited as a whole).
+            options.AddPolicy(PictureFiles.UploadRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? context.User.FindFirstValue("sub") ?? "anonymous",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = uploadLimit, Window = TimeSpan.FromMinutes(1) }));
         });
     }
 }

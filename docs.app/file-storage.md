@@ -42,9 +42,31 @@ public static Task<SignedUpload> Post(Guid reportId, IFileStorage storage, Cance
     => storage.CreateUploadUrlAsync($"reports/{reportId}/{Guid.NewGuid():N}.pdf", "application/pdf", TimeSpan.FromMinutes(10), cancellationToken);
 ```
 
+## Deleting an owner's files
+
+When a user, organisation or other owner is deleted, delete its files by publishing
+`DeleteStoredFiles` with its prefix from the handler that deletes its data, as
+`Pictures/PictureCleanup.cs` does for `AccountDeleted`:
+
+```csharp
+public static ValueTask Handle(AccountDeleted message, IMessageContext context)
+    => context.PublishAsync(new DeleteStoredFiles($"users/{message.UserId}/"));
+```
+
+Don't call `IFileStorage` in that handler. Wolverine runs every handler of one message as one
+chain, with one transaction and one retry policy, so a storage outage there would fail every
+feature's clean-up with it. `DeleteStoredFiles` is sent only once the data is deleted, and retried
+on its own (after 1 minute, 10 minutes, 1 hour and 6 hours) until the store answers. Publish it;
+don't return it from the handler: a message returned by one handler of a combined chain was
+dropped, along with the whole chain's work (see the note in `Storage/DeleteStoredFiles.cs`).
+
+For a single file that's been replaced, delete it in the background the same way, once the change
+is saved, and check first that nothing uses it any more (`DeletePictureIfUnused` is an example).
+
 ## Local disk
 
-Files go under `Storage:Local:RootPath` (`data/files` in the app's folder by default;
+Files go under `Storage:Local:RootPath` (`data/files` in the app's folder by default, relative to
+it unless absolute, with or without a trailing `/`;
 `src/ApiHost/data/` is in `.gitignore`). Signed URLs point at the app itself (`/api/files`), with
 the key, the operation and the expiry encrypted in the URL by ASP.NET Core Data Protection.
 `Storage:Local:MaxUploadBytes` (25 MB by default) caps each upload.

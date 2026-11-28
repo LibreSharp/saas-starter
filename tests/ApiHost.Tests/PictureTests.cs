@@ -6,6 +6,7 @@ using ApiHost.Identity;
 using ApiHost.Pictures;
 using ApiHost.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Wolverine;
 using Wolverine.Tracking;
 #if (Saas)
 using ApiHost.Features.Organisations;
@@ -173,8 +174,122 @@ public class PictureTests(AppFixture fixture)
             s.StatusCodeShouldBe(HttpStatusCode.NoContent);
         }));
 
-        var storage = fixture.Host.Services.GetRequiredService<IFileStorage>();
-        Assert.Null(await storage.GetInfoAsync(me.PictureUrl![(PictureFiles.Path.Length + 1)..], CancellationToken.None));
+        Assert.Null(await fixture.Storage.GetInfoAsync(KeyOf(me.PictureUrl!), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task uploads_are_limited_per_user_per_minute()
+    {
+        var token = await fixture.CreateUserAndGetAccessTokenAsync();
+        for (var i = 0; i < new PictureOptions().UploadsPerMinute; i++)
+        {
+            await UploadAsync("/api/account/picture", token, Png, HttpStatusCode.OK);
+        }
+
+        await UploadAsync("/api/account/picture", token, Png, HttpStatusCode.TooManyRequests);
+
+        // Someone else isn't affected.
+        await UploadAsync("/api/account/picture", await fixture.CreateUserAndGetAccessTokenAsync(), Png, HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task a_new_picture_is_checked_again_later_in_case_a_concurrent_change_won()
+    {
+        var token = await fixture.CreateUserAndGetAccessTokenAsync();
+        MeResponse? me = null;
+
+        var tracked = await fixture.Host.ExecuteAndWaitAsync(async () => me = await UploadAsync("/api/account/picture", token, Png, HttpStatusCode.OK));
+
+        // Scheduled messages on durable local queues are recorded as sent, with a scheduled time.
+        var recheck = Assert.Single(tracked.AllRecordsInOrder(), r => r.MessageEventType == MessageEventType.Sent && r.Message is DeletePictureIfUnused && r.Envelope?.ScheduledTime is not null);
+        Assert.Equal(KeyOf(me!.PictureUrl!), ((DeletePictureIfUnused)recheck.Message!).Key);
+        Assert.True(recheck.Envelope!.ScheduledTime > DateTimeOffset.UtcNow + PictureFiles.RecheckAfter - TimeSpan.FromMinutes(1));
+    }
+
+    [Fact]
+    public async Task the_check_deletes_a_picture_its_owner_no_longer_uses_and_keeps_the_one_they_do()
+    {
+        var token = await fixture.CreateUserAndGetAccessTokenAsync();
+        var me = (await UploadAsync("/api/account/picture", token, Png, HttpStatusCode.OK))!;
+        var current = KeyOf(me.PictureUrl!);
+
+        // Left behind by an upload that lost a race with another.
+        var stray = PictureFiles.NewKey(PictureFiles.UserFolder(me.UserId), "picture", ImageFiles.Read(Png)!);
+        await fixture.Storage.SaveAsync(stray, new MemoryStream(Png), "image/png", CancellationToken.None);
+
+        await fixture.Host.InvokeMessageAndWaitAsync(new DeletePictureIfUnused(stray));
+        await fixture.Host.InvokeMessageAndWaitAsync(new DeletePictureIfUnused(current));
+
+        Assert.Null(await fixture.Storage.GetInfoAsync(stray, CancellationToken.None));
+        Assert.NotNull(await fixture.Storage.GetInfoAsync(current, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task the_check_never_deletes_files_it_doesnt_recognise()
+    {
+        var key = $"tests/{Guid.NewGuid():N}/report.png";
+        await fixture.Storage.SaveAsync(key, new MemoryStream(Png), "image/png", CancellationToken.None);
+
+        await fixture.Host.InvokeMessageAndWaitAsync(new DeletePictureIfUnused(key));
+        await fixture.Host.InvokeMessageAndWaitAsync(new DeletePictureIfUnused($"elsewhere/{Guid.NewGuid():N}/picture.png"));
+
+        Assert.NotNull(await fixture.Storage.GetInfoAsync(key, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task a_picture_whose_owner_couldnt_be_saved_is_deleted_again()
+    {
+        var image = ImageFiles.Read(Png)!;
+        var refused = $"tests/{Guid.NewGuid():N}/picture.png";
+        var failed = $"tests/{Guid.NewGuid():N}/picture.png";
+
+        var outcome = await PictureFiles.SaveAndUseAsync(fixture.Storage, refused, Png, image,
+            () => Task.FromResult(("refused", new Wolverine.OutgoingMessages(), false)), CancellationToken.None);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => PictureFiles.SaveAndUseAsync<string>(fixture.Storage, failed, Png, image,
+            () => throw new InvalidOperationException("the database is down"), CancellationToken.None));
+
+        Assert.False(outcome.Saved);
+        Assert.Null(await fixture.Storage.GetInfoAsync(refused, CancellationToken.None));
+        Assert.Null(await fixture.Storage.GetInfoAsync(failed, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task an_account_is_deleted_even_while_file_storage_is_unreachable_and_its_files_follow()
+    {
+        var email = $"{Guid.NewGuid():N}@example.com";
+        await fixture.RegisterConfirmedUserAsync(email, Password);
+        var token = (await fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new LoginRequest(email, Password)).ToUrl("/api/auth/login");
+            s.StatusCodeShouldBeOk();
+        })).ReadAsJson<LoginResponse>()!.AccessToken;
+        var me = (await UploadAsync("/api/account/picture", token, Png, HttpStatusCode.OK))!;
+        var folder = $"{PictureFiles.UserFolder(me.UserId)}/";
+
+        ITrackedSession tracked;
+        var failuresBefore = fixture.Storage.Failures;
+        using (fixture.Storage.FailUnder(folder))
+        {
+            // Don't wait here for the failed deletion's retries.
+            tracked = await fixture.Host.TrackActivity()
+                .IgnoreMessageType<DeleteStoredFiles>()
+                .ExecuteAndWaitAsync((Func<IMessageContext, Task>)(_ => fixture.Host.Scenario(s =>
+                {
+                    s.Post.Json(new DeleteAccountRequest(Password)).ToUrl("/api/account/delete");
+                    s.WithBearerToken(token);
+                    s.StatusCodeShouldBe(HttpStatusCode.NoContent);
+                })));
+
+            // Every feature's clean-up of the account committed; only the files' deletion failed, on
+            // its own.
+            Assert.Contains(tracked.AllRecordsInOrder(), r => r.MessageEventType == MessageEventType.MessageSucceeded && r.Message is AccountDeleted);
+            await WaitUntilAsync(() => fixture.Storage.Failures > failuresBefore);
+            Assert.NotNull(await fixture.Storage.GetInfoAsync(KeyOf(me.PictureUrl!), CancellationToken.None));
+        }
+
+        // Once storage answers again, a retry deletes them (RetryDelays is shortened for the tests).
+        var picture = KeyOf(me.PictureUrl!);
+        await WaitUntilAsync(async () => await fixture.Storage.GetInfoAsync(picture, CancellationToken.None) is null);
     }
 
     [Fact]
@@ -304,6 +419,21 @@ public class PictureTests(AppFixture fixture)
             s.StatusCodeShouldBeOk();
         })).ReadAsJson<LoginResponse>()!.AccessToken;
 #endif
+
+    private static Task WaitUntilAsync(Func<bool> condition) => WaitUntilAsync(() => Task.FromResult(condition()));
+
+    // Polls for up to 10 seconds.
+    private static async Task WaitUntilAsync(Func<Task<bool>> condition)
+    {
+        for (var i = 0; i < 200 && !await condition(); i++)
+        {
+            await Task.Delay(50);
+        }
+
+        Assert.True(await condition());
+    }
+
+    private static string KeyOf(string pictureUrl) => pictureUrl[(PictureFiles.Path.Length + 1)..];
 
     private async Task<MeResponse> MeAsync(string token)
         => (await fixture.Host.Scenario(s =>

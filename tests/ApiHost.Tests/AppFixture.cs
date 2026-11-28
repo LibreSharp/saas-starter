@@ -6,11 +6,12 @@ using ApiHost.Identity.Email;
 using ApiHost.Features.Auth;
 using ApiHost.Identity;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.DependencyInjection;
 using Wolverine.Tracking;
 #endif
 using Alba;
+using ApiHost.Storage;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 
 namespace ApiHost.Tests;
@@ -23,12 +24,17 @@ public class AppFixture : IAsyncLifetime
 
     public const int MaxUploadBytes = 64 * 1024;
 
+    public FaultyFileStorage Storage { get; } = new();
+
     private string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), $"apihost-tests-{Guid.NewGuid():N}");
 
     public async Task InitializeAsync()
     {
         _postgres = new PostgreSqlBuilder("postgres:18-alpine").Build();
         await _postgres.StartAsync();
+
+        // Failed file deletions are retried within a test, not a minute later in someone else's.
+        DeleteStoredFilesHandler.RetryDelays = [TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2)];
 
         Host = await AlbaHost.For<Program>(builder =>
         {
@@ -38,6 +44,14 @@ public class AppFixture : IAsyncLifetime
             // (LocalFileStorageTests).
             builder.UseSetting("Storage:Local:RootPath", StorageRoot);
             builder.UseSetting("Storage:Local:MaxUploadBytes", MaxUploadBytes.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+            // The app's storage, wrapped so a test can make it fail (an outage) for some keys.
+            builder.ConfigureServices(services =>
+            {
+                var registered = services.Last(d => d.ServiceType == typeof(IFileStorage));
+                services.Remove(registered);
+                services.AddSingleton<IFileStorage>(sp => Storage.Wrap((IFileStorage)registered.ImplementationFactory!(sp)));
+            });
 #if (Identity)
             // Keep account emails instead of sending them, so tests can follow their links.
             builder.ConfigureServices(services => services.AddSingleton<IEmailSender>(Emails));
@@ -159,5 +173,71 @@ public partial class CapturedEmails : IEmailSender
 }
 
 #endif
+// Passes everything to the app's real storage, except that FailUnder makes every operation on keys
+// under a prefix throw, as an unreachable store would.
+public sealed class FaultyFileStorage : IFileStorage
+{
+    private IFileStorage _inner = null!;
+    private volatile string? _failing;
+    private int _failures;
+
+    // How many operations have failed because of FailUnder.
+    public int Failures => Volatile.Read(ref _failures);
+
+    public IFileStorage Wrap(IFileStorage inner)
+    {
+        _inner = inner;
+        return this;
+    }
+
+    // Until the returned object is disposed.
+    public IDisposable FailUnder(string prefix)
+    {
+        _failing = prefix;
+        return new Restore(this);
+    }
+
+    public string? Origin => _inner.Origin;
+
+    public Task<SignedUpload> CreateUploadUrlAsync(string key, string contentType, TimeSpan lifetime, CancellationToken cancellationToken)
+        => _inner.CreateUploadUrlAsync(key, contentType, lifetime, cancellationToken);
+
+    public Task<string> CreateDownloadUrlAsync(string key, TimeSpan lifetime, CancellationToken cancellationToken)
+        => _inner.CreateDownloadUrlAsync(key, lifetime, cancellationToken);
+
+    public Task SaveAsync(string key, Stream content, string contentType, CancellationToken cancellationToken)
+        => Fails(key) ? Unreachable(key) : _inner.SaveAsync(key, content, contentType, cancellationToken);
+
+    public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken)
+        => _inner.OpenReadAsync(key, cancellationToken);
+
+    public Task<StoredFile?> GetInfoAsync(string key, CancellationToken cancellationToken)
+        => _inner.GetInfoAsync(key, cancellationToken);
+
+    public Task DeleteAsync(string key, CancellationToken cancellationToken)
+        => Fails(key) ? Unreachable(key) : _inner.DeleteAsync(key, cancellationToken);
+
+    public Task DeleteAllAsync(string prefix, CancellationToken cancellationToken)
+        => Fails(prefix) ? Unreachable(prefix) : _inner.DeleteAllAsync(prefix, cancellationToken);
+
+    private bool Fails(string key)
+    {
+        var fails = _failing is { } prefix && key.StartsWith(prefix, StringComparison.Ordinal);
+        if (fails)
+        {
+            Interlocked.Increment(ref _failures);
+        }
+
+        return fails;
+    }
+
+    private static Task Unreachable(string key) => Task.FromException(new IOException($"Storage is unreachable (test) for {key}"));
+
+    private sealed class Restore(FaultyFileStorage storage) : IDisposable
+    {
+        public void Dispose() => storage._failing = null;
+    }
+}
+
 [CollectionDefinition("api")]
 public class ApiCollection : ICollectionFixture<AppFixture>;

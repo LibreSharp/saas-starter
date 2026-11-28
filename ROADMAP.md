@@ -359,9 +359,12 @@ from that real use rather than designed in advance.
       - **Pictures upload through the app,** not a signed URL: they're small, the check happens in
         the same request, and S3 or Azure buckets need no CORS rule for them.
       - **Served by the app** at `/api/pictures/{key}`, from any provider, with a new random key per
-        upload and a one-year immutable cache lifetime. Replaced and removed pictures are deleted
-        through the durable outbox, and `IFileStorage.DeleteAllAsync(prefix)` removes a deleted
-        account's or organisation's files.
+        upload and a one-year immutable cache lifetime.
+      - **Clean-up** (after the v0.6.0 review): a replaced picture is deleted once nothing uses it,
+        and each new one is checked again 10 minutes later, so racing uploads leave nothing
+        behind; a failed save deletes its file at once. A deleted account's or organisation's
+        files go through `DeleteStoredFiles`, a message of its own, so a storage outage can't
+        stop the rest of the deletion. Uploads are rate limited per user.
 - [ ] **Interactive cropping** (choosing which part of a picture to keep), if users ask: today the
       centre square is used.
 - [ ] **Logos in the back office's organisation lists.**
@@ -449,6 +452,10 @@ websites. These changes let a library plug in without forking the template:
 ## Upgrades to track
 
 - WolverineFx 7 and Marten 10 once stable (both are release candidates as of November 2026).
+  Wolverine 7 gives each handler of a message its own chain (`MultipleHandlerBehavior`), which
+  changes how the `AccountDeleted` and `OrganisationDeleted` clean-ups commit and retry: each
+  feature's then runs, and fails, on its own. Check the deletion tests when upgrading, and
+  consider opting in early with `MultipleHandlerBehavior.Separated`.
 - xUnit v3, Alba 9, and the current Node LTS in CI.
 - TypeScript 7: the client builds with it, but `npm run gen:api` doesn't, because
   openapi-typescript (7.13.0) needs the TypeScript JavaScript API that TypeScript 7 removed

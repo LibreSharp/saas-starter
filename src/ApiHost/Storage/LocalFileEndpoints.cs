@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Extensions.Options;
 
 namespace ApiHost.Storage;
 
@@ -21,12 +22,14 @@ public static class LocalFileEndpoints
         app.MapGet(LocalFileStorage.Path, DownloadAsync).AllowAnonymous().ExcludeFromDescription();
     }
 
-    private static async Task<IResult> UploadAsync(HttpContext context, string? token, IFileStorage storage, CancellationToken cancellationToken)
+    private static async Task<IResult> UploadAsync(HttpContext context, string? token, IOptions<StorageOptions> options, IServiceProvider services, CancellationToken cancellationToken)
     {
-        if (storage is not LocalFileStorage local)
+        if (options.Value.Provider != StorageProvider.Local)
         {
             return Results.NotFound();
         }
+
+        var local = services.GetRequiredService<LocalFileStorage>();
 
         var signed = local.ReadToken(token);
         if (signed is not { Operation: LocalFileStorage.Operation.Upload })
@@ -63,12 +66,14 @@ public static class LocalFileEndpoints
         return Results.Ok();
     }
 
-    private static async Task<IResult> DownloadAsync(HttpContext context, string? token, IFileStorage storage, CancellationToken cancellationToken)
+    private static async Task<IResult> DownloadAsync(HttpContext context, string? token, IOptions<StorageOptions> options, IServiceProvider services, CancellationToken cancellationToken)
     {
-        if (storage is not LocalFileStorage local)
+        if (options.Value.Provider != StorageProvider.Local)
         {
             return Results.NotFound();
         }
+
+        var local = services.GetRequiredService<LocalFileStorage>();
 
         var signed = local.ReadToken(token);
         if (signed is not { Operation: LocalFileStorage.Operation.Download })

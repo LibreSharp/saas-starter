@@ -98,6 +98,16 @@ The EF Core option has two migration folders, chosen by `Identity`:
 
 ## Things that have bitten us
 
+- **Wolverine combines every handler of one message into one chain** (WolverineFx 6's default,
+  `ClassicCombineIntoOneLogicalHandler`; Wolverine 7 removes it). The handlers of
+  `AccountDeleted` and `OrganisationDeleted` share one transaction and one error policy: a
+  `Configure(HandlerChain)` on one applies to all, and an exception in one rolls back them all.
+  Keep calls to outside services (file storage, payment providers) out of these chains, or make
+  them their own message. And publish follow-up messages from such a handler
+  (`IMessageContext.PublishAsync`) rather than returning them: a message returned by one handler
+  of `OrganisationDeleted` was dropped, and the whole message marked "discarded" with nothing
+  saved. `PictureTests` covers both.
+
 - **Marten's event source generator** treats any class with `Create` or `Apply` methods as an
   event-sourced aggregate, and generates code that doesn't compile. Use other method names.
 - **The analyzer** (Meziantou) runs on every build; generated apps must build with 0 warnings.

@@ -1,10 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
-using ApiHost.Identity;
 using ApiHost.Storage;
-using JasperFx.Core;
-using Wolverine.ErrorHandling;
-using Wolverine.Runtime.Handlers;
+using Wolverine;
 
 namespace ApiHost.Pictures;
 
@@ -16,6 +13,9 @@ public class PictureOptions
     // browser asks Gravatar for it with a SHA-256 hash of the user's email, which tells Gravatar
     // the hash and the viewer's IP address; false turns that off (initials are shown instead).
     public bool Gravatar { get; set; } = true;
+
+    // Picture and logo uploads allowed per user per minute; more get 429 Too Many Requests.
+    public int UploadsPerMinute { get; set; } = 10;
 }
 
 // Profile pictures and organisation logos. The browser crops and resizes them to small squares
@@ -40,6 +40,62 @@ public static partial class PictureFiles
     public static string OrganisationFolder(Guid organisationId) => $"organisations/{organisationId}";
 
     public static string? Url(string? key) => key is null ? null : $"{Path}/{key}";
+
+    // How long after an upload the new picture is checked again (DeletePictureIfUnused), by when
+    // any change racing it has been saved.
+    public static readonly TimeSpan RecheckAfter = TimeSpan.FromMinutes(10);
+
+    // Messages to send once an owner's picture changed from previous to current: check the old
+    // one now and the new one later, so whichever isn't in use is deleted (see PictureCleanup.cs).
+    public static OutgoingMessages CleanUpAfterChange(string? previous, string? current)
+    {
+        var messages = new OutgoingMessages();
+        if (previous is not null && previous != current)
+        {
+            messages.Add(new DeletePictureIfUnused(previous));
+        }
+
+        if (current is not null)
+        {
+            messages.Delay(new DeletePictureIfUnused(current), RecheckAfter);
+        }
+
+        return messages;
+    }
+
+    // Saves a checked picture, then points its owner at it with use, which returns whether that
+    // was saved. If it wasn't (a validation error, a concurrency conflict) or it threw, the new file
+    // is deleted again, so it isn't left in storage with nothing pointing at it.
+    public static async Task<(TResult Result, OutgoingMessages Messages, bool Saved)> SaveAndUseAsync<TResult>(
+        IFileStorage storage,
+        string key,
+        byte[] bytes,
+        ImageInfo image,
+        Func<Task<(TResult Result, OutgoingMessages Messages, bool Saved)>> use,
+        CancellationToken cancellationToken)
+    {
+        await storage.SaveAsync(key, new MemoryStream(bytes), image.ContentType, cancellationToken);
+        try
+        {
+            var outcome = await use();
+            if (!outcome.Saved)
+            {
+                await storage.DeleteAsync(key, CancellationToken.None);
+            }
+
+            return outcome;
+        }
+        catch
+        {
+            await storage.DeleteAsync(key, CancellationToken.None);
+            throw;
+        }
+    }
+
+    // Uploads per user per minute (Pictures:UploadsPerMinute), for the endpoints marked
+    // [EnableRateLimiting(UploadRateLimitPolicy)]: each one writes a file, so a script mustn't be
+    // able to write them as fast as it can.
+    public const string UploadRateLimitPolicy = "picture-uploads";
 
     // Reads an uploaded picture from the request body: at most MaxBytes, a PNG, JPEG or WebP,
     // and no side over MaxSide pixels. Returns the bytes and what they are, or why they were
@@ -110,26 +166,4 @@ public static partial class PictureFiles
             })
             .AllowAnonymous()
             .ExcludeFromDescription();
-}
-
-// Deletes a stored file once the change that replaced it is saved (a new picture, a removed one).
-// Sent through the durable outbox, so it happens only if that change commits, and is retried.
-public record DeleteStoredFile(string Key);
-
-public static class DeleteStoredFileHandler
-{
-    public static void Configure(HandlerChain chain)
-        => chain.OnAnyException().ScheduleRetry(1.Minutes(), 10.Minutes(), 1.Hours());
-
-    public static Task Handle(DeleteStoredFile message, IFileStorage storage, CancellationToken cancellationToken)
-        => storage.DeleteAsync(message.Key, cancellationToken);
-}
-
-// A deleted account's files (its picture, and anything else kept under users/{id}/) go with it.
-// No retry policy here: Wolverine runs every AccountDeleted handler as one chain, so a policy on
-// one would change how all of them retry.
-public static class DeleteFilesOfDeletedAccountHandler
-{
-    public static Task Handle(AccountDeleted message, IFileStorage storage, CancellationToken cancellationToken)
-        => storage.DeleteAllAsync($"{PictureFiles.UserFolder(message.UserId)}/", cancellationToken);
 }

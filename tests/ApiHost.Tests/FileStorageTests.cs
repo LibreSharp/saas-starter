@@ -161,6 +161,7 @@ public abstract class FileStorageContract
 [Collection("api")]
 public class LocalFileStorageTests(AppFixture fixture) : FileStorageContract
 {
+    // The app's own storage, inside the fixture's fault-injecting wrapper.
     protected override IFileStorage Storage => fixture.Host.Services.GetRequiredService<IFileStorage>();
 
     protected override HttpClient Browser { get; } = fixture.Host.Server.CreateClient();
@@ -168,8 +169,50 @@ public class LocalFileStorageTests(AppFixture fixture) : FileStorageContract
     [Fact]
     public void is_the_default_provider()
     {
-        Assert.IsType<LocalFileStorage>(Storage);
+        var registered = fixture.Host.Services.GetRequiredService<IOptions<StorageOptions>>().Value.Provider;
+        Assert.Equal(StorageProvider.Local, registered);
+        Assert.NotNull(fixture.Host.Services.GetRequiredService<LocalFileStorage>());
         Assert.Null(Storage.Origin);
+    }
+
+    [Theory]
+    [InlineData("files")]
+    [InlineData("files/")]
+    [InlineData("files//")]
+    public async Task the_folder_works_however_its_path_ends(string rootPath)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), $"storage-{Guid.NewGuid():N}");
+        try
+        {
+            var storage = new LocalFileStorage(
+                Options.Create(new StorageOptions { Local = new LocalStorageOptions { RootPath = rootPath } }),
+                new FolderEnvironment(folder),
+                new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(),
+                TimeProvider.System);
+            var key = NewKey();
+
+            await storage.SaveAsync(key, new MemoryStream(Png), "image/png", CancellationToken.None);
+
+            Assert.Equal(Png.Length, (await storage.GetInfoAsync(key, CancellationToken.None))?.Size);
+            Assert.True(File.Exists(Path.Combine(folder, "files", key)));
+            await storage.DeleteAllAsync("tests/", CancellationToken.None);
+            Assert.Null(await storage.GetInfoAsync(key, CancellationToken.None));
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+    }
+
+    private sealed class FolderEnvironment(string contentRoot) : Microsoft.Extensions.Hosting.IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = "Development";
+        public string ApplicationName { get; set; } = "tests";
+        public string ContentRootPath { get; set; } = contentRoot;
+        public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = new Microsoft.Extensions.FileProviders.NullFileProvider();
     }
 
     [Fact]

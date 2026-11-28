@@ -5,6 +5,7 @@ using ApiHost.Storage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Wolverine;
 using Wolverine.Http;
 
@@ -16,6 +17,7 @@ namespace ApiHost.Features.Account;
 public static class PictureEndpoints
 {
     [Authorize]
+    [EnableRateLimiting(PictureFiles.UploadRateLimitPolicy)]
     [WolverinePut("/api/account/picture")]
     public static async Task<(Results<Ok<MeResponse>, ValidationProblem, UnauthorizedHttpResult>, OutgoingMessages)> Put(
         HttpRequest request, ClaimsPrincipal principal, UserManager<ApplicationUser> userManager, IFileStorage storage, CancellationToken cancellationToken)
@@ -33,8 +35,9 @@ public static class PictureEndpoints
         }
 
         var key = PictureFiles.NewKey(PictureFiles.UserFolder(user.Id), "picture", image!);
-        await storage.SaveAsync(key, new MemoryStream(bytes!), image!.ContentType, cancellationToken);
-        return await ReplaceAsync(user, key, userManager);
+        var (response, messages, _) = await PictureFiles.SaveAndUseAsync(
+            storage, key, bytes!, image!, () => ReplaceAsync(user, key, userManager), cancellationToken);
+        return (response, messages);
     }
 
     [Authorize]
@@ -43,27 +46,25 @@ public static class PictureEndpoints
         ClaimsPrincipal principal, UserManager<ApplicationUser> userManager)
     {
         var user = await userManager.FindByIdAsync(principal.GetUserId());
-        return user is null ? (TypedResults.Unauthorized(), []) : await ReplaceAsync(user, null, userManager);
+        if (user is null)
+        {
+            return (TypedResults.Unauthorized(), []);
+        }
+
+        var (response, messages, _) = await ReplaceAsync(user, null, userManager);
+        return (response, messages);
     }
 
-    // Points the user at the new picture (or none), then deletes the old one in the background.
-    private static async Task<(Results<Ok<MeResponse>, ValidationProblem, UnauthorizedHttpResult>, OutgoingMessages)> ReplaceAsync(
+    // Points the user at the new picture (or none). The old one is deleted in the background, and
+    // the new one checked again later (PictureFiles.CleanUpAfterChange).
+    private static async Task<(Results<Ok<MeResponse>, ValidationProblem, UnauthorizedHttpResult>, OutgoingMessages, bool Saved)> ReplaceAsync(
         ApplicationUser user, string? key, UserManager<ApplicationUser> userManager)
     {
         var previous = user.PictureKey;
         user.PictureKey = key;
         var result = await userManager.UpdateAsync(user);
-        if (!result.Succeeded)
-        {
-            return (result.ToValidationProblem(), []);
-        }
-
-        var messages = new OutgoingMessages();
-        if (previous is not null)
-        {
-            messages.Add(new DeleteStoredFile(previous));
-        }
-
-        return (TypedResults.Ok(await MeResponse.FromAsync(user, userManager)), messages);
+        return result.Succeeded
+            ? (TypedResults.Ok(await MeResponse.FromAsync(user, userManager)), PictureFiles.CleanUpAfterChange(previous, key), true)
+            : (result.ToValidationProblem(), [], false);
     }
 }

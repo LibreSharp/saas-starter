@@ -88,12 +88,34 @@ People's pictures appear in the header's menu and the admin page. Each is, in or
    allowing Gravatar's pictures too.
 3. **Their initials.**
 
-A new picture replaces the old one, which is deleted once the change is saved; deleting the account
-deletes everything under `users/{id}/`.
 <!--#if (Saas) -->
 Owners and admins set an organisation's logo on `/organisation` the same way
-(`PUT /api/organisation/logo`); deleting the organisation deletes everything under
-`organisations/{id}/`.
+(`PUT /api/organisation/logo`).
+
+<!--#endif -->
+Each person can upload `Pictures:UploadsPerMinute` pictures or logos a minute (10 by default);
+more get `429 Too Many Requests`, since every upload writes a file.
+
+**Old pictures are cleaned up** (`Pictures/PictureCleanup.cs`) so that nothing is left in storage
+with nothing pointing at it:
+
+- When a picture is replaced or removed, the previous one is deleted in the background, once the
+  change is saved, unless its owner is using it again by then.
+- Each new picture is checked again 10 minutes later and deleted if its owner isn't using it.
+  That catches the rare races: two uploads at the same moment, or a request that loaded the user
+  before an upload and saved after it.
+- If saving the owner fails after the file was written, the file is deleted straight away.
+
+<!--#if (Saas) -->
+Deleting the account deletes everything under `users/{id}/`, and deleting an organisation
+everything under `organisations/{id}/`, through a `DeleteStoredFiles` message of its own. If file
+storage is unreachable at that moment, the rest of the deletion still completes, and deleting the
+files is retried (after 1 minute, 10 minutes, 1 hour and 6 hours).
+<!--#else -->
+Deleting the account deletes everything under `users/{id}/`, through a `DeleteStoredFiles`
+message of its own. If file storage is unreachable at that moment, the rest of the deletion
+still completes, and deleting the files is retried (after 1 minute, 10 minutes, 1 hour and 6
+hours).
 <!--#endif -->
 
 ## Notifications

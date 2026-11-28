@@ -24,7 +24,10 @@ public sealed class LocalFileStorage : IFileStorage
 
     public LocalFileStorage(IOptions<StorageOptions> options, IHostEnvironment environment, IDataProtectionProvider dataProtection, TimeProvider clock)
     {
-        _root = System.IO.Path.GetFullPath(options.Value.Local.RootPath, environment.ContentRootPath);
+        // Without a trailing separator ("/app/data/files/" → "/app/data/files"), so the check in
+        // FullPath matches the same folder however RootPath was written.
+        _root = System.IO.Path.TrimEndingDirectorySeparator(
+            System.IO.Path.GetFullPath(options.Value.Local.RootPath, environment.ContentRootPath));
         _tokens = dataProtection.CreateProtector("ApiHost.Storage.LocalFiles").ToTimeLimitedDataProtector();
         _clock = clock;
         MaxUploadBytes = options.Value.Local.MaxUploadBytes;

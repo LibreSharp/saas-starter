@@ -82,7 +82,8 @@ What the app does to protect its users and data, and what's left to you when you
 <!--#endif -->
 - **Pictures are checked, not trusted.** An uploaded profile picture or logo must be a PNG, JPEG
   or WebP picture by its bytes (not its name or declared type), at most 512 KB and 1024 pixels a
-  side; it's stored under a new random name and served sandboxed. Gravatar is used only when
+  side; it's stored under a new random name and served sandboxed. Uploads are rate limited per
+  user (`Pictures:UploadsPerMinute`), so nobody can fill storage by uploading in a loop. Gravatar is used only when
   `Pictures:Gravatar` is on, which shares a hash of the user's email and viewers' IP addresses
   with Gravatar ([details](accounts.md#profile-pictures)).
 

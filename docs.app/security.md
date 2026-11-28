@@ -11,6 +11,11 @@ What the app does to protect its users and data, and what's left to you when you
   that the build writes; the policy allows exactly those, by their hashes, and no others
   (`src/ApiHost/ClientApp/ClientAppHosting.cs`). If you add a third-party script, font or
   analytics service, add its origin to the policy.
+- **Uploaded files can't run as the app.** Browsers upload and download through short-lived
+  signed URLs whose key, operation and expiry can't be changed. With local disk storage, where
+  files come from the app's own address, every download is sandboxed by its own
+  Content-Security-Policy and only pictures are shown in the browser; other files download as
+  attachments. Keys can't leave the storage folder. See [File storage](file-storage.md).
 - **HTTPS only in production:** requests are redirected to HTTPS and browsers are told to keep
   using it (HSTS).
 - **Development-only tools stay out of production:** the OpenAPI document and the API reference
@@ -72,6 +77,11 @@ What the app does to protect its users and data, and what's left to you when you
   isn't revealed. Deleting an account (which needs the password again) deletes the user's data
   too, including Todo event history.
 <!--#endif -->
+- **Pictures are checked, not trusted.** An uploaded profile picture or logo must be a PNG, JPEG
+  or WebP picture by its bytes (not its name or declared type), at most 512 KB and 1024 pixels a
+  side; it's stored under a new random name and served sandboxed. Gravatar is used only when
+  `Pictures:Gravatar` is on, which shares a hash of the user's email and viewers' IP addresses
+  with Gravatar ([details](accounts.md#profile-pictures)).
 
 ## Roles and the admin page
 

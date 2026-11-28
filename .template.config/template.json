@@ -132,7 +132,8 @@
         "LICENSE",
         ".claude/**",
         ".token-optimizer/**",
-        ".github/**"
+        ".github/**",
+        "src/ApiHost/data/**"
       ],
       "modifiers": [
         {
@@ -195,6 +196,8 @@
             "src/ApiHost/ApiHost.WithIdentity.http",
             "tests/ApiHost.Tests/AuthEndpointsTests.cs",
             "tests/ApiHost.Tests/AccountEndpointsTests.cs",
+            "tests/ApiHost.Tests/PictureTests.cs",
+            "src/ApiHost/Pictures/**",
             "tests/ApiHost.Tests/AccountLockoutTests.cs",
             "tests/ApiHost.Tests/AdminEndpointsTests.cs",
             "tests/ApiHost.Tests/ExternalLoginTests.cs",
@@ -285,6 +288,8 @@
             "src/ApiHost/Data/EfCore/Migrations.WithSaas/20261127144105_AddBackOffice.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261127144105_AddBackOffice.Designer.cs",
             "src/ApiHost/Data/EfCore/Migrations.WithSaas/20261127191433_AddIntegrations.cs": "src/ApiHost/Data/EfCore/Migrations/20261127191433_AddIntegrations.cs",
             "src/ApiHost/Data/EfCore/Migrations.WithSaas/20261127191433_AddIntegrations.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261127191433_AddIntegrations.Designer.cs",
+            "src/ApiHost/Data/EfCore/Migrations.WithSaas/20261128062251_AddOrganisationLogos.cs": "src/ApiHost/Data/EfCore/Migrations/20261128062251_AddOrganisationLogos.cs",
+            "src/ApiHost/Data/EfCore/Migrations.WithSaas/20261128062251_AddOrganisationLogos.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261128062251_AddOrganisationLogos.Designer.cs",
             "src/ApiHost/Data/EfCore/Migrations.WithSaas/AppDbContextModelSnapshot.cs": "src/ApiHost/Data/EfCore/Migrations/AppDbContextModelSnapshot.cs"
           }
         },
@@ -299,7 +304,9 @@
             "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261127144039_AddAuditLog.cs": "src/ApiHost/Data/EfCore/Migrations/20261127144039_AddAuditLog.cs",
             "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261127144039_AddAuditLog.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261127144039_AddAuditLog.Designer.cs",
             "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261127191410_AddNotifications.cs": "src/ApiHost/Data/EfCore/Migrations/20261127191410_AddNotifications.cs",
-            "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261127191410_AddNotifications.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261127191410_AddNotifications.Designer.cs"
+            "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261127191410_AddNotifications.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261127191410_AddNotifications.Designer.cs",
+            "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261128062223_AddPictures.cs": "src/ApiHost/Data/EfCore/Migrations/20261128062223_AddPictures.cs",
+            "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261128062223_AddPictures.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261128062223_AddPictures.Designer.cs"
           }
         }
       ]

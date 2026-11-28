@@ -56,8 +56,8 @@ and read the app's emails in Mailpit at http://localhost:8025.
 - **Accounts** (`--Auth identity` or `saas`): ASP.NET Core Identity with JWT access tokens and rotating
   refresh tokens; email confirmation, password reset and invitations sent through the outbox
   (MailKit, with Mailpit in development); account settings; lockout; roles and a back office
-  (users, an audit log, and failed messages to replay); sign-in with Google and GitHub; and
-  passkeys.
+  (users, an audit log, and failed messages to replay); sign-in with Google and GitHub;
+  passkeys; and profile pictures (with Gravatar and initials) and organisation logos.
 - **Organisations** (`--Auth saas`): multi-tenancy with Wolverine, so each organisation's data is
   kept apart in the data layer; every account gets its own organisation, and users create more,
   switch between them, and invite others by email; Owner, Admin and Member roles.
@@ -71,6 +71,9 @@ and read the app's emails in Mailpit at http://localhost:8025.
   receiving webhooks.
 - **Notifications and your data** (with accounts): a live notifications list, emailed with
   one-click unsubscribe, and "Download your data" (GDPR, PDPA).
+- **File storage:** one `IFileStorage` interface with signed upload and download URLs, on local
+  disk, any S3-compatible store (AWS, Cloudflare R2, Backblaze B2, Google Cloud Storage,
+  self-hosted SeaweedFS or Garage) or Azure Blob Storage, chosen in configuration.
 - **UI:** shadcn/ui components on every page, with dark mode that follows the operating system.
 - **Pre-rendered public pages** (React Router's framework mode): the home page is real HTML for
   search engines and link previews, with real 404s, `robots.txt` and `sitemap.xml`.

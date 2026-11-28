@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace ApiHost.Organisations;
 
 // A team that owns data. Every Todo belongs to an organisation: Wolverine's multi-tenancy, with
@@ -10,6 +12,10 @@ public class Organisation
     public string Name { get; set; } = string.Empty;
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    // The uploaded logo's key in file storage (Pictures/PictureFiles.cs), if any.
+    [MaxLength(200)]
+    public string? LogoKey { get; set; }
 
     // Suspended by an admin (the back office): nobody can work in it until it's unsuspended.
     public DateTimeOffset? SuspendedAt { get; set; }
@@ -53,9 +59,10 @@ public static class OrganisationRoles
 }
 
 // An organisation as one of the signed-in user's: IsCurrent for the one their token is for.
-public record UserOrganisation(Guid Id, string Name, string Role, bool IsCurrent);
+// LogoUrl and PictureUrl: the uploaded logo or picture (Pictures/PictureFiles.cs), or null.
+public record UserOrganisation(Guid Id, string Name, string Role, bool IsCurrent, string? LogoUrl);
 
-public record OrganisationMember(string UserId, string Email, string? DisplayName, string Role, DateTimeOffset JoinedAt);
+public record OrganisationMember(string UserId, string Email, string? DisplayName, string Role, DateTimeOffset JoinedAt, string? PictureUrl);
 
 public static class OrganisationNames
 {

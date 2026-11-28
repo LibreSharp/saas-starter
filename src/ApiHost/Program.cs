@@ -22,9 +22,11 @@ using ApiHost.Integrations;
 using ApiHost.Organisations;
 #endif
 using ApiHost.Security;
+using ApiHost.Storage;
 #if (Identity)
 using ApiHost.Identity;
 using ApiHost.Notifications;
+using ApiHost.Pictures;
 #endif
 
 var builder = WebApplication.CreateBuilder(args);
@@ -32,6 +34,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddErrorResponses();
 builder.AddAppOpenTelemetry();
+
+// Files people upload: local disk, S3-compatible storage or Azure Blob (Storage:Provider; see
+// docs/file-storage.md).
+builder.Services.AddFileStorage(builder.Configuration);
 
 #if (IsMarten)
 builder.Services.AddMartenPersistence(builder.Configuration);
@@ -157,6 +163,13 @@ app.MapWolverineSignalRHub<AppHub>(AppHub.Path);
 app.MapIntegrations();
 
 #endif
+// The signed upload and download URLs of local disk storage (/api/files).
+app.MapLocalFiles();
+#if (Identity)
+// Profile pictures and organisation logos (/api/pictures).
+app.MapPictures();
+#endif
+
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 

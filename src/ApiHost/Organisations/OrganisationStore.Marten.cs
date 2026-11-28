@@ -1,4 +1,5 @@
 using ApiHost.Identity;
+using ApiHost.Pictures;
 using Marten;
 using Wolverine;
 using Wolverine.Marten;
@@ -22,7 +23,7 @@ public class OrganisationStore(IDocumentSession session, IMartenOutbox outbox, T
             .ToDictionary(o => o.Id);
         return [.. memberships
             .Where(m => organisations.ContainsKey(m.OrganisationId))
-            .Select(m => new UserOrganisation(m.OrganisationId, organisations[m.OrganisationId].Name, m.Role, m.OrganisationId == current))
+            .Select(m => new UserOrganisation(m.OrganisationId, organisations[m.OrganisationId].Name, m.Role, m.OrganisationId == current, PictureFiles.Url(organisations[m.OrganisationId].LogoKey)))
             .OrderBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
 
@@ -49,7 +50,7 @@ public class OrganisationStore(IDocumentSession session, IMartenOutbox outbox, T
             .ToDictionary(u => u.Id, StringComparer.Ordinal);
         return [.. memberships
             .Where(m => users.ContainsKey(m.UserId))
-            .Select(m => new OrganisationMember(m.UserId, users[m.UserId].Email ?? string.Empty, users[m.UserId].DisplayName, m.Role, m.JoinedAt))
+            .Select(m => new OrganisationMember(m.UserId, users[m.UserId].Email ?? string.Empty, users[m.UserId].DisplayName, m.Role, m.JoinedAt, PictureFiles.Url(users[m.UserId].PictureKey)))
             .OrderBy(m => m.Email, StringComparer.OrdinalIgnoreCase)];
     }
 

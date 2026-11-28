@@ -40,7 +40,7 @@ and `features/admin/`. For how each part protects users, see
 
 ## Settings
 
-At `/settings`, users change their display name and email, change their password (which signs
+At `/settings`, users choose a profile picture, change their display name and email, change their password (which signs
 out their other sessions), add, rename and remove passkeys, link and unlink Google/GitHub, and
 delete their account (password required). Settings won't remove the last way a user can sign in.
 
@@ -54,6 +54,39 @@ Nothing else about the user (email, name) is kept with them. If your data needs 
 authors too, clear or replace those ids in an `AccountDeleted` handler.
 <!--#else -->
 handles it to delete that data (see `Features/Todos/DeleteTodosOfDeletedAccountHandler.cs`).
+<!--#endif -->
+
+## Profile pictures
+
+<!--#if (Saas) -->
+People's pictures appear in the header's menu, the member list and the admin page, and the
+organisation's logo in the switcher. A person's picture is, in order:
+<!--#else -->
+People's pictures appear in the header's menu and the admin page. Each is, in order:
+<!--#endif -->
+
+1. **The picture they uploaded** in Settings. The browser crops the middle square of the file and
+   resizes it to 256 × 256 pixels (`features/account/pictures.ts`), then uploads it to
+   `PUT /api/account/picture`. The server needs no image library: it checks the bytes are a PNG,
+   JPEG or WebP picture of at most 512 KB and 1024 pixels a side (`Pictures/ImageFiles.cs`),
+   whatever the file name or type claims, and keeps it with [file storage](file-storage.md) under
+   `users/{id}/` with a new random name each time. It's served at `/api/pictures/...` with a
+   one-year cache lifetime: a new picture gets a new address, so caches never show an old one.
+   Anyone with the address can see the picture, as with most apps' avatars; the random name makes
+   it unguessable.
+2. **Their [Gravatar](https://gravatar.com)**, if they have one and `Pictures:Gravatar` is `true`
+   (the default). The browser asks Gravatar for it by the SHA-256 hash of the user's email, so
+   Gravatar learns that hash and the viewer's IP address. Set `Pictures:Gravatar` to `false` if
+   your privacy policy shouldn't involve a third party; the Content-Security-Policy then stops
+   allowing Gravatar's pictures too.
+3. **Their initials.**
+
+A new picture replaces the old one, which is deleted once the change is saved; deleting the account
+deletes everything under `users/{id}/`.
+<!--#if (Saas) -->
+Owners and admins set an organisation's logo on `/organisation` the same way
+(`PUT /api/organisation/logo`); deleting the organisation deletes everything under
+`organisations/{id}/`.
 <!--#endif -->
 
 ## Notifications

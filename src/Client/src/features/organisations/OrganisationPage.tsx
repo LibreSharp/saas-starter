@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router'
 import { useMutation } from '@tanstack/react-query'
 import { downloadFile } from '../../lib/download'
 import { useMe } from '../account/accountQueries'
+import { PicturePicker } from '../account/PicturePicker'
+import { OrganisationAvatar, UserAvatar } from '../account/UserAvatar'
 import { BillingSection } from '../billing/BillingSection'
 import {
   canManageMembers,
@@ -15,8 +17,10 @@ import {
   useInvite,
   useMembers,
   useRemoveMember,
+  useRemoveLogo,
   useRenameOrganisation,
   useRevokeInvitation,
+  useUploadLogo,
   type OrganisationRole,
 } from './organisationQueries'
 import { Button } from '@/components/ui/button'
@@ -40,8 +44,12 @@ export function OrganisationPage() {
   return (
     // Keyed by organisation, so the forms start afresh after switching.
     <div key={organisation.data.id} className="mx-auto max-w-3xl space-y-6 px-6 py-10">
-      <h1 className="text-2xl font-semibold">{organisation.data.name}</h1>
+      <h1 className="flex items-center gap-3 text-2xl font-semibold">
+        <OrganisationAvatar size="lg" name={organisation.data.name} logoUrl={organisation.data.logoUrl} />
+        {organisation.data.name}
+      </h1>
       {role === 'Owner' && <RenameSection name={organisation.data.name} />}
+      {canManageMembers(role) && <LogoSection name={organisation.data.name} logoUrl={organisation.data.logoUrl} />}
       <BillingSection />
       <MembersSection myRole={role} />
       {canManageMembers(role) && <InvitationsSection myRole={role} />}
@@ -68,6 +76,24 @@ function OrganisationDataSection() {
       <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
         Download organisation data
       </Button>
+    </Section>
+  )
+}
+
+// Owners and admins set the logo shown in the switcher and on this page.
+function LogoSection({ name, logoUrl }: { name: string; logoUrl: string | null }) {
+  const upload = useUploadLogo()
+  const remove = useRemoveLogo()
+  return (
+    <Section title="Logo">
+      <PicturePicker
+        label="logo"
+        preview={<OrganisationAvatar size="lg" className="size-16" name={name} logoUrl={logoUrl} />}
+        hasPicture={!!logoUrl}
+        upload={upload}
+        remove={remove}
+        help="A square picture works best. Without one, the organisation's initials are shown."
+      />
     </Section>
   )
 }
@@ -110,9 +136,12 @@ function MembersSection({ myRole }: { myRole: string }) {
       <ul className="divide-y divide-border">
         {members.data?.map((member) => (
           <li key={member.userId} className="flex items-center justify-between gap-4 py-2 text-sm">
-            <span>
-              {member.displayName || member.email}
-              {member.userId === me.data?.userId && <span className="text-muted-foreground"> (you)</span>}
+            <span className="flex items-center gap-2">
+              <UserAvatar size="sm" email={member.email} name={member.displayName} pictureUrl={member.pictureUrl} />
+              <span>
+                {member.displayName || member.email}
+                {member.userId === me.data?.userId && <span className="text-muted-foreground"> (you)</span>}
+              </span>
             </span>
             <span className="flex items-center gap-3">
               {canManage(member.role) && member.userId !== me.data?.userId ? (

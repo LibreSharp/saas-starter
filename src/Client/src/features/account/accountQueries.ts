@@ -36,6 +36,36 @@ export function useUpdateProfile() {
   })
 }
 
+// Uploads a new profile picture (already cropped and resized by preparePicture), or removes it.
+export function useUploadPicture() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (picture: Blob) => {
+      // The body is the picture itself, not JSON.
+      const { data, error, response } = await api.PUT('/api/account/picture', {
+        body: picture as never,
+        bodySerializer: () => picture,
+        headers: { 'Content-Type': picture.type },
+      })
+      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not save your picture.'))
+      return data
+    },
+    onSuccess: (profile) => queryClient.setQueryData(accountKeys.me, profile),
+  })
+}
+
+export function useRemovePicture() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error, response } = await api.DELETE('/api/account/picture')
+      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not remove your picture.'))
+      return data
+    },
+    onSuccess: (profile) => queryClient.setQueryData(accountKeys.me, profile),
+  })
+}
+
 export function useChangePassword() {
   return useMutation({
     mutationFn: async (passwords: { currentPassword: string; newPassword: string }) => {

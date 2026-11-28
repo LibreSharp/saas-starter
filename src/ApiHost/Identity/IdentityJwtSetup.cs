@@ -6,6 +6,7 @@ using ApiHost.Identity.External;
 using ApiHost.DataExport;
 using ApiHost.Identity.Passkeys;
 using ApiHost.Notifications;
+using ApiHost.Pictures;
 using ApiHost.Realtime;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
@@ -31,6 +32,7 @@ public static class IdentityJwtSetup
         services.AddSingleton<JwtTokenService>();
         services.AddScoped<TokenIssuer>();
         services.Configure<AccountOptions>(configuration.GetSection(AccountOptions.SectionName));
+        services.Configure<PictureOptions>(configuration.GetSection(PictureOptions.SectionName));
 
         var jwtOptions = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
             ?? throw new InvalidOperationException("Missing 'Jwt' configuration section");

@@ -14,6 +14,9 @@
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="Alba" />
     <PackageReference Include="Testcontainers.PostgreSql" />
+    <!-- Azurite (Microsoft's Azure Storage emulator) for FileStorageTests; SeaweedFS for S3 runs
+         from Testcontainers' generic container. -->
+    <PackageReference Include="Testcontainers.Azurite" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
 <!--#if (Identity) -->
     <!-- CBOR, for the software passkey authenticator in PasskeyTests. -->

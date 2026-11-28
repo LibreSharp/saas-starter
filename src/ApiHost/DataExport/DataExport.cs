@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ApiHost.Identity;
+using ApiHost.Pictures;
 using Microsoft.AspNetCore.Identity;
 using Wolverine;
 
@@ -100,6 +101,8 @@ public class AccountPersonalData(UserManager<ApplicationUser> users) : IPersonal
             user.Email,
             user.EmailConfirmed,
             user.DisplayName,
+            // The uploaded picture's address (the file itself is served there).
+            PictureUrl = PictureFiles.Url(user.PictureKey),
             Roles = await users.GetRolesAsync(user),
             LinkedSignIns = (await users.GetLoginsAsync(user)).Select(l => l.LoginProvider),
             Passkeys = passkeys.Select(p => new { Name = p.Name ?? "Passkey", p.CreatedAt }),

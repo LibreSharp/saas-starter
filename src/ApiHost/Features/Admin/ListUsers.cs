@@ -1,4 +1,5 @@
 using ApiHost.Identity;
+using ApiHost.Pictures;
 namespace ApiHost.Features.Admin;
 
 // InvitationPending: invited by an admin, and hasn't chosen a password yet.
@@ -11,7 +12,8 @@ public record AdminUser(
     bool InvitationPending,
     IReadOnlyList<string> Roles,
     DateTimeOffset? LockedUntil,
-    bool LockedByAdmin);
+    bool LockedByAdmin,
+    string? PictureUrl);
 
 // AllRoles: the roles an admin can assign (AppRoles.All).
 public record AdminUserList(IReadOnlyList<AdminUser> Users, int Total, int Page, int PageSize, IReadOnlyList<string> AllRoles);
@@ -28,5 +30,6 @@ public static class AdminUsers
         InvitationPending: user.PasswordHash is null && !user.EmailConfirmed,
         roles,
         LockedUntil: user.LockoutEnd > DateTimeOffset.UtcNow ? user.LockoutEnd : null,
-        LockedByAdmin: user.IsLockedByAdmin());
+        LockedByAdmin: user.IsLockedByAdmin(),
+        PictureUrl: PictureFiles.Url(user.PictureKey));
 }

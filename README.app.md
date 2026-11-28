@@ -65,6 +65,7 @@ src/ApiHost/
   Organisations/          The organisation model, its store, and choosing a session's organisation
 <!--#endif -->
   Realtime/AppHub.cs      SignalR hub that pushes messages to browsers
+  Storage/                File storage (IFileStorage): local disk, S3-compatible or Azure Blob
 <!--#if (IsMarten) -->
   Data/Marten/            Marten setup: event store, projections, indexes
 <!--#else -->
@@ -114,6 +115,8 @@ The [docs](docs/README.md) folder explains how the app works and how to change i
   secrets.
 <!--#endif -->
 <!--#endif -->
+- [File storage](docs/file-storage.md): uploads to local disk, any S3-compatible store (AWS, R2,
+  B2, Google Cloud Storage, self-hosted) or Azure Blob Storage.
 - [Security](docs/security.md): every protection the app has, and a checklist for deploying.
 - [Testing](docs/testing.md), [Observability](docs/observability.md) and
   [Deployment](docs/deployment.md) (with all the production settings).

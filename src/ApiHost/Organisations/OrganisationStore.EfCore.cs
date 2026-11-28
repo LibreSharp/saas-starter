@@ -1,4 +1,5 @@
 using ApiHost.Data.EfCore;
+using ApiHost.Pictures;
 using Microsoft.EntityFrameworkCore;
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
@@ -21,10 +22,10 @@ public class OrganisationStore(AppDbContext db, IDbContextOutbox outbox, TimePro
                 from membership in db.Memberships.AsNoTracking()
                 join organisation in db.Organisations on membership.OrganisationId equals organisation.Id
                 where membership.UserId == userId
-                select new { organisation.Id, organisation.Name, membership.Role })
+                select new { organisation.Id, organisation.Name, membership.Role, organisation.LogoKey })
             .ToListAsync(cancellationToken);
         return [.. rows
-            .Select(r => new UserOrganisation(r.Id, r.Name, r.Role, r.Id == current))
+            .Select(r => new UserOrganisation(r.Id, r.Name, r.Role, r.Id == current, PictureFiles.Url(r.LogoKey)))
             .OrderBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
 
@@ -46,9 +47,11 @@ public class OrganisationStore(AppDbContext db, IDbContextOutbox outbox, TimePro
                 from membership in db.Memberships.AsNoTracking()
                 join user in db.Users on membership.UserId equals user.Id
                 where membership.OrganisationId == organisationId
-                select new OrganisationMember(user.Id, user.Email ?? string.Empty, user.DisplayName, membership.Role, membership.JoinedAt))
+                select new { user.Id, user.Email, user.DisplayName, membership.Role, membership.JoinedAt, user.PictureKey })
             .ToListAsync(cancellationToken);
-        return [.. rows.OrderBy(m => m.Email, StringComparer.OrdinalIgnoreCase)];
+        return [.. rows
+            .Select(r => new OrganisationMember(r.Id, r.Email ?? string.Empty, r.DisplayName, r.Role, r.JoinedAt, PictureFiles.Url(r.PictureKey)))
+            .OrderBy(m => m.Email, StringComparer.OrdinalIgnoreCase)];
     }
 
     public Task<int> CountOwnersAsync(Guid organisationId, CancellationToken cancellationToken)

@@ -10,8 +10,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '../auth/useAuth'
 import { useMe } from './accountQueries'
+import { UserAvatar } from './UserAvatar'
 
-// The signed-in user's name in the header, opening a menu with Settings and Log out.
+// The signed-in user's picture and name in the header, opening a menu with Settings and Log out.
 export function UserMenu() {
   const { logout } = useAuth()
   const me = useMe()
@@ -20,6 +21,7 @@ export function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="sm" data-menu="account">
+          {me.data && <UserAvatar size="sm" email={me.data.email} name={me.data.displayName} pictureUrl={me.data.pictureUrl} />}
           {me.data?.displayName || me.data?.email || 'Account'}
           <ChevronDownIcon aria-hidden="true" />
         </Button>

@@ -1,4 +1,5 @@
 # Local development services. `docker compose up -d` starts PostgreSQL (and Mailpit, with Identity).
+# Uploaded files go to src/ApiHost/data/files (local disk) unless you choose another provider.
 services:
   postgres:
     image: postgres:18-alpine
@@ -34,6 +35,26 @@ services:
     ports:
       - "18888:18888"   # dashboard
       - "4317:18889"    # OTLP over gRPC, where the app sends telemetry
+
+  # Optional: try S3-compatible or Azure Blob file storage instead of local disk.
+  #   docker compose --profile storage up -d
+  # then run the API with the settings in docs/file-storage.md#trying-each-provider-locally.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.55
+    profiles: [storage]
+    command: ["mini", "-dir=/data"]
+    environment:
+      AWS_ACCESS_KEY_ID: dev-access-key
+      AWS_SECRET_ACCESS_KEY: dev-secret-key
+      S3_BUCKET: files
+    ports:
+      - "8333:8333"   # the S3 API
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    profiles: [storage]
+    command: ["azurite-blob", "--blobHost", "0.0.0.0", "--skipApiVersionCheck"]
+    ports:
+      - "10000:10000"   # Blob Storage
 
 volumes:
   postgres-data:

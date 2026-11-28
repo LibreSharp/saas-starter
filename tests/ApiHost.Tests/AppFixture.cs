@@ -21,6 +21,10 @@ public class AppFixture : IAsyncLifetime
 
     public IAlbaHost Host { get; private set; } = null!;
 
+    public const int MaxUploadBytes = 64 * 1024;
+
+    private string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), $"apihost-tests-{Guid.NewGuid():N}");
+
     public async Task InitializeAsync()
     {
         _postgres = new PostgreSqlBuilder("postgres:18-alpine").Build();
@@ -29,6 +33,11 @@ public class AppFixture : IAsyncLifetime
         Host = await AlbaHost.For<Program>(builder =>
         {
             builder.UseEnvironment("Development");
+
+            // Files go to a folder of their own, deleted afterwards, with a small upload limit
+            // (LocalFileStorageTests).
+            builder.UseSetting("Storage:Local:RootPath", StorageRoot);
+            builder.UseSetting("Storage:Local:MaxUploadBytes", MaxUploadBytes.ToString(System.Globalization.CultureInfo.InvariantCulture));
 #if (Identity)
             // Keep account emails instead of sending them, so tests can follow their links.
             builder.ConfigureServices(services => services.AddSingleton<IEmailSender>(Emails));
@@ -112,6 +121,10 @@ public class AppFixture : IAsyncLifetime
     {
         await Host.DisposeAsync();
         await _postgres.DisposeAsync();
+        if (Directory.Exists(StorageRoot))
+        {
+            Directory.Delete(StorageRoot, recursive: true);
+        }
     }
 }
 

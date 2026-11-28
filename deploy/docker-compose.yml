@@ -18,6 +18,14 @@ services:
       timeout: 5s
       retries: 10
 
+  # Uploaded files (Storage:Provider Local, the default) live in the app-files volume. A new
+  # volume belongs to root, and the app runs as the non-root user 1654, so hand it over first.
+  app-files-owner:
+    image: busybox:1.37.0
+    command: ["chown", "-R", "1654:1654", "/app/data"]
+    volumes:
+      - app-files:/app/data
+
   app:
     # Built with: dotnet publish src/ApiHost -c Release /t:PublishContainer
     image: ${APP_IMAGE:-apihost:latest}
@@ -25,6 +33,11 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      app-files-owner:
+        condition: service_completed_successfully
+    volumes:
+      # Uploaded files, kept across restarts and new versions. Back them up with the database.
+      - app-files:/app/data
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       # Read the client's real address (and HTTPS) from Caddy's X-Forwarded-* headers.
@@ -56,6 +69,17 @@ services:
       Billing__Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-}
       Billing__Stripe__AutomaticTax: ${STRIPE_AUTOMATIC_TAX:-false}
 #endif
+      # Where uploaded files go: Local (the app-files volume), S3 or AzureBlob (docs/file-storage.md).
+      Storage__Provider: ${STORAGE_PROVIDER:-Local}
+      Storage__Local__RootPath: /app/data/files
+      Storage__S3__ServiceUrl: ${S3_SERVICE_URL:-}
+      Storage__S3__Region: ${S3_REGION:-us-east-1}
+      Storage__S3__Bucket: ${S3_BUCKET:-}
+      Storage__S3__AccessKey: ${S3_ACCESS_KEY:-}
+      Storage__S3__SecretKey: ${S3_SECRET_KEY:-}
+      Storage__S3__ForcePathStyle: ${S3_FORCE_PATH_STYLE:-false}
+      Storage__AzureBlob__ConnectionString: ${AZURE_STORAGE_CONNECTION_STRING:-}
+      Storage__AzureBlob__Container: ${AZURE_STORAGE_CONTAINER:-files}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
 
@@ -77,5 +101,6 @@ services:
 
 volumes:
   postgres-data:
+  app-files:
   caddy-data:
   caddy-config:

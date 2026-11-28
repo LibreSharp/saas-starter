@@ -23,6 +23,7 @@ public static partial class ClientAppHosting
     {
         var webRoot = app.Environment.WebRootFileProvider;
         var routes = ReadRoutes(webRoot, app.Logger);
+        var sources = ContentSources.For(app.Services);
 
         // Vite puts a content hash in every file name under /assets, so browsers and CDNs can cache
         // those for a year. (MapStaticAssets would only serve files known at build time, and the
@@ -52,11 +53,11 @@ public static partial class ClientAppHosting
         // caching the public pages at a CDN.
         var fallback = ReadPage(webRoot.GetFileInfo("__spa-fallback.html") is { Exists: true } spaFallback
             ? spaFallback
-            : webRoot.GetFileInfo("index.html"));
+            : webRoot.GetFileInfo("index.html"), sources);
         var prerendered = routes
             .Select(route => (route.Path, File: PrerenderedFile(webRoot, route.Path)))
             .Where(page => page.File is not null)
-            .ToDictionary(page => page.Path, page => ReadPage(page.File!), StringComparer.Ordinal);
+            .ToDictionary(page => page.Path, page => ReadPage(page.File!, sources), StringComparer.Ordinal);
         app.MapFallback(async context =>
         {
             var route = routes.FirstOrDefault(r => Matches(r.Path, context.Request.Path));
@@ -110,11 +111,11 @@ public static partial class ClientAppHosting
     }
 
     // Hashes the page's inline scripts once, at startup: the files don't change while the app runs.
-    private static HtmlPage ReadPage(IFileInfo file)
+    private static HtmlPage ReadPage(IFileInfo file, ContentSources sources)
     {
         if (!file.Exists)
         {
-            return new HtmlPage(file, SecurityHeaders.ContentSecurityPolicyAllowing([]));
+            return new HtmlPage(file, SecurityHeaders.ContentSecurityPolicy(sources, []));
         }
 
         using var reader = new StreamReader(file.CreateReadStream(), Encoding.UTF8);
@@ -123,7 +124,7 @@ public static partial class ClientAppHosting
             .Where(match => !match.Groups["attributes"].Value.Contains("src=", StringComparison.OrdinalIgnoreCase))
             .Select(match => Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(match.Groups["code"].Value))))
             .Distinct(StringComparer.Ordinal);
-        return new HtmlPage(file, SecurityHeaders.ContentSecurityPolicyAllowing(hashes));
+        return new HtmlPage(file, SecurityHeaders.ContentSecurityPolicy(sources, hashes));
     }
 
     [GeneratedRegex("<script(?<attributes>[^>]*)>(?<code>.*?)</script>", RegexOptions.Singleline | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]

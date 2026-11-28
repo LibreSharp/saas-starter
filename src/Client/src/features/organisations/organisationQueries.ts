@@ -104,6 +104,43 @@ async function moveToAnotherOrganisation() {
   if (!(await refreshTokens())) setTokens(null)
 }
 
+// Uploads a new logo (already cropped and resized by preparePicture), or removes it. The switcher
+// shows it too, so both lists are refreshed.
+export function useUploadLogo() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (logo: Blob) => {
+      // The body is the picture itself, not JSON.
+      const { data, error, response } = await api.PUT('/api/organisation/logo', {
+        body: logo as never,
+        bodySerializer: () => logo,
+        headers: { 'Content-Type': logo.type },
+      })
+      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not save the logo.'))
+      return data
+    },
+    onSuccess: (organisation) => {
+      queryClient.setQueryData(organisationKeys.current, organisation)
+      return queryClient.invalidateQueries({ queryKey: organisationKeys.mine })
+    },
+  })
+}
+
+export function useRemoveLogo() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error, response } = await api.DELETE('/api/organisation/logo')
+      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not remove the logo.'))
+      return data
+    },
+    onSuccess: (organisation) => {
+      queryClient.setQueryData(organisationKeys.current, organisation)
+      return queryClient.invalidateQueries({ queryKey: organisationKeys.mine })
+    },
+  })
+}
+
 export function useDeleteOrganisation() {
   return useMutation({
     mutationFn: async () => {

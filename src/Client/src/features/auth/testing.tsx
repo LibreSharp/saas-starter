@@ -14,15 +14,16 @@ export function renderWithAuth(routes: RouteObject[], url = '/') {
   return renderRoutes(routes, url, { wrapper: AuthProvider })
 }
 
-export function meHandler(me: Partial<{ userId: string; email: string; displayName: string | null; roles: string[] }> = {}) {
+export function meHandler(me: Partial<{ userId: string; email: string; displayName: string | null; roles: string[]; pictureUrl: string | null }> = {}) {
   return http.get('*/api/auth/me', () =>
-    HttpResponse.json({ userId: 'user-1', email: 'ada@example.com', displayName: null, roles: [], ...me }),
+    HttpResponse.json({ userId: 'user-1', email: 'ada@example.com', displayName: null, roles: [], pictureUrl: null, ...me }),
   )
 }
 
-export function authOptionsHandler(options: Partial<{ allowRegistration: boolean; externalProviders: { name: string; displayName: string }[] }> = {}) {
+// Gravatar is off unless a test turns it on, so no test depends on gravatar.com.
+export function authOptionsHandler(options: Partial<{ allowRegistration: boolean; externalProviders: { name: string; displayName: string }[]; gravatar: boolean }> = {}) {
   return http.get('*/api/auth/options', () =>
-    HttpResponse.json({ allowRegistration: true, externalProviders: [], ...options }),
+    HttpResponse.json({ allowRegistration: true, externalProviders: [], gravatar: false, ...options }),
   )
 }
 

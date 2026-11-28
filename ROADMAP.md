@@ -326,36 +326,48 @@ from that real use rather than designed in advance.
 ### v0.6
 
 
-- [ ] **File uploads** behind one `IFileStorage` interface (signed upload and download URLs,
-      open, delete, size), chosen in configuration rather than by a template option, so CI stays
-      at 12 combinations. Three implementations:
-      - **Local disk** (the default): no extra service, suits a single VPS; the app signs its own
-        upload URLs with Data Protection.
+- [x] **File storage** behind one `IFileStorage` interface (signed upload and download URLs,
+      save, open, info, delete), in every app and chosen in configuration (`Storage:Provider`)
+      rather than by a template option, so CI stays at 12 combinations. Three implementations:
+      - **Local disk** (the default): no extra service, suits a single VPS. The app signs its own
+        URLs with Data Protection and serves them at `/api/files`; downloads are sandboxed
+        (`default-src 'none'; sandbox`) and only raster pictures show inline, so an uploaded page
+        or SVG can't run as the app. `deploy/` keeps files on a volume.
       - **S3-compatible** (`AWSSDK.S3`, Apache-2.0, with a custom endpoint): AWS S3, Cloudflare
         R2, Backblaze B2, Wasabi, Hetzner, DigitalOcean Spaces and others; Google Cloud Storage
-        through its S3-compatible XML API with HMAC keys (documented, with its gaps such as
-        multipart differences); and self-hosted SeaweedFS, Garage, Ceph RGW or RustFS. Set
-        `RequestChecksumCalculation = WhenRequired`, since some providers reject the SDK's
-        default checksums.
-      - **Azure Blob Storage** (`Azure.Storage.Blobs`, MIT), which doesn't speak S3, with SAS
-        URLs in place of presigned ones.
+        through its S3-compatible XML API with HMAC keys; and self-hosted SeaweedFS, Garage, Ceph
+        RGW or RustFS. The SDK's default checksums are off (`WHEN_REQUIRED`).
+      - **Azure Blob Storage** (`Azure.Storage.Blobs`, MIT), with SAS URLs.
 
-      Size and type limits, image resizing, and storage per organisation counted towards plan
-      limits sit above the interface, so they work the same with every provider. Development and
-      tests use SeaweedFS (Apache-2.0) for S3 and Azurite (MIT) for Azure, in `docker-compose`
-      and Testcontainers. Not MinIO: its community edition lost the admin console, then its
-      published images, in 2025, and it's AGPL (confirm when starting). No storage abstraction
-      library (such as FluentStorage): a small interface the template owns is easier to read.
-- [ ] **Profile and organisation images,** the first feature built on `IFileStorage`: a
-      Profile section in Settings (accounts) to upload, crop and remove a profile picture, next to
-      the display name and email already there, and an organisation logo for owners and admins
-      (`saas`). Images are resized to a few fixed sizes and served with long cache lifetimes.
+      One contract test suite runs against all three: local through the app, S3 against SeaweedFS
+      (Apache-2.0) and Azure against Azurite (MIT) in Testcontainers; `docker compose --profile
+      storage` starts both for development. Not MinIO: its community edition stopped publishing
+      images in October 2025 and went into maintenance mode that December. The store's origin is
+      added to the Content-Security-Policy.
+- [x] **Profile and organisation images,** the first feature built on `IFileStorage`: a picture in
+      Settings (accounts) and an organisation logo for owners and admins (`saas`), shown in the
+      header's user menu, the organisation switcher, member lists and the admin users page.
       Without an upload, a user's picture comes from [Gravatar](https://gravatar.com) by the
-      SHA-256 hash of their email (`d=404`), then falls back to initials; organisations fall back
-      to initials. Gravatar is on by default but one setting turns it off, and the docs say
-      plainly that it shares a hash of the email and viewers' IP addresses with Gravatar (the
-      Content-Security-Policy allows its image host only when it's on). Pictures appear in the
-      header's user menu, the organisation switcher, member lists and the back office.
+      SHA-256 hash of their email (`d=404`), then initials; organisations fall back to initials.
+      `Pictures:Gravatar=false` turns Gravatar off, and the Content-Security-Policy allows its
+      image host only when it's on; the docs say what it shares. Decided while building it:
+      - **The browser crops and resizes** (centre square, 256 × 256, WebP or PNG with a canvas),
+        not the server. The free .NET image libraries either need native binaries in the container
+        (SkiaSharp, Magick.NET, NetVips) or aren't free for larger companies (ImageSharp's split
+        licence). The server checks the bytes are a PNG, JPEG or WebP of at most 512 KB and 1024
+        pixels a side by reading the header (`ImageFiles`), with no image library.
+      - **Pictures upload through the app,** not a signed URL: they're small, the check happens in
+        the same request, and S3 or Azure buckets need no CORS rule for them.
+      - **Served by the app** at `/api/pictures/{key}`, from any provider, with a new random key per
+        upload and a one-year immutable cache lifetime. Replaced and removed pictures are deleted
+        through the durable outbox, and `IFileStorage.DeleteAllAsync(prefix)` removes a deleted
+        account's or organisation's files.
+- [ ] **Interactive cropping** (choosing which part of a picture to keep), if users ask: today the
+      centre square is used.
+- [ ] **Logos in the back office's organisation lists.**
+- [ ] **Upload rules for larger files** with the first feature that needs them (attachments,
+      imports): size and type checks after a signed upload (S3 and Azure can't limit a signed
+      upload's size), and storage per organisation counted towards plan limits.
 - [ ] **`--aspire`**, off by default: adds an Aspire AppHost and ServiceDefaults project, so one
       command starts PostgreSQL, Mailpit, the API and the Vite dev server, with the Aspire
       dashboard showing logs, traces and metrics (Wolverine and Marten emit OpenTelemetry data).

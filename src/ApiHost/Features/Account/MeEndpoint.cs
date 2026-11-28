@@ -1,4 +1,5 @@
 using ApiHost.Identity;
+using ApiHost.Pictures;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -7,10 +8,11 @@ using Wolverine.Http;
 
 namespace ApiHost.Features.Account;
 
-public record MeResponse(string UserId, string Email, string? DisplayName, IReadOnlyList<string> Roles)
+// PictureUrl: the uploaded profile picture, or null (the client then shows the Gravatar or initials).
+public record MeResponse(string UserId, string Email, string? DisplayName, IReadOnlyList<string> Roles, string? PictureUrl)
 {
     public static async Task<MeResponse> FromAsync(ApplicationUser user, UserManager<ApplicationUser> userManager)
-        => new(user.Id, user.Email ?? string.Empty, user.DisplayName, [.. await userManager.GetRolesAsync(user)]);
+        => new(user.Id, user.Email ?? string.Empty, user.DisplayName, [.. await userManager.GetRolesAsync(user)], PictureFiles.Url(user.PictureKey));
 }
 
 public static class MeEndpoint

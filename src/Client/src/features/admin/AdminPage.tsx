@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import type { components } from '../../lib/api/schema'
 import { useMe } from '../account/accountQueries'
+import { UserAvatar } from '../account/UserAvatar'
 import { useAdminUsers, useEndSessions, useInviteUser, useLockUser, useResendConfirmation, useSetRoles } from './adminQueries'
 import { Pager } from './Pager'
 import { Button } from '@/components/ui/button'
@@ -117,6 +118,7 @@ function UserRow({
 
   return (
     <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-4">
+      <UserAvatar email={user.email} name={user.displayName} pictureUrl={user.pictureUrl} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium">{user.email}</div>
         {user.displayName && <div className="truncate text-sm text-muted-foreground">{user.displayName}</div>}

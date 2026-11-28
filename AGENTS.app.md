@@ -114,6 +114,17 @@ suppressing them, unless `.editorconfig` explains why a rule is off.
 - **Identity:** use `UserManager`/`SignInManager` for account rules (password checks, lockout,
   tokens) rather than reimplementing them.
 <!--#endif -->
+- **Files:** store uploads through `IFileStorage` (`Storage/`), never the file system or a
+  provider's SDK directly, so they work on local disk, S3 and Azure alike. Browsers upload to a
+  signed URL from `CreateUploadUrlAsync`; check the result with `GetInfoAsync` before using it.
+  Keys start with their owner (`users/{id}/...`, `organisations/{id}/...`) and have an
+  extension. See `docs/file-storage.md`.
+<!--#if (Identity) -->
+- **Pictures:** show a person with `UserAvatar` (uploaded picture, Gravatar, initials) and an
+  organisation with `OrganisationAvatar`; responses carry `PictureUrl`/`LogoUrl` from
+  `PictureFiles.Url(key)`. Small pictures upload through the app (`PictureFiles.ReadUploadAsync`
+  checks them), not a signed URL.
+<!--#endif -->
 - **Packages:** versions live in `Directory.Packages.props` (central package management); project
   files reference packages by name only. Keep everything free and open source.
 - **Security headers:** a new external script, font or API origin must be added to the

@@ -27,6 +27,10 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
+    <!-- File storage (src/ApiHost/Storage): any S3-compatible store (Apache-2.0), and Azure Blob
+         Storage (MIT). -->
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.2.1" />
+    <PackageVersion Include="Azure.Storage.Blobs" Version="12.30.2" />
 <!--#if (IsMarten) -->
     <PackageVersion Include="Marten" Version="9.63.0" />
     <PackageVersion Include="Marten.AspNetCore" Version="9.63.0" />
@@ -72,6 +76,7 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
     <PackageVersion Include="Alba" Version="8.5.3" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
+    <PackageVersion Include="Testcontainers.Azurite" Version="4.17.0" />
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.0" />
 <!--#if (Identity) -->
     <PackageVersion Include="System.Formats.Cbor" Version="11.0.0" />

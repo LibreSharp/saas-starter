@@ -76,7 +76,12 @@ The app creates and updates its database tables when it starts.
 | Deploy a new version | Build and copy the image again (steps 1–2), then `docker compose up -d` |
 | Back up the database | `docker compose exec -T postgres pg_dump -U apihost apihost \| gzip > backup-$(date +%F).sql.gz` |
 | Restore a backup | `gunzip -c backup.sql.gz \| docker compose exec -T postgres psql -U apihost apihost` (into an empty database) |
+| Back up uploaded files (local storage) | `docker run --rm -v apihost_app-files:/data -v "$PWD":/backup busybox tar czf /backup/files-$(date +%F).tar.gz -C /data .` |
 | Restart everything | `docker compose restart` |
+
+The files volume is named after the folder (`apihost_app-files` here; `docker volume ls` lists
+it). With `STORAGE_PROVIDER=S3` or `AzureBlob`, files live with that provider instead, and only the
+database needs backing up here.
 
 Copy backups off the server, for example on a schedule with `cron` and `rsync` or your
 provider's object storage. A backup that only lives on the same server isn't a backup.

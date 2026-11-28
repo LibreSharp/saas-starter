@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261127191433_AddIntegrations";
+    public override string LastMigrationId => "20261128062251_AddOrganisationLogos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -339,6 +339,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("PhoneNumberConfirmed")
                     .HasColumnType("boolean");
+
+                b.Property<string>("PictureKey")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
 
                 b.Property<string>("SecurityStamp")
                     .HasColumnType("text");
@@ -705,6 +709,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LogoKey")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
 
                 b.Property<string>("Name")
                     .IsRequired()

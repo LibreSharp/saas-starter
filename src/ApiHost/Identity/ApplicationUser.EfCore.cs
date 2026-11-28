@@ -10,4 +10,8 @@ public class ApplicationUser : IdentityUser
     // Optional name shown in the app instead of the email address.
     [MaxLength(100)]
     public string? DisplayName { get; set; }
+
+    // The uploaded profile picture's key in file storage (Pictures/PictureFiles.cs), if any.
+    [MaxLength(200)]
+    public string? PictureKey { get; set; }
 }

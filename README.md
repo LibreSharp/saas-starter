@@ -156,6 +156,12 @@ dotnet new saas-starter -n MyApp --Persistence efcore --Auth identity
   exported over OTLP when configured, with an optional Aspire dashboard in `docker-compose`.
 - **An API reference page** in Development ([Scalar](https://scalar.com/) at `/scalar`) and a
   `.http` file with the app's requests.
+- **File storage behind one interface** (`IFileStorage`), chosen in configuration: local disk
+  (the default), any S3-compatible store (AWS S3, Cloudflare R2, Backblaze B2, Hetzner, Google
+  Cloud Storage, self-hosted SeaweedFS or Garage) or Azure Blob Storage. Browsers upload and
+  download directly with short-lived signed URLs; local downloads are sandboxed so an uploaded
+  page can't run as the app. The same tests run against every provider (SeaweedFS and Azurite in
+  containers), and `docker-compose` can start both for development.
 
 ### Frontend
 
@@ -188,6 +194,10 @@ dotnet new saas-starter -n MyApp --Persistence efcore --Auth identity
 - **Account settings:** display name, email (after confirming the new one), password, passkeys,
   linked Google/GitHub accounts, and account deletion (which deletes the user's data through an
   `AccountDeleted` message each feature handles).
+- **Profile pictures:** upload one in Settings (cropped and resized in the browser, so the server
+  needs no image library), else the user's Gravatar (one setting turns that off), else their
+  initials; shown in the header, member lists and the admin page. With `saas`, owners and admins
+  set the organisation's logo, shown in the switcher.
 - **Notifications:** a list under a bell in the header (Todo reminders, and with `saas` people
   joining an organisation you manage), pushed live over SignalR and emailed through the outbox,
   with email choices in Settings and a one-click unsubscribe link (RFC 8058) that needs no login.

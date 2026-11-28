@@ -8,6 +8,7 @@ import { getOrganisationId, subscribeTokens } from '../../lib/api/authTokens'
 import { onOrganisationLost } from '../../lib/api/client'
 import { useAuth } from '../auth/useAuth'
 import { useOrganisations, useSwitchOrganisation } from './organisationQueries'
+import { OrganisationAvatar } from '../account/UserAvatar'
 
 // The header's organisation picker, for signed-in users. Every page shows the current
 // organisation's data, so when the organisation in the tokens changes (switching here, joining
@@ -42,6 +43,7 @@ function SignedInSwitcher() {
 
   return (
     <div className="flex items-center gap-2 text-sm">
+      {current && <OrganisationAvatar size="sm" name={current.name} logoUrl={current.logoUrl} />}
       <label className="sr-only" htmlFor="organisation">
         Organisation
       </label>

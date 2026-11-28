@@ -300,6 +300,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organisation/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * PUT_api_organisation_logo
+         * @description PUT_api_organisation_logo
+         */
+        put: operations["PUT_api_organisation_logo"];
+        post?: never;
+        /**
+         * DELETE_api_organisation_logo
+         * @description DELETE_api_organisation_logo
+         */
+        delete: operations["DELETE_api_organisation_logo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organisations": {
         parameters: {
             query?: never;
@@ -1736,6 +1760,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * PUT_api_account_picture
+         * @description PUT_api_account_picture
+         */
+        put: operations["PUT_api_account_picture"];
+        post?: never;
+        /**
+         * DELETE_api_account_picture
+         * @description DELETE_api_account_picture
+         */
+        delete: operations["DELETE_api_account_picture"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account/profile": {
         parameters: {
             query?: never;
@@ -1887,6 +1935,7 @@ export interface components {
             /** Format: date-time */
             lockedUntil: null | string;
             lockedByAdmin: boolean;
+            pictureUrl: null | string;
         };
         AdminUserList: {
             users: components["schemas"]["AdminUser"][];
@@ -1936,6 +1985,7 @@ export interface components {
         AuthOptionsResponse: {
             allowRegistration: boolean;
             externalProviders: components["schemas"]["ExternalProvider"][];
+            gravatar: boolean;
         };
         BillingSummary: {
             planId: string;
@@ -2001,6 +2051,7 @@ export interface components {
             id: string;
             name: string;
             role: string;
+            logoUrl: null | string;
         };
         DeleteAccountRequest: {
             password: string;
@@ -2147,6 +2198,7 @@ export interface components {
             email: string;
             displayName: null | string;
             roles: string[];
+            pictureUrl: null | string;
         };
         NotificationList: {
             notifications: components["schemas"]["NotificationSummary"][];
@@ -2176,6 +2228,7 @@ export interface components {
             role: string;
             /** Format: date-time */
             joinedAt: string;
+            pictureUrl: null | string;
         };
         OrganisationNotesRequest: {
             notes: null | string;
@@ -2350,6 +2403,7 @@ export interface components {
             name: string;
             role: string;
             isCurrent: boolean;
+            logoUrl: null | string;
         };
         WebhookEventType: {
             type: string;
@@ -2931,6 +2985,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PUT_api_organisation_logo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentOrganisation"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DELETE_api_organisation_logo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentOrganisation"];
                 };
             };
             /** @description Bad Request */
@@ -5363,6 +5489,78 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PUT_api_account_picture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DELETE_api_account_picture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

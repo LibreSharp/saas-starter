@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using ApiHost.Identity;
 using ApiHost.Organisations;
+using ApiHost.Pictures;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -8,8 +9,8 @@ using Wolverine.Http;
 
 namespace ApiHost.Features.Organisations;
 
-// The organisation the user is working in, and their role in it.
-public record CurrentOrganisation(Guid Id, string Name, string Role);
+// The organisation the user is working in, their role in it, and its uploaded logo (or null).
+public record CurrentOrganisation(Guid Id, string Name, string Role, string? LogoUrl);
 
 public record RenameOrganisationRequest(string Name);
 
@@ -46,7 +47,7 @@ public static class CurrentOrganisationEndpoints
         var membership = await store.FindMembershipAsync(organisationId, user.GetUserId(), cancellationToken);
         return organisation is null || membership is null
             ? TypedResults.NotFound()
-            : TypedResults.Ok(new CurrentOrganisation(organisation.Id, organisation.Name, membership.Role));
+            : TypedResults.Ok(new CurrentOrganisation(organisation.Id, organisation.Name, membership.Role, PictureFiles.Url(organisation.LogoKey)));
     }
 
     [Authorize]

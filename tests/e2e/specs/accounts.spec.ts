@@ -57,6 +57,24 @@ test('the display name changed in Settings shows in the header', async ({ page }
   await expect(page.getByRole('banner').getByText('Ada Lovelace')).toBeVisible()
 })
 
+test('an uploaded profile picture is cropped, resized and shown in the header', async ({ page }) => {
+  await signUp(page)
+  await openFromNav(page, 'Settings')
+
+  // A 3 × 2 PNG: the browser crops the middle square and scales it to 256 × 256 before uploading.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAE0lEQVR4nGM8EaDxnwEKmBiQAAA02AJDvTYreAAAAABJRU5ErkJggg==', 'base64')
+  await page.getByLabel('Choose a picture').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png })
+
+  await expect(page.getByRole('button', { name: 'Change picture' })).toBeVisible()
+  const picture = page.getByRole('banner').locator('img[src^="/api/pictures/users/"]')
+  await expect(picture).toBeVisible()
+  await expect.poll(() => picture.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([256, 256])
+
+  await page.getByRole('button', { name: 'Remove' }).click()
+  await expect(page.getByRole('button', { name: 'Upload picture' })).toBeVisible()
+  await expect(page.getByRole('banner').locator('img[src^="/api/pictures/"]')).toHaveCount(0)
+})
+
 test('a forgotten password is reset from the emailed link', async ({ page }) => {
   const email = await signUp(page)
   await logOut(page)

@@ -12,6 +12,9 @@ public class ApplicationUser : IdentityUser, IClaimsUser
     // Optional name shown in the app instead of the email address.
     public string? DisplayName { get; set; }
 
+    // The uploaded profile picture's key in file storage (Pictures/PictureFiles.cs), if any.
+    public string? PictureKey { get; set; }
+
     // External sign-ins (Google, GitHub) linked to this account; see ApplicationUserStore.
     public IList<StoredLogin> Logins { get; set; } = new List<StoredLogin>();
 

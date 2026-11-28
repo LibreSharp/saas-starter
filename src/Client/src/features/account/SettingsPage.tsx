@@ -14,9 +14,13 @@ import {
   usePasskeys,
   useRemoveExternalLogin,
   useRemovePasskey,
+  useRemovePicture,
   useRenamePasskey,
   useUpdateProfile,
+  useUploadPicture,
 } from './accountQueries'
+import { PicturePicker } from './PicturePicker'
+import { UserAvatar } from './UserAvatar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Section } from '../../components/Section'
@@ -41,6 +45,9 @@ function Result({ error, success }: { error: Error | null; success?: string | fa
 function ProfileSection() {
   const me = useMe()
   const update = useUpdateProfile()
+  const uploadPicture = useUploadPicture()
+  const removePicture = useRemovePicture()
+  const options = useAuthOptions()
   const [email, setEmail] = useState<string | null>(null)
   const [displayName, setDisplayName] = useState<string | null>(null)
 
@@ -64,7 +71,19 @@ function ProfileSection() {
 
   return (
     <Section title="Profile">
-      <form onSubmit={save} className="space-y-4">
+      <PicturePicker
+        label="picture"
+        preview={<UserAvatar size="lg" className="size-16" email={me.data.email} name={me.data.displayName} pictureUrl={me.data.pictureUrl} />}
+        hasPicture={!!me.data.pictureUrl}
+        upload={uploadPicture}
+        remove={removePicture}
+        help={
+          options.data?.gravatar
+            ? 'Without one, your Gravatar is shown if you have one, otherwise your initials.'
+            : 'Without one, your initials are shown.'
+        }
+      />
+      <form onSubmit={save} className="mt-6 space-y-4">
         <Field label="Email (you log in with this)">
           <Input type="email" required value={emailValue} onChange={(e) => setEmail(e.target.value)} />
         </Field>

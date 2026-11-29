@@ -400,7 +400,7 @@ from that real use rather than designed in advance.
       user out everywhere, and that injected scripts could read it. It was replaced before
       release.)
 
-### v0.8.0: two-factor authentication
+### v0.8.0: two-factor authentication and account security (released 29 November 2026)
 
 For people who sign in with a password or Google/GitHub; passkeys are already two factors.
 

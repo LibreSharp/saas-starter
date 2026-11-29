@@ -124,8 +124,9 @@ What the app does to protect its users and data, and what's left to you when you
   request.
 <!--#endif -->
 - **Security emails** tell people when their password, email, two-factor authentication,
-  passkeys or linked Google/GitHub sign-ins change, or someone signs in from a device the account
-  hasn't used before, so a change they didn't make doesn't go unnoticed. A changed email is
+  passkeys or linked Google/GitHub sign-ins change, a recovery code is used, the account is locked
+  after wrong guesses, or someone signs in from a device the account hasn't used before, so a
+  change they didn't make doesn't go unnoticed. A changed email is
   reported to the old address.
 - **Changing the email or deleting the account asks again** for the password and, with
   two-factor on, a code, so a session left open or a stolen access token isn't enough to take the

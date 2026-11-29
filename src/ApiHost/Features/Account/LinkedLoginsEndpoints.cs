@@ -1,9 +1,11 @@
 using ApiHost.Identity;
+using ApiHost.Identity.Email;
 using ApiHost.Identity.External;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
+using Wolverine;
 using Wolverine.Http;
 
 namespace ApiHost.Features.Account;
@@ -37,32 +39,38 @@ public static class LinkedLoginsEndpoints
     public static LinkTicketResponse LinkTicket(ClaimsPrincipal principal, ExternalLinkTickets linkTickets)
         => new(linkTickets.Create(principal.GetUserId()));
 
-    // Refused if it's the only way left to sign in (see SignInMethods).
+    // Refused if it's the only way left to sign in (see SignInMethods). Emailed, like linking one.
     [Authorize]
     [WolverineDelete("/api/account/external-logins/{provider}")]
-    public static async Task<Results<NoContent, NotFound, ValidationProblem, UnauthorizedHttpResult>> Remove(
-        string provider, ClaimsPrincipal principal, UserManager<ApplicationUser> userManager)
+    public static async Task<(Results<NoContent, NotFound, ValidationProblem, UnauthorizedHttpResult>, OutgoingMessages)> Remove(
+        string provider,
+        ClaimsPrincipal principal,
+        UserManager<ApplicationUser> userManager,
+        IConfiguration configuration,
+        HttpContext httpContext)
     {
         var user = await userManager.FindByIdAsync(principal.GetUserId());
         if (user is null)
         {
-            return TypedResults.Unauthorized();
+            return (TypedResults.Unauthorized(), []);
         }
 
         var logins = await userManager.GetLoginsAsync(user);
         var login = logins.FirstOrDefault(l => string.Equals(l.LoginProvider, provider, StringComparison.OrdinalIgnoreCase));
         if (login is null)
         {
-            return TypedResults.NotFound();
+            return (TypedResults.NotFound(), []);
         }
 
         if (await userManager.CountSignInMethodsAsync(user) <= 1)
         {
-            return IdentityResultExtensions.ValidationProblem("Provider",
-                "This is the only way you can sign in. Add a passkey or set a password first (Forgot your password? on the login page).");
+            return (IdentityResultExtensions.ValidationProblem("Provider",
+                "This is the only way you can sign in. Add a passkey or set a password first (Forgot your password? on the login page)."), []);
         }
 
         var result = await userManager.RemoveLoginAsync(user, login.LoginProvider, login.ProviderKey);
-        return result.Succeeded ? TypedResults.NoContent() : result.ToValidationProblem();
+        return result.Succeeded
+            ? (TypedResults.NoContent(), [new SendSecurityNotice(user.Id, SecurityChange.SignInUnlinked, ClientUrl.For(configuration, httpContext), login.ProviderDisplayName ?? login.LoginProvider)])
+            : (result.ToValidationProblem(), []);
     }
 }

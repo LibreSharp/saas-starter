@@ -52,11 +52,14 @@ and `features/admin/`. For how each part protects users, see
   confirms the email and lifts a lockout from failed logins.
 - **Security emails.** People are told when their password is changed or reset, their email
   changes (sent to the old address), two-factor authentication is turned on or off (also by an
-  admin), they get new recovery codes, a passkey or a Google/GitHub sign-in is added, or someone
-  signs in from a new device (see [New sign-ins](#new-sign-ins)). Each says what to do if it
-  wasn't them. They're always sent: they aren't notifications people can
-  turn off. The wording is in `Identity/Email/SecurityNotices.cs`; send one for a new kind of
-  change by adding to `SecurityChange` and returning a `SendSecurityNotice`.
+  admin), they get new recovery codes or use one, a passkey or a Google/GitHub sign-in is added
+  or removed, the account is [locked](#lockout), or someone signs in from a new device (see
+  [New sign-ins](#new-sign-ins)). Each says what to do if it wasn't them. They're always sent:
+  they aren't notifications people can turn off. The wording is in
+  `Identity/Email/SecurityNotices.cs`; send one for a new kind of change by adding to
+  `SecurityChange` and returning a `SendSecurityNotice`. The lockout and recovery-code emails are
+  sent by `ApplicationUserManager` (`Identity/ApplicationUserManager.cs`), wherever a wrong
+  password or code is counted or a recovery code is used, so new endpoints get them too.
 - **How they're sent.** Endpoints don't send email themselves: they return a message
   (`SendEmailConfirmation`, `SendPasswordReset`, ...) that Wolverine stores in its durable inbox,
   and `AccountEmailHandler` (`Identity/Email/AccountEmails.cs`) sends it in the background with
@@ -285,7 +288,9 @@ Repeated wrong passwords (or two-factor codes, at sign-in or when [confirming it
 you](#confirming-its-you)) lock the account for a while (ASP.NET Core Identity's lockout,
 configured in `ConfigureIdentity` in `Identity/IdentityJwtSetup.cs`). While locked, login is
 refused without checking the password, refresh tokens stop working, and resetting the password
-lifts the lock. An admin can also lock an account until they unlock it.
+lifts the lock. The owner is emailed when the lock starts ("Your account was locked"), once per
+lock, as it may be someone guessing their password. An admin can also lock an account until they
+unlock it; that isn't emailed.
 
 ## Roles and the back office
 
@@ -350,6 +355,8 @@ digits every 30 seconds), used without cookies (`Identity/TwoFactor.cs`).
 - **Passkeys don't ask for a code:** a passkey is already two factors (the device, and the
   fingerprint, face or PIN that unlocks it).
 - **Wrong codes count towards the lockout**, the same as wrong passwords.
+- **Using a recovery code is emailed,** with how many are left: whoever used it may have the
+  password too.
 - **Changing it needs a code:** turning it off or getting new recovery codes needs a current code
   (or a recovery code), so someone using a session left open can't turn it off.
 - **Lost phone and recovery codes:** an admin can turn it off from the back office (**Turn off

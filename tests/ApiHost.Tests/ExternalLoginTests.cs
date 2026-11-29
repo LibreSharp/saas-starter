@@ -8,6 +8,7 @@ using ApiHost.Identity.External;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Wolverine.Tracking;
 
 namespace ApiHost.Tests;
 
@@ -192,12 +193,15 @@ public class ExternalLoginTests
         await _fixture.RegisterConfirmedUserAsync(email, Password);
         var withPassword = (await SignInAsync(FromGoogle(email, verified: true))).User!;
         var withPasswordToken = await AccessTokenForAsync(withPassword);
-        await _fixture.Host.Scenario(s =>
+        await _fixture.Host.ExecuteAndWaitAsync(() => _fixture.Host.Scenario(s =>
         {
             s.Delete.Url("/api/account/external-logins/Google");
             s.WithBearerToken(withPasswordToken);
             s.StatusCodeShouldBe(HttpStatusCode.NoContent);
-        });
+        }));
+
+        // Emailed, as adding it was.
+        Assert.Contains(_fixture.Emails.SentTo(email), m => m.Subject == "Google sign-in was removed");
     }
 
     [Fact]

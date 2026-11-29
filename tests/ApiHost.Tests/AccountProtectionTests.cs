@@ -3,13 +3,16 @@ using Alba;
 using ApiHost.Features.Account;
 using ApiHost.Features.Auth;
 using ApiHost.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Wolverine.Tracking;
 
 namespace ApiHost.Tests;
 
 // Identity only (excluded otherwise by template.json): emails about sign-ins from new devices,
-// confirming it's you before changing the email, breached passwords, and the product news choice.
+// lockouts and recovery codes, confirming it's you before changing the email, breached passwords,
+// and the product news choice.
 [Collection("api")]
 public class AccountProtectionTests
 {
@@ -111,6 +114,57 @@ public class AccountProtectionTests
 
         await LoginAsync(email, Laptop, $"{KnownDevices.CookieName}=made-up");
         Assert.Equal(1, NewSignInEmails(email));
+    }
+
+    [Fact]
+    public async Task a_lockout_is_emailed_once()
+    {
+        var email = NewEmail();
+        await _fixture.RegisterConfirmedUserAsync(email, Password);
+
+        // Five wrong passwords lock the account; a sixth while locked sends nothing more.
+        for (var i = 0; i < 6; i++)
+        {
+            await _fixture.Host.ExecuteAndWaitAsync(() => _fixture.Host.Scenario(s =>
+            {
+                s.Post.Json(new LoginRequest(email, "wrong-password")).ToUrl("/api/auth/login");
+                s.StatusCodeShouldBe(i < 4 ? HttpStatusCode.Unauthorized : HttpStatusCode.Forbidden);
+            }));
+        }
+
+        var notice = Assert.Single(_fixture.Emails.SentTo(email), m => m.Subject == "Your account was locked");
+        Assert.Contains("/forgot-password", notice.TextBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task signing_in_with_a_recovery_code_is_emailed_with_how_many_are_left()
+    {
+        var email = NewEmail();
+        await _fixture.RegisterConfirmedUserAsync(email, Password);
+        string code;
+        using (var scope = _fixture.Host.Services.CreateScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = (await userManager.FindByEmailAsync(email))!;
+            await userManager.ResetAuthenticatorKeyAsync(user);
+            await userManager.SetTwoFactorEnabledAsync(user, true);
+            code = (await userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, TwoFactor.RecoveryCodeCount))!.First();
+        }
+
+        var refused = await _fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new LoginRequest(email, Password)).ToUrl("/api/auth/login");
+            s.StatusCodeShouldBe(HttpStatusCode.Forbidden);
+        });
+        var ticket = refused.ReadAsJson<ProblemDetails>()!.Extensions[LoginProblems.TwoFactorTicketKey]!.ToString()!;
+        await _fixture.Host.ExecuteAndWaitAsync(() => _fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new TwoFactorLoginRequest(ticket, code)).ToUrl("/api/auth/two-factor");
+            s.StatusCodeShouldBeOk();
+        }));
+
+        var notice = Assert.Single(_fixture.Emails.SentTo(email), m => m.Subject == "A recovery code was used");
+        Assert.Contains($"Recovery codes left: {TwoFactor.RecoveryCodeCount - 1}.", notice.TextBody, StringComparison.Ordinal);
     }
 
     [Fact]

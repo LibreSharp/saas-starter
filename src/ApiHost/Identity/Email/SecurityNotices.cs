@@ -20,10 +20,14 @@ public enum SecurityChange
     PasskeyAdded,
     SignInLinked,
     NewSignIn,
+    PasskeyRemoved,
+    SignInUnlinked,
+    RecoveryCodeUsed,
+    AccountLocked,
 }
 
-// Detail: the passkey's name, the provider (Google, GitHub), the new email address, or the device
-// ("Chrome on Windows").
+// Detail: the passkey's name, the provider (Google, GitHub), the new email address, the device
+// ("Chrome on Windows"), the number of recovery codes left, or the minutes an account is locked for.
 // To: where to send it instead of the account's email (the old address, when the email changed).
 public record SendSecurityNotice(string UserId, SecurityChange Change, string ClientUrl, string? Detail = null, string? To = null);
 
@@ -47,16 +51,24 @@ public static class SecurityNoticeHandler
         }
 
         var (subject, what) = Describe(message.Change, message.Detail);
+        var ifYou = message.Change switch
+        {
+            SecurityChange.AccountLocked => $"If this was you, wait until then, or reset your password at {message.ClientUrl}/forgot-password.",
+            SecurityChange.RecoveryCodeUsed when message.Detail == "0" => $"If this was you, make new recovery codes in Settings at {message.ClientUrl}/settings now: you have none left.",
+            _ => "If this was you, there's nothing more to do.",
+        };
         var ifNotYou = message.Change switch
         {
             SecurityChange.PasswordReset => "If you didn't do this, contact us straight away.",
             SecurityChange.NewSignIn => $"If this wasn't you, sign that device out straight away in Settings at {message.ClientUrl}/settings, change your password, and turn on two-factor authentication.",
+            SecurityChange.RecoveryCodeUsed => $"If this wasn't you, someone has your password and a recovery code: change your password and make new recovery codes in Settings at {message.ClientUrl}/settings straight away, and sign out any device you don't know.",
+            SecurityChange.AccountLocked => "If this wasn't you, someone may be trying to guess your password. Make sure it's long and not used anywhere else, and turn on two-factor authentication in Settings.",
             _ => $"If you didn't do this, reset your password straight away at {message.ClientUrl}/forgot-password, and contact us.",
         };
         await emailSender.SendAsync(new EmailMessage(to, subject, $"""
             {what}
 
-            If this was you, there's nothing more to do.
+            {ifYou}
 
             {ifNotYou}
             """), cancellationToken);
@@ -74,6 +86,10 @@ public static class SecurityNoticeHandler
         SecurityChange.PasskeyAdded => ("A passkey was added", $"A passkey ({detail}) was just added to your account. It can be used to log in."),
         SecurityChange.SignInLinked => ($"{detail} sign-in was added", $"Your {detail} account was just linked to your account. It can be used to log in."),
         SecurityChange.NewSignIn => ("A new sign-in to your account", $"Your account was just signed in to from a device it hasn't been used on before: {detail}."),
+        SecurityChange.PasskeyRemoved => ("A passkey was removed", $"A passkey ({detail}) was just removed from your account. It can no longer be used to log in."),
+        SecurityChange.SignInUnlinked => ($"{detail} sign-in was removed", $"Your {detail} account was just unlinked from your account. It can no longer be used to log in."),
+        SecurityChange.RecoveryCodeUsed => ("A recovery code was used", $"One of your two-factor recovery codes was just used instead of a code from your authenticator app. It can't be used again. Recovery codes left: {detail}."),
+        SecurityChange.AccountLocked => ("Your account was locked", $"Your account was just locked for {detail} minutes, after too many wrong passwords or two-factor codes in a row."),
         _ => throw new ArgumentOutOfRangeException(nameof(change), change, message: null),
     };
 }

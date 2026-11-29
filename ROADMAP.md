@@ -421,7 +421,9 @@ For people who sign in with a password or Google/GitHub; passkeys are already tw
       uses Identity's `AspNetUserTokens`, so no migration.
 - [x] **Security emails** when the password is changed or reset, the email changes (to the old
       address), two-factor is turned on or off (also by an admin), recovery codes are replaced, or a
-      passkey or Google/GitHub sign-in is added; always sent, with what to do if it wasn't them.
+      passkey or Google/GitHub sign-in is added or removed, a recovery code is used (with how many
+      are left), or the account is locked after wrong guesses; always sent, with what to do if it
+      wasn't them.
 - [x] **Sessions in Settings:** each signed-in device (browser and system, started, last active,
       "This device"), signing one out, or every other; a session ID kept across token rotation
       and carried in the access token (`sid`). Migration `AddSessions`.

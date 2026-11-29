@@ -40,7 +40,7 @@ public static class IdentityJwtSetup
         ValidateSigningKey(jwtOptions.SigningKey, environment);
         ClientUrl.Validate(configuration, environment);
 
-        services.AddApplicationIdentity().AddAppTokenProviders();
+        services.AddApplicationIdentity().AddUserManager<ApplicationUserManager>().AddAppTokenProviders();
         services.Configure<IdentityOptions>(ConfigureIdentity);
 
         services.AddJwtBearerAuthentication(jwtOptions);

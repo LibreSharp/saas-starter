@@ -8,6 +8,7 @@ using ApiHost.Identity.External;
 using ApiHost.Identity.Passkeys;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Wolverine.Tracking;
 
 namespace ApiHost.Tests;
 
@@ -223,14 +224,21 @@ public class PasskeyTests
         using var passkey = new SoftwarePasskey();
         await AddPasskeyAsync(accessToken, passkey);
 
-        await _fixture.Host.Scenario(s =>
+        await _fixture.Host.ExecuteAndWaitAsync(() => _fixture.Host.Scenario(s =>
         {
             s.Delete.Url($"/api/account/passkeys/{passkey.Id}");
             s.WithBearerToken(accessToken);
             s.StatusCodeShouldBe(HttpStatusCode.NoContent);
-        });
+        }));
 
         Assert.Empty(await ListAsync(accessToken));
+        var email = (await _fixture.Host.Scenario(s =>
+        {
+            s.Get.Url("/api/auth/me");
+            s.WithBearerToken(accessToken);
+        })).ReadAsJson<MeResponse>()!.Email;
+        var notice = Assert.Single(_fixture.Emails.SentTo(email), m => m.Subject == "A passkey was removed");
+        Assert.Contains("(Laptop)", notice.TextBody, StringComparison.Ordinal);
         var options = await LoginOptionsAsync();
         await PasskeyLoginAsync(passkey.Authenticate(options.OptionsJson), options.State, HttpStatusCode.Unauthorized);
     }

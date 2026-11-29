@@ -142,25 +142,32 @@ public static class PasskeyAccountEndpoints
     }
 
     // Refused if it's the only way left to sign in (see SignInMethods).
+    // Emailed, like adding one: someone else in the account could remove the owner's passkey.
     [Authorize]
     [WolverineDelete("/api/account/passkeys/{id}")]
-    public static async Task<Results<NoContent, NotFound, ValidationProblem>> Remove(
-        string id, ClaimsPrincipal principal, UserManager<ApplicationUser> userManager)
+    public static async Task<(Results<NoContent, NotFound, ValidationProblem>, OutgoingMessages)> Remove(
+        string id,
+        ClaimsPrincipal principal,
+        UserManager<ApplicationUser> userManager,
+        IConfiguration configuration,
+        HttpContext httpContext)
     {
         var (user, passkey) = await FindAsync(id, principal, userManager);
         if (user is null || passkey is null)
         {
-            return TypedResults.NotFound();
+            return (TypedResults.NotFound(), []);
         }
 
         if (await userManager.CountSignInMethodsAsync(user) <= 1)
         {
-            return IdentityResultExtensions.ValidationProblem("Passkey",
-                "This is the only way you can sign in. Set a password first (Forgot your password? on the login page).");
+            return (IdentityResultExtensions.ValidationProblem("Passkey",
+                "This is the only way you can sign in. Set a password first (Forgot your password? on the login page)."), []);
         }
 
         var result = await userManager.RemovePasskeyAsync(user, passkey.CredentialId);
-        return result.Succeeded ? TypedResults.NoContent() : result.ToValidationProblem();
+        return result.Succeeded
+            ? (TypedResults.NoContent(), [new SendSecurityNotice(user.Id, SecurityChange.PasskeyRemoved, ClientUrl.For(configuration, httpContext), passkey.Name ?? "Passkey")])
+            : (result.ToValidationProblem(), []);
     }
 
     private static async Task<(ApplicationUser? User, UserPasskeyInfo? Passkey)> FindAsync(

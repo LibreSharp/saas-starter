@@ -107,12 +107,14 @@ public class AppFixture : IAsyncLifetime
     // person would, so they can log in.
     public async Task RegisterConfirmedUserAsync(string email, string password)
     {
-        // Waits for the confirmation email, which is sent in the background.
+        // Waits for the confirmation email, which is sent in the background. Signing up sets off
+        // several messages (with organisations, a new organisation and its trial too), which can
+        // take longer than Wolverine's default 5 seconds on a busy CI runner.
         await Host.ExecuteAndWaitAsync(() => Host.Scenario(s =>
         {
             s.Post.Json(new RegisterRequest(email, password)).ToUrl("/api/auth/register");
             s.StatusCodeShouldBe(HttpStatusCode.Created);
-        }));
+        }), timeoutInMilliseconds: 30_000);
 
         var query = Emails.LinkQuery(email, "/confirm-email");
         await Host.Scenario(s =>

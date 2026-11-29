@@ -79,9 +79,6 @@ jobs:
         auth: [none, identity, saas]
         tests: [false, true]
 
-    env:
-      APP_DIR: ${{ github.workspace }}/../generated/MyApp
-
     # Database for the published app in the "Publish and run" step (the tests use Testcontainers).
     services:
       postgres:
@@ -106,6 +103,13 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+
+      # Where the generated app goes: outside the repository, so it doesn't inherit its
+      # Directory.*.props, and under the runner's temp folder rather than "../", because actions
+      # such as upload-artifact refuse paths with "..". (A job's env can't use the runner context,
+      # hence this step.)
+      - name: Choose the app's folder
+        run: echo "APP_DIR=$RUNNER_TEMP/generated/MyApp" >> "$GITHUB_ENV"
 
       - uses: actions/setup-dotnet@v6
         with:

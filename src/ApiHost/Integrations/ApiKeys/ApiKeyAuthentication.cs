@@ -56,7 +56,9 @@ public class ApiKeyAuthenticationHandler(
             return AuthenticateResult.Fail("Unknown, revoked or expired API key");
         }
 
-        if (!await organisations.CanWorkInAsync(key.OrganisationId, key.CreatedByUserId, Context.RequestAborted))
+        // An API key is its own credential, so an organisation's two-factor requirement doesn't
+        // apply to it (hasTwoFactor: true); owners revoke keys they no longer trust.
+        if (!await organisations.CanWorkInAsync(key.OrganisationId, key.CreatedByUserId, hasTwoFactor: true, Context.RequestAborted))
         {
             return AuthenticateResult.Fail("The key's creator has left its organisation, or it's suspended");
         }

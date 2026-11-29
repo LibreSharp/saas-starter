@@ -82,9 +82,9 @@ public static class RefreshEndpoint
 
         // New tokens for the same session; the old refresh token is revoked as replaced.
 #if (Saas)
-        var tokens = await tokenIssuer.IssueAsync(user, replacing, request.OrganisationId ?? existing.OrganisationId, cancellationToken);
+        var tokens = await tokenIssuer.IssueAsync(user, replacing, request.OrganisationId ?? existing.OrganisationId, cancellationToken, continuing: existing);
 #else
-        var tokens = await tokenIssuer.IssueAsync(user, replacing, cancellationToken);
+        var tokens = await tokenIssuer.IssueAsync(user, replacing, cancellationToken, continuing: existing);
 #endif
         return TypedResults.Ok(new RefreshResponse(tokens.AccessToken, tokens.RefreshToken, tokens.ExpiresAtUtc));
     }

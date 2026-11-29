@@ -43,4 +43,22 @@ public class EfCoreRefreshTokenStore : IRefreshTokenStore
 
         await _db.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<RefreshToken>> ListActiveForUserAsync(string userId, CancellationToken cancellationToken)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return await _db.RefreshTokens
+            .Where(t => t.UserId == userId && t.RevokedAtUtc == null && t.ExpiresAtUtc > now)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task RevokeSessionsAsync(string userId, Func<RefreshToken, bool> which, CancellationToken cancellationToken)
+    {
+        foreach (var token in (await ListActiveForUserAsync(userId, cancellationToken)).Where(which))
+        {
+            token.RevokedAtUtc = DateTimeOffset.UtcNow;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
 }

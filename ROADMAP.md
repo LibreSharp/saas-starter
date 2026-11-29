@@ -327,8 +327,6 @@ from that real use rather than designed in advance.
 - [ ] **Interactive cropping** of pictures (choosing which part to keep), if users ask: today the
       centre square is used.
 - [ ] **Logos in the back office's organisation lists.**
-- [ ] **Two-factor required for an organisation's members** (`saas`): an owner's setting, like
-      `Accounts:RequireTwoFactorForAdmins` for the back office.
 - [ ] **Marketing email opt-in** (accounts): an unticked "Send me product news" checkbox at
       sign-up, separate from accepting the terms; an on/off switch in Settings → Preferences;
       the choice and when it was made kept in `UserPreferences`, so it's in the data export.
@@ -424,6 +422,13 @@ For people who sign in with a password or Google/GitHub; passkeys are already tw
 - [x] **Security emails** when the password is changed or reset, the email changes (to the old
       address), two-factor is turned on or off (also by an admin), recovery codes are replaced, or a
       passkey or Google/GitHub sign-in is added; always sent, with what to do if it wasn't them.
+- [x] **Sessions in Settings:** each signed-in device (browser and system, started, last active,
+      "This device"), signing one out, or every other; a session ID kept across token rotation
+      and carried in the access token (`sid`). Migration `AddSessions`.
+- [x] **Organisations can require two-factor** (`saas`): an owner's setting (they must have it
+      first); members without it lose access at once (a `tfa` claim, so no extra query), the
+      switcher marks the organisation, and the members list shows who has it. Migration
+      `AddOrganisationTwoFactor`.
 - [x] **Tests:** API tests that work codes out as an app does (setup, sign-in, recovery codes,
       lockout, tickets, turning it off, the admin action and requirement, the data export);
       client tests for the code step, Settings and the back office.

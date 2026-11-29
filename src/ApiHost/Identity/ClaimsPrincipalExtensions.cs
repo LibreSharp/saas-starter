@@ -12,4 +12,8 @@ public static class ClaimsPrincipalExtensions
             ?? user.FindFirstValue(JwtRegisteredClaimNames.Sub)
             ?? throw new InvalidOperationException("Authenticated user has no subject claim");
     }
+
+    // The session (sign-in) this access token belongs to; see RefreshToken.SessionId.
+    public static Guid? GetSessionId(this ClaimsPrincipal user)
+        => Guid.TryParse(user.FindFirstValue(ClaimTypes.Sid) ?? user.FindFirstValue(JwtRegisteredClaimNames.Sid), out var id) ? id : null;
 }

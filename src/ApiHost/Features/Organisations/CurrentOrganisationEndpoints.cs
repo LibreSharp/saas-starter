@@ -5,12 +5,16 @@ using ApiHost.Pictures;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Identity;
 using Wolverine.Http;
 
 namespace ApiHost.Features.Organisations;
 
-// The organisation the user is working in, their role in it, and its uploaded logo (or null).
-public record CurrentOrganisation(Guid Id, string Name, string Role, string? LogoUrl);
+// The organisation the user is working in, their role in it, its uploaded logo (or null), and
+// whether it requires two-factor authentication of its members.
+public record CurrentOrganisation(Guid Id, string Name, string Role, string? LogoUrl, bool RequireTwoFactor);
+
+public record RequireTwoFactorRequest(bool Required);
 
 public record RenameOrganisationRequest(string Name);
 
@@ -47,7 +51,7 @@ public static class CurrentOrganisationEndpoints
         var membership = await store.FindMembershipAsync(organisationId, user.GetUserId(), cancellationToken);
         return organisation is null || membership is null
             ? TypedResults.NotFound()
-            : TypedResults.Ok(new CurrentOrganisation(organisation.Id, organisation.Name, membership.Role, PictureFiles.Url(organisation.LogoKey)));
+            : TypedResults.Ok(new CurrentOrganisation(organisation.Id, organisation.Name, membership.Role, PictureFiles.Url(organisation.LogoKey), organisation.RequireTwoFactor));
     }
 
     [Authorize]
@@ -162,6 +166,40 @@ public static class CurrentOrganisationEndpoints
             return IdentityResultExtensions.ValidationProblem("UserId", OrganisationRules.NeedsAnOwner);
         }
 
+        return TypedResults.NoContent();
+    }
+
+    // Owners only. Members without two-factor authentication can't work in the organisation
+    // while it's on (their tokens stop working at once, and the switcher says why), so the owner
+    // turning it on must have it first.
+    [Authorize]
+    [WolverinePut("/api/organisation/two-factor")]
+    public static async Task<Results<NoContent, NotFound, ForbidHttpResult, ValidationProblem>> RequireTwoFactor(
+        RequireTwoFactorRequest request,
+        ClaimsPrincipal user,
+        IOrganisationStore store,
+        UserManager<ApplicationUser> userManager,
+        CancellationToken cancellationToken)
+    {
+        var organisationId = user.GetOrganisationId();
+        if (!await IsOwnerAsync(store, organisationId, user, cancellationToken))
+        {
+            return TypedResults.Forbid();
+        }
+
+        var organisation = await store.FindAsync(organisationId, cancellationToken);
+        if (organisation is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (request.Required && await userManager.FindByIdAsync(user.GetUserId()) is { } owner && !await userManager.IsTwoFactorProtectedAsync(owner))
+        {
+            return IdentityResultExtensions.ValidationProblem("Required", "Turn on two-factor authentication for yourself first, in Settings.");
+        }
+
+        organisation.RequireTwoFactor = request.Required;
+        await store.SaveAsync(organisation, cancellationToken);
         return TypedResults.NoContent();
     }
 

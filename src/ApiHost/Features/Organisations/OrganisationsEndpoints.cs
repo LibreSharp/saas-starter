@@ -56,7 +56,7 @@ public static class OrganisationsEndpoints
     // refresh token is revoked, as when refreshing.
     [Authorize]
     [WolverinePost("/api/organisations/switch")]
-    public static async Task<Results<Ok<LoginResponse>, UnauthorizedHttpResult, ForbidHttpResult>> Switch(
+    public static async Task<Results<Ok<LoginResponse>, UnauthorizedHttpResult, ForbidHttpResult, ValidationProblem>> Switch(
         SwitchOrganisationRequest request,
         HttpContext httpContext,
         ClaimsPrincipal principal,
@@ -82,6 +82,12 @@ public static class OrganisationsEndpoints
         if (membership is null || user is null || (await store.FindAsync(request.OrganisationId, cancellationToken))?.SuspendedAt is not null)
         {
             return TypedResults.Forbid();
+        }
+
+        if ((await store.FindAsync(request.OrganisationId, cancellationToken))!.RequireTwoFactor && !await userManager.IsTwoFactorProtectedAsync(user))
+        {
+            return IdentityResultExtensions.ValidationProblem("TwoFactor",
+                "This organisation requires two-factor authentication. Turn it on in Settings, then switch to it.");
         }
 
         await organisations.MarkUsedAsync(membership, cancellationToken);

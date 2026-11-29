@@ -36,6 +36,22 @@ describe('OrganisationSwitcher', () => {
     await waitFor(() => expect(getTokens()?.accessToken).toBe('access-2'))
     expect(switchedWith).toEqual({ organisationId: 'org-2' })
   })
+
+  it('marks an organisation that needs two-factor authentication, and says why switching to it was refused', async () => {
+    server.use(
+      http.get('*/api/organisations', () =>
+        HttpResponse.json([organisations[0], { ...organisations[1], requiresTwoFactor: true }]),
+      ),
+      http.post('*/api/organisations/switch', () =>
+        HttpResponse.json({ status: 400, errors: { TwoFactor: ['This organisation requires two-factor authentication.'] } }, { status: 400 }),
+      ),
+    )
+    renderWithAuth([{ path: '/', element: <OrganisationSwitcher /> }])
+
+    await userEvent.selectOptions(await screen.findByLabelText('Organisation'), 'Team (needs two-factor)')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This organisation requires two-factor authentication.')
+  })
 })
 
 describe('OrganisationPage', () => {
@@ -49,6 +65,31 @@ describe('OrganisationPage', () => {
       http.get('*/api/organisation/invitations', () => HttpResponse.json([])),
       billingHandler(),
     )
+  })
+
+  it('lets an owner require two-factor authentication, showing who has it', async () => {
+    let sent: unknown = null
+    let required = false
+    server.use(
+      http.get('*/api/organisation', () => HttpResponse.json({ id: 'org-2', name: 'Team', role: 'Owner', requireTwoFactor: required })),
+      http.get('*/api/organisation/members', () =>
+        HttpResponse.json([{ ...member('me', 'me@example.com', 'Owner'), twoFactorEnabled: true }, member('m', 'm@example.com', 'Member')]),
+      ),
+      http.put('*/api/organisation/two-factor', async ({ request }) => {
+        sent = await request.json()
+        required = true
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    renderWithAuth([{ path: '/', element: <OrganisationPage /> }])
+
+    expect(await screen.findByText(/· 2FA/)).toBeInTheDocument()
+    const checkbox = screen.getByLabelText('Require two-factor authentication for every member')
+    expect(checkbox).not.toBeChecked()
+    await userEvent.click(checkbox)
+
+    await waitFor(() => expect(checkbox).toBeChecked())
+    expect(sent).toEqual({ required: true })
   })
 
   it('lets an admin manage members but not owners, and not invite owners', async () => {

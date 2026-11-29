@@ -10,6 +10,7 @@ export const accountKeys = {
   passkeys: ['passkeys'] as const,
   preferences: ['preferences'] as const,
   twoFactor: ['two-factor'] as const,
+  sessions: ['sessions'] as const,
 }
 
 // The signed-in user's profile (id, email, display name).
@@ -234,5 +235,33 @@ export function useDisableTwoFactor() {
       await refreshTokens()
       await queryClient.invalidateQueries({ queryKey: accountKeys.twoFactor })
     },
+  })
+}
+
+// Where the user is signed in (Features/Account/SessionEndpoints.cs in the API): one entry per
+// session, this one first.
+export function useSessions() {
+  return useQuery({
+    queryKey: accountKeys.sessions,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/account/sessions')
+      if (!response.ok || !data) throw new Error('Could not load your sessions.')
+      return data
+    },
+  })
+}
+
+// Signs out one session (id), or every session but this one (id: 'others').
+export function useSignOutSession() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error, response } =
+        id === 'others'
+          ? await api.POST('/api/account/sessions/sign-out-others')
+          : await api.DELETE('/api/account/sessions/{id}', { params: { path: { id } } })
+      if (!response.ok) throw new Error(problemMessage(error, 'Could not sign out that session.'))
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: accountKeys.sessions }),
   })
 }

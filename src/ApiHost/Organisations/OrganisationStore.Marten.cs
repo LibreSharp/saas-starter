@@ -23,21 +23,22 @@ public class OrganisationStore(IDocumentSession session, IMartenOutbox outbox, T
             .ToDictionary(o => o.Id);
         return [.. memberships
             .Where(m => organisations.ContainsKey(m.OrganisationId))
-            .Select(m => new UserOrganisation(m.OrganisationId, organisations[m.OrganisationId].Name, m.Role, m.OrganisationId == current, PictureFiles.Url(organisations[m.OrganisationId].LogoKey)))
+            .Select(m => new UserOrganisation(m.OrganisationId, organisations[m.OrganisationId].Name, m.Role, m.OrganisationId == current,
+                PictureFiles.Url(organisations[m.OrganisationId].LogoKey), organisations[m.OrganisationId].RequireTwoFactor))
             .OrderBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
 
     public Task<Membership?> FindMembershipAsync(Guid organisationId, string userId, CancellationToken cancellationToken)
         => session.Query<Membership>().FirstOrDefaultAsync(m => m.OrganisationId == organisationId && m.UserId == userId, cancellationToken);
 
-    public async Task<bool> CanWorkInAsync(Guid organisationId, string userId, CancellationToken cancellationToken)
+    public async Task<bool> CanWorkInAsync(Guid organisationId, string userId, bool hasTwoFactor, CancellationToken cancellationToken)
     {
         // A batch: both queries in one round trip.
         var batch = session.CreateBatchQuery();
         var membership = batch.Query<Membership>().Where(m => m.OrganisationId == organisationId && m.UserId == userId).Any();
         var organisation = batch.Load<Organisation>(organisationId);
         await batch.Execute(cancellationToken);
-        return await membership && (await organisation)?.SuspendedAt is null;
+        return await membership && await organisation is { SuspendedAt: null } found && (hasTwoFactor || !found.RequireTwoFactor);
     }
 
     public Task<IReadOnlyList<Membership>> MembershipsOfOrganisationAsync(Guid organisationId, CancellationToken cancellationToken)
@@ -50,7 +51,8 @@ public class OrganisationStore(IDocumentSession session, IMartenOutbox outbox, T
             .ToDictionary(u => u.Id, StringComparer.Ordinal);
         return [.. memberships
             .Where(m => users.ContainsKey(m.UserId))
-            .Select(m => new OrganisationMember(m.UserId, users[m.UserId].Email ?? string.Empty, users[m.UserId].DisplayName, m.Role, m.JoinedAt, PictureFiles.Url(users[m.UserId].PictureKey)))
+            .Select(m => new OrganisationMember(m.UserId, users[m.UserId].Email ?? string.Empty, users[m.UserId].DisplayName, m.Role, m.JoinedAt,
+                PictureFiles.Url(users[m.UserId].PictureKey), users[m.UserId].TwoFactorEnabled))
             .OrderBy(m => m.Email, StringComparer.OrdinalIgnoreCase)];
     }
 

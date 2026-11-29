@@ -240,6 +240,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organisation/two-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * PUT_api_organisation_two_factor
+         * @description PUT_api_organisation_two_factor
+         */
+        put: operations["PUT_api_organisation_two_factor"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organisation/export": {
         parameters: {
             query?: never;
@@ -2008,6 +2028,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GET_api_account_sessions
+         * @description GET_api_account_sessions
+         */
+        get: operations["GET_api_account_sessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * DELETE_api_account_sessions_id
+         * @description DELETE_api_account_sessions_id
+         */
+        delete: operations["DELETE_api_account_sessions_id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/sessions/sign-out-others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * POST_api_account_sessions_sign_out_others
+         * @description POST_api_account_sessions_sign_out_others
+         */
+        post: operations["POST_api_account_sessions_sign_out_others"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account/two-factor": {
         parameters: {
             query?: never;
@@ -2406,6 +2486,7 @@ export interface components {
             name: string;
             role: string;
             logoUrl: null | string;
+            requireTwoFactor: boolean;
         };
         DeleteAccountRequest: {
             password: string;
@@ -2592,6 +2673,7 @@ export interface components {
             /** Format: date-time */
             joinedAt: string;
             pictureUrl: null | string;
+            twoFactorEnabled: boolean;
         };
         OrganisationNotesRequest: {
             notes: null | string;
@@ -2691,6 +2773,9 @@ export interface components {
         RenamePasskeyRequest: {
             name: string;
         };
+        RequireTwoFactorRequest: {
+            required: boolean;
+        };
         ResendConfirmationRequest: {
             email: string;
         };
@@ -2725,6 +2810,16 @@ export interface components {
             hint: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        SessionSummary: {
+            /** Format: uuid */
+            id: string;
+            userAgent: null | string;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            lastActiveAt: string;
+            current: boolean;
         };
         SetFeatureRequest: {
             scope: string;
@@ -2824,6 +2919,7 @@ export interface components {
             role: string;
             isCurrent: boolean;
             logoUrl: null | string;
+            requiresTwoFactor: boolean;
         };
         UserPreferences: {
             consent?: null | components["schemas"]["CookieConsent"];
@@ -3356,6 +3452,44 @@ export interface operations {
             };
         };
     };
+    PUT_api_organisation_two_factor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequireTwoFactorRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     GET_api_organisation_export: {
         parameters: {
             query?: never;
@@ -3724,6 +3858,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Unauthorized */
@@ -6386,6 +6529,71 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
+            };
+        };
+    };
+    GET_api_account_sessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionSummary"][];
+                };
+            };
+        };
+    };
+    DELETE_api_account_sessions_id: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    POST_api_account_sessions_sign_out_others: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -107,6 +107,19 @@ async function moveToAnotherOrganisation() {
 
 // Uploads a new logo (already cropped and resized by preparePicture), or removes it. The switcher
 // shows it too, so both lists are refreshed.
+// Owners: only members with two-factor authentication can work in the organisation. Members
+// without it lose access at once (the API checks every request).
+export function useRequireTwoFactor() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (required: boolean) => {
+      const { error, response } = await api.PUT('/api/organisation/two-factor', { body: { required } })
+      if (!response.ok) throw new Error(problemMessage(error, 'Could not change the setting.'))
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: organisationKeys.current }),
+  })
+}
+
 export function useUploadLogo() {
   const queryClient = useQueryClient()
   return useMutation({

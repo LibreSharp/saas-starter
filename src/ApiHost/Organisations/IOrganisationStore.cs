@@ -13,9 +13,10 @@ public interface IOrganisationStore
 
     Task<Membership?> FindMembershipAsync(Guid organisationId, string userId, CancellationToken cancellationToken);
 
-    // Whether the user is a member of the organisation and it isn't suspended: checked on every
-    // request (OrganisationSetup), in one query.
-    Task<bool> CanWorkInAsync(Guid organisationId, string userId, CancellationToken cancellationToken);
+    // Whether the user is a member of the organisation, it isn't suspended, and it doesn't require
+    // two-factor authentication that the user doesn't have: checked on every request
+    // (OrganisationSetup), in one query.
+    Task<bool> CanWorkInAsync(Guid organisationId, string userId, bool hasTwoFactor, CancellationToken cancellationToken);
 
     // Every membership of the organisation, including any whose account was just deleted.
     Task<IReadOnlyList<Membership>> MembershipsOfOrganisationAsync(Guid organisationId, CancellationToken cancellationToken);

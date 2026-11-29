@@ -207,6 +207,7 @@
             "src/ApiHost/Pictures/**",
             "tests/ApiHost.Tests/AccountLockoutTests.cs",
             "tests/ApiHost.Tests/TwoFactorTests.cs",
+            "tests/ApiHost.Tests/SessionTests.cs",
             "tests/ApiHost.Tests/AdminEndpointsTests.cs",
             "tests/ApiHost.Tests/ExternalLoginTests.cs",
             "tests/ApiHost.Tests/EndpointSecurityTests.cs",
@@ -306,6 +307,8 @@
             "src/ApiHost/Data/EfCore/Migrations.WithSaas/20261127191433_AddIntegrations.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261127191433_AddIntegrations.Designer.cs",
             "src/ApiHost/Data/EfCore/Migrations.WithSaas/20261128062251_AddOrganisationLogos.cs": "src/ApiHost/Data/EfCore/Migrations/20261128062251_AddOrganisationLogos.cs",
             "src/ApiHost/Data/EfCore/Migrations.WithSaas/20261128062251_AddOrganisationLogos.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261128062251_AddOrganisationLogos.Designer.cs",
+            "src/ApiHost/Data/EfCore/Migrations.WithSaas/20261129122851_AddOrganisationTwoFactor.cs": "src/ApiHost/Data/EfCore/Migrations/20261129122851_AddOrganisationTwoFactor.cs",
+            "src/ApiHost/Data/EfCore/Migrations.WithSaas/20261129122851_AddOrganisationTwoFactor.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261129122851_AddOrganisationTwoFactor.Designer.cs",
             "src/ApiHost/Data/EfCore/Migrations.WithSaas/AppDbContextModelSnapshot.cs": "src/ApiHost/Data/EfCore/Migrations/AppDbContextModelSnapshot.cs"
           }
         },
@@ -326,7 +329,9 @@
             "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261129060022_AddTodoAttachments.cs": "src/ApiHost/Data/EfCore/Migrations/20261129060022_AddTodoAttachments.cs",
             "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261129060022_AddTodoAttachments.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261129060022_AddTodoAttachments.Designer.cs",
             "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261129084904_AddUserPreferences.cs": "src/ApiHost/Data/EfCore/Migrations/20261129084904_AddUserPreferences.cs",
-            "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261129084904_AddUserPreferences.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261129084904_AddUserPreferences.Designer.cs"
+            "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261129084904_AddUserPreferences.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261129084904_AddUserPreferences.Designer.cs",
+            "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261129122835_AddSessions.cs": "src/ApiHost/Data/EfCore/Migrations/20261129122835_AddSessions.cs",
+            "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261129122835_AddSessions.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261129122835_AddSessions.Designer.cs"
           }
         }
       ]

@@ -19,6 +19,7 @@ import {
   useRemoveMember,
   useRemoveLogo,
   useRenameOrganisation,
+  useRequireTwoFactor,
   useRevokeInvitation,
   useUploadLogo,
   type OrganisationRole,
@@ -60,6 +61,7 @@ export function OrganisationPage() {
           </Button>
         </Section>
       )}
+      {role === 'Owner' && <TwoFactorRequirementSection required={organisation.data.requireTwoFactor} />}
       {role === 'Owner' && <OrganisationDataSection />}
       <CreateSection />
       <LeaveOrDeleteSection isOwner={role === 'Owner'} name={organisation.data.name} />
@@ -94,6 +96,30 @@ function LogoSection({ name, logoUrl }: { name: string; logoUrl: string | null }
         remove={remove}
         help="A square picture works best. Without one, the organisation's initials are shown."
       />
+    </Section>
+  )
+}
+
+// Owners: require two-factor authentication of every member (the API refuses the owner who
+// hasn't got it themselves). The members list shows who has it.
+function TwoFactorRequirementSection({ required }: { required: boolean }) {
+  const change = useRequireTwoFactor()
+  return (
+    <Section
+      title="Two-factor authentication"
+      description="Only let in members who have two-factor authentication on (or sign in only with passkeys). Members without it lose access straight away, and are asked to turn it on in their Settings."
+    >
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="size-4"
+          checked={required}
+          disabled={change.isPending}
+          onChange={(e) => change.mutate(e.target.checked)}
+        />
+        Require two-factor authentication for every member
+      </label>
+      <Problem error={change.error} />
     </Section>
   )
 }
@@ -141,6 +167,7 @@ function MembersSection({ myRole }: { myRole: string }) {
               <span>
                 {member.displayName || member.email}
                 {member.userId === me.data?.userId && <span className="text-muted-foreground"> (you)</span>}
+                {member.twoFactorEnabled && <span className="text-muted-foreground" title="Two-factor authentication is on"> · 2FA</span>}
               </span>
             </span>
             <span className="flex items-center gap-3">

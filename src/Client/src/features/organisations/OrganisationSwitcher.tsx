@@ -56,13 +56,21 @@ function SignedInSwitcher() {
       >
         {organisations.data.map((o) => (
           <NativeSelectOption key={o.id} value={o.id}>
-            {o.name}
+            {o.requiresTwoFactor && !o.isCurrent ? `${o.name} (needs two-factor)` : o.name}
           </NativeSelectOption>
         ))}
       </NativeSelect>
       <Button asChild variant="ghost" size="sm">
         <Link to="/organisation">Manage</Link>
       </Button>
+      {switchTo.error && (
+        <Notice tone="warning" className="absolute top-14 right-6 z-10 max-w-sm">
+          <span role="alert">{switchTo.error.message}</span>{' '}
+          <Button variant="link" size="sm" className="h-auto px-0" onClick={() => switchTo.reset()}>
+            Dismiss
+          </Button>
+        </Notice>
+      )}
       {lost && (
         <Notice tone="warning" className="absolute top-14 right-6 z-10 max-w-sm">
           <span role="alert">

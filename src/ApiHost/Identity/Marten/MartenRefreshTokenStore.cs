@@ -45,4 +45,23 @@ public class MartenRefreshTokenStore : IRefreshTokenStore
 
         await _session.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<RefreshToken>> ListActiveForUserAsync(string userId, CancellationToken cancellationToken)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return await _session.Query<RefreshToken>()
+            .Where(t => t.UserId == userId && t.RevokedAtUtc == null && t.ExpiresAtUtc > now)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task RevokeSessionsAsync(string userId, Func<RefreshToken, bool> which, CancellationToken cancellationToken)
+    {
+        foreach (var token in (await ListActiveForUserAsync(userId, cancellationToken)).Where(which))
+        {
+            token.RevokedAtUtc = DateTimeOffset.UtcNow;
+            _session.Store(token);
+        }
+
+        await _session.SaveChangesAsync(cancellationToken);
+    }
 }

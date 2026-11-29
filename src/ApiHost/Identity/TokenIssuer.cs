@@ -33,28 +33,39 @@ public class TokenIssuer(
 
     // replacing: the refresh token that the new one replaces in the same session (rotation); it
     // is revoked, and remembered as replaced so that reusing it is detected (RefreshEndpoint).
+    // continuing: a token of the same session that isn't revoked (a second refresh in the grace
+    // period). Either way the new token stays in that session.
 #if (Saas)
     // organisationId: the organisation to work in, when switching. Otherwise the session keeps
     // its organisation, or a new session starts in the one the user used last.
-    public async Task<LoginResponse> IssueAsync(ApplicationUser user, RefreshToken? replacing, Guid? organisationId, CancellationToken cancellationToken)
+    public async Task<LoginResponse> IssueAsync(
+        ApplicationUser user, RefreshToken? replacing, Guid? organisationId, CancellationToken cancellationToken, RefreshToken? continuing = null)
 #else
-    public async Task<LoginResponse> IssueAsync(ApplicationUser user, RefreshToken? replacing, CancellationToken cancellationToken)
+    public async Task<LoginResponse> IssueAsync(
+        ApplicationUser user, RefreshToken? replacing, CancellationToken cancellationToken, RefreshToken? continuing = null)
 #endif
     {
+        var session = replacing ?? continuing;
+        var httpContext = httpContextAccessor.HttpContext;
+
         // An email listed in Accounts:AdminEmails that registered after startup.
         await userManager.MakeAdminIfConfiguredAsync(user, accountOptions.Value);
 
         var roles = await userManager.GetRolesAsync(user);
+#if (Saas)
+        var hasTwoFactor = await userManager.IsTwoFactorProtectedAsync(user);
+#endif
         if (await userManager.AdminNeedsTwoFactorAsync(user, roles, accountOptions.Value))
         {
             roles = [.. roles.Where(role => role != AppRoles.Admin)];
         }
 
+        var sessionId = session is null ? Guid.NewGuid() : session.SessionKey();
 #if (Saas)
-        var organisation = await organisations.ChooseAsync(user, organisationId ?? replacing?.OrganisationId, cancellationToken);
-        var (accessToken, expiresAtUtc) = tokenService.CreateAccessToken(user, roles, organisation);
+        var organisation = await organisations.ChooseAsync(user, organisationId ?? replacing?.OrganisationId, hasTwoFactor, cancellationToken);
+        var (accessToken, expiresAtUtc) = tokenService.CreateAccessToken(user, roles, sessionId, organisation, hasTwoFactor);
 #else
-        var (accessToken, expiresAtUtc) = tokenService.CreateAccessToken(user, roles);
+        var (accessToken, expiresAtUtc) = tokenService.CreateAccessToken(user, roles, sessionId);
 #endif
 
         var refreshTokenPlaintext = JwtTokenService.GenerateRefreshTokenPlaintext();
@@ -72,13 +83,15 @@ public class TokenIssuer(
             TokenHash = refreshTokenHash,
             CreatedAtUtc = DateTimeOffset.UtcNow,
             ExpiresAtUtc = refreshTokenExpiresAtUtc,
+            SessionId = sessionId,
+            SessionStartedAtUtc = session is null ? DateTimeOffset.UtcNow : session.SessionStart(),
+            UserAgent = session is null ? UserAgentOf(httpContext) : session.UserAgent,
 #if (Saas)
             OrganisationId = organisation,
 #endif
         }, cancellationToken);
 
         // A browser: the refresh token goes in its HttpOnly cookie, out of reach of page scripts.
-        var httpContext = httpContextAccessor.HttpContext;
         if (RefreshTokenCookie.IsRequested(httpContext))
         {
             RefreshTokenCookie.Write(httpContext!, refreshTokenPlaintext, refreshTokenExpiresAtUtc);
@@ -86,5 +99,11 @@ public class TokenIssuer(
         }
 
         return new LoginResponse(accessToken, refreshTokenPlaintext, expiresAtUtc);
+    }
+
+    private static string? UserAgentOf(HttpContext? httpContext)
+    {
+        var userAgent = httpContext?.Request.Headers.UserAgent.ToString();
+        return string.IsNullOrWhiteSpace(userAgent) ? null : userAgent[..Math.Min(userAgent.Length, RefreshToken.MaxUserAgentLength)];
     }
 }

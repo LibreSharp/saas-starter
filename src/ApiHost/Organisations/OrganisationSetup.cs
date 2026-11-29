@@ -38,8 +38,9 @@ public static class OrganisationSetup
         });
 
         // An access token is only accepted while its user is still a member of its organisation,
-        // and the organisation isn't suspended, so removing someone, or deleting or suspending the
-        // organisation, takes effect at once rather than when the token expires. (One indexed query per request.) The browser then refreshes its
+        // the organisation isn't suspended, and it doesn't require two-factor authentication the
+        // user hasn't got, so removing someone, deleting or suspending the organisation, or
+        // requiring two-factor takes effect at once rather than when the token expires. (One indexed query per request.) The browser then refreshes its
         // tokens, which picks another of the user's organisations.
         services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
         {
@@ -56,9 +57,9 @@ public static class OrganisationSetup
                 var organisationId = principal.FindFirst(OrganisationClaims.OrganisationId)?.Value;
                 var store = context.HttpContext.RequestServices.GetRequiredService<IOrganisationStore>();
                 if (!Guid.TryParse(organisationId, out var id)
-                    || !await store.CanWorkInAsync(id, principal.GetUserId(), context.HttpContext.RequestAborted))
+                    || !await store.CanWorkInAsync(id, principal.GetUserId(), principal.HasTwoFactor(), context.HttpContext.RequestAborted))
                 {
-                    context.Fail("No longer a member of the token's organisation, or it's suspended");
+                    context.Fail("No longer a member of the token's organisation, it's suspended, or it requires two-factor authentication");
                 }
             };
         });

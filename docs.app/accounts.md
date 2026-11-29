@@ -66,8 +66,23 @@ and `features/admin/`. For how each part protects users, see
 
 At `/settings`, users choose a profile picture, change their display name and email, change their password (which signs
 out their other sessions), add, rename and remove passkeys, turn
-[two-factor authentication](#two-factor-authentication) on and off, link and unlink Google/GitHub, and
-delete their account (password required). Settings won't remove the last way a user can sign in.
+[two-factor authentication](#two-factor-authentication) on and off, link and unlink Google/GitHub, see
+and sign out their [sessions](#sessions), and delete their account (password required). Settings
+won't remove the last way a user can sign in.
+
+### Sessions
+
+**Settings → Sessions** lists where the user is signed in: one entry per sign-in on a device, with
+its browser and system ("Chrome on Windows", from the User-Agent), when it started and when it was
+last active, and "This device" on the current one. They can sign out one session, or every session
+but this one (`Features/Account/SessionEndpoints.cs`).
+
+- **A session is a chain of refresh tokens.** Each token replaced by a refresh keeps the session's
+  ID (`RefreshToken.SessionId`), when it started, and the User-Agent; the access token carries the
+  ID (the `sid` claim) so the API knows which session is asking.
+- **Signing a session out** revokes its refresh token, so it ends when its access token expires
+  (`Jwt:AccessTokenLifetimeMinutes`, a few minutes).
+- **Only the User-Agent is kept,** not the IP address, so the list says which device but not where.
 
 Deleting an account publishes an `AccountDeleted` message; each feature that stores user data
 <!--#if (Saas) -->
@@ -347,6 +362,13 @@ Data belongs to organisations, the app's tenants. The code is in `src/ApiHost/Or
   invitations an hour and an organisation can have 100 waiting (`Organisations__InvitationsPerHour`,
   `Organisations__MaxPendingInvitations`; see `Organisations/OrganisationOptions.cs`), so the app
   can't be used to send spam.
+- **Requiring two-factor authentication:** an owner can require it of every member (the
+  organisation page; the owner must have it on first). Members without it (or who don't sign in only
+  with passkeys) can't work in the organisation: their tokens stop working at once, a new session
+  starts in another of their organisations, and the switcher marks it "needs two-factor". The
+  members list shows who has it. The access token carries whether the user has two-factor (the
+  `tfa` claim), so this costs no extra query per request. API keys aren't affected: they're their
+  own credential.
 - **Deleting an organisation** deletes it for everyone. Its data is deleted in the background:
   each feature handles `OrganisationDeleted`, which runs for that organisation's tenant (see
   `Features/Todos/DeleteTodosOfDeletedOrganisationHandler.cs`). The message is published in the

@@ -9,6 +9,14 @@ public static class OrganisationClaims
     // only ever see that organisation's.
     public const string OrganisationId = "org";
 
+    // "true" in the access token when the user's account is protected by two-factor
+    // authentication, so organisations that require it can be checked on every request without
+    // loading the user (OrganisationSetup).
+    public const string TwoFactor = "tfa";
+
+    public static bool HasTwoFactor(this ClaimsPrincipal user)
+        => string.Equals(user.FindFirstValue(TwoFactor), "true", StringComparison.Ordinal);
+
     // Only call from [Authorize] endpoints: every access token carries the claim.
     public static Guid GetOrganisationId(this ClaimsPrincipal user)
         => Guid.TryParse(user.FindFirstValue(OrganisationId), out var id)

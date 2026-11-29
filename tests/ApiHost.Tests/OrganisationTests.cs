@@ -12,6 +12,7 @@ using Marten;
 using ApiHost.Data.EfCore;
 using Microsoft.EntityFrameworkCore;
 #endif
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Wolverine.Tracking;
@@ -166,6 +167,71 @@ public class OrganisationTests(AppFixture fixture)
             s.Get.Url("/api/organisations");
             s.WithBearerToken(session.AccessToken);
         })).ReadAsJson<List<UserOrganisation>>()!;
+
+    [Fact]
+    public async Task an_owner_can_require_two_factor_authentication_of_members()
+    {
+        var owner = await SignUpAsync();
+        var secure = await CreateOrganisationAsync(owner, "Secure");
+        owner = await SwitchAsync(owner, secure);
+        var member = await SignUpAsync();
+        await AddMemberAsync(secure, member, OrganisationRoles.Member);
+        member = await SwitchAsync(member, secure);
+
+        // The owner needs it first.
+        await RequireTwoFactorAsync(owner, HttpStatusCode.BadRequest);
+
+        using (var scope = fixture.Host.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            await users.SetTwoFactorEnabledAsync((await users.FindByIdAsync(owner.UserId))!, true);
+        }
+
+        // Refreshed tokens say the owner has it.
+        var refreshed = (await fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new RefreshRequest(owner.Tokens.RefreshToken)).ToUrl("/api/auth/refresh");
+            s.StatusCodeShouldBeOk();
+        })).ReadAsJson<RefreshResponse>()!;
+        owner = owner with { Tokens = new LoginResponse(refreshed.AccessToken, refreshed.RefreshToken, refreshed.ExpiresAtUtc) };
+        await RequireTwoFactorAsync(owner, HttpStatusCode.NoContent);
+
+        // The member without it loses access at once, can't switch back, and sees why.
+        await fixture.Host.Scenario(s =>
+        {
+            s.Get.Url("/api/todos");
+            s.WithBearerToken(member.AccessToken);
+            s.StatusCodeShouldBe(HttpStatusCode.Unauthorized);
+        });
+        var memberAgain = await SignUpAsync(email: null);
+        await AddMemberAsync(secure, memberAgain, OrganisationRoles.Member);
+        await fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new SwitchOrganisationRequest(secure, memberAgain.Tokens.RefreshToken)).ToUrl("/api/organisations/switch");
+            s.WithBearerToken(memberAgain.AccessToken);
+            s.StatusCodeShouldBe(HttpStatusCode.BadRequest);
+        });
+        Assert.True((await SignInOrganisationsAsync(memberAgain)).Single(o => o.Id == secure).RequiresTwoFactor);
+
+        // The owner still works there, and the members list shows who has it.
+        Assert.Empty(await TodosAsync(owner));
+        var members = (await fixture.Host.Scenario(s =>
+        {
+            s.Get.Url("/api/organisation/members");
+            s.WithBearerToken(owner.AccessToken);
+            s.StatusCodeShouldBeOk();
+        })).ReadAsJson<List<OrganisationMember>>()!;
+        Assert.True(members.Single(m => m.UserId == owner.UserId).TwoFactorEnabled);
+        Assert.False(members.Single(m => m.UserId == member.UserId).TwoFactorEnabled);
+    }
+
+    private Task<IScenarioResult> RequireTwoFactorAsync(Session owner, HttpStatusCode expected)
+        => fixture.Host.Scenario(s =>
+        {
+            s.Put.Json(new RequireTwoFactorRequest(true)).ToUrl("/api/organisation/two-factor");
+            s.WithBearerToken(owner.AccessToken);
+            s.StatusCodeShouldBe(expected);
+        });
 
     [Fact]
     public async Task only_members_can_switch_to_an_organisation_and_refreshing_keeps_it()

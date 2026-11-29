@@ -20,9 +20,10 @@ public class JwtTokenService
 
 #if (Saas)
     // organisationId: the organisation the user works in with this token (see Organisations/).
-    public (string AccessToken, DateTimeOffset ExpiresAtUtc) CreateAccessToken(ApplicationUser user, IEnumerable<string> roles, Guid organisationId)
+    // hasTwoFactor: the account is protected by two-factor authentication (OrganisationClaims.TwoFactor).
+    public (string AccessToken, DateTimeOffset ExpiresAtUtc) CreateAccessToken(ApplicationUser user, IEnumerable<string> roles, Guid sessionId, Guid organisationId, bool hasTwoFactor)
 #else
-    public (string AccessToken, DateTimeOffset ExpiresAtUtc) CreateAccessToken(ApplicationUser user, IEnumerable<string> roles)
+    public (string AccessToken, DateTimeOffset ExpiresAtUtc) CreateAccessToken(ApplicationUser user, IEnumerable<string> roles, Guid sessionId)
 #endif
     {
         var expiresAtUtc = DateTimeOffset.UtcNow.AddMinutes(_options.AccessTokenLifetimeMinutes);
@@ -31,8 +32,11 @@ public class JwtTokenService
         {
             [JwtRegisteredClaimNames.Sub] = user.Id,
             [JwtRegisteredClaimNames.Email] = user.Email ?? string.Empty,
+            // The session, so Settings can tell which of the user's sessions is this one.
+            [JwtRegisteredClaimNames.Sid] = sessionId.ToString(),
 #if (Saas)
             [OrganisationClaims.OrganisationId] = organisationId.ToString(),
+            [OrganisationClaims.TwoFactor] = hasTwoFactor ? "true" : "false",
 #endif
         };
 

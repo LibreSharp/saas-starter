@@ -9,14 +9,15 @@ public class OrganisationAccess(IOrganisationStore store, IMessageBus bus, TimeP
     // The organisation a new or refreshed session works in: the preferred one (the session's
     // current one, or the one being switched to) while the user is a member of it, otherwise the
     // one they used last. A user with none (a new account, or one removed from all of theirs)
-    // gets their own.
-    public async Task<Guid> ChooseAsync(ApplicationUser user, Guid? preferred, CancellationToken cancellationToken)
+    // gets their own. hasTwoFactor: the user's account is protected by two-factor authentication.
+    public async Task<Guid> ChooseAsync(ApplicationUser user, Guid? preferred, bool hasTwoFactor, CancellationToken cancellationToken)
     {
-        // Not a suspended one: the user can't work in it.
+        // Not one the user can't work in: suspended, or requiring two-factor they haven't got.
         var memberships = new List<Membership>();
         foreach (var membership in await store.MembershipsOfUserAsync(user.Id, cancellationToken))
         {
-            if ((await store.FindAsync(membership.OrganisationId, cancellationToken))?.SuspendedAt is null)
+            if (await store.FindAsync(membership.OrganisationId, cancellationToken) is { SuspendedAt: null } organisation
+                && (hasTwoFactor || !organisation.RequireTwoFactor))
             {
                 memberships.Add(membership);
             }

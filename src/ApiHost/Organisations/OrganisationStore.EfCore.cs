@@ -22,20 +22,20 @@ public class OrganisationStore(AppDbContext db, IDbContextOutbox outbox, TimePro
                 from membership in db.Memberships.AsNoTracking()
                 join organisation in db.Organisations on membership.OrganisationId equals organisation.Id
                 where membership.UserId == userId
-                select new { organisation.Id, organisation.Name, membership.Role, organisation.LogoKey })
+                select new { organisation.Id, organisation.Name, membership.Role, organisation.LogoKey, organisation.RequireTwoFactor })
             .ToListAsync(cancellationToken);
         return [.. rows
-            .Select(r => new UserOrganisation(r.Id, r.Name, r.Role, r.Id == current, PictureFiles.Url(r.LogoKey)))
+            .Select(r => new UserOrganisation(r.Id, r.Name, r.Role, r.Id == current, PictureFiles.Url(r.LogoKey), r.RequireTwoFactor))
             .OrderBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
 
     public Task<Membership?> FindMembershipAsync(Guid organisationId, string userId, CancellationToken cancellationToken)
         => db.Memberships.FirstOrDefaultAsync(m => m.OrganisationId == organisationId && m.UserId == userId, cancellationToken);
 
-    public Task<bool> CanWorkInAsync(Guid organisationId, string userId, CancellationToken cancellationToken)
+    public Task<bool> CanWorkInAsync(Guid organisationId, string userId, bool hasTwoFactor, CancellationToken cancellationToken)
         => db.Memberships.AnyAsync(
             m => m.OrganisationId == organisationId && m.UserId == userId
-                 && db.Organisations.Any(o => o.Id == organisationId && o.SuspendedAt == null),
+                 && db.Organisations.Any(o => o.Id == organisationId && o.SuspendedAt == null && (hasTwoFactor || !o.RequireTwoFactor)),
             cancellationToken);
 
     public async Task<IReadOnlyList<Membership>> MembershipsOfOrganisationAsync(Guid organisationId, CancellationToken cancellationToken)
@@ -47,10 +47,10 @@ public class OrganisationStore(AppDbContext db, IDbContextOutbox outbox, TimePro
                 from membership in db.Memberships.AsNoTracking()
                 join user in db.Users on membership.UserId equals user.Id
                 where membership.OrganisationId == organisationId
-                select new { user.Id, user.Email, user.DisplayName, membership.Role, membership.JoinedAt, user.PictureKey })
+                select new { user.Id, user.Email, user.DisplayName, membership.Role, membership.JoinedAt, user.PictureKey, user.TwoFactorEnabled })
             .ToListAsync(cancellationToken);
         return [.. rows
-            .Select(r => new OrganisationMember(r.Id, r.Email ?? string.Empty, r.DisplayName, r.Role, r.JoinedAt, PictureFiles.Url(r.PictureKey)))
+            .Select(r => new OrganisationMember(r.Id, r.Email ?? string.Empty, r.DisplayName, r.Role, r.JoinedAt, PictureFiles.Url(r.PictureKey), r.TwoFactorEnabled))
             .OrderBy(m => m.Email, StringComparer.OrdinalIgnoreCase)];
     }
 

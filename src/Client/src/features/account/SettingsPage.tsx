@@ -20,6 +20,7 @@ import {
   useUploadPicture,
 } from './accountQueries'
 import { PicturePicker } from './PicturePicker'
+import { PreferencesSection } from './PreferencesSection'
 import { UserAvatar } from './UserAvatar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -335,6 +336,7 @@ export function SettingsPage() {
       <PasskeysSection />
       <SignInMethodsSection />
       <EmailPreferencesSection />
+      <PreferencesSection />
       <DownloadDataSection />
       <DeleteAccountSection />
     </div>

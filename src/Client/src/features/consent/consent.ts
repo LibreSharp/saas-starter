@@ -65,7 +65,7 @@ function store(version: number, choice: ConsentChoice) {
 }
 
 // The visitor chose, in the banner: kept in the cookie, and passed on to whoever listens (with an
-// account, AccountConsentSync saves it there too).
+// account, PreferencesSync saves it there too).
 export function chooseConsent(version: number, choice: ConsentChoice) {
   store(version, choice)
   choiceListeners.forEach((listener) => listener(version, choice))

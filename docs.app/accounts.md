@@ -79,7 +79,11 @@ It holds their cookie choices ([analytics](analytics.md)), their theme, and whic
 [terms and privacy policy](#terms-and-privacy-policy) they accepted. It's the place for other
 preferences you add, such as a language or time zone.
 
-The theme (System, Light or Dark, in the footer) works for everyone: the browser remembers it,
+**Settings → Preferences** shows them: the theme, the cookie choice with a **Cookie settings**
+button (when analytics is on), and when the terms were accepted (when they're set). Add new
+preferences there (`features/account/PreferencesSection.tsx`).
+
+The theme (System, Light or Dark, in the footer and Settings) works for everyone: the browser remembers it,
 and with an account it's saved in the preferences too, so it follows people to their other
 devices. When someone signs in, the theme saved in their preferences wins; if there's none, the
 browser's is saved.

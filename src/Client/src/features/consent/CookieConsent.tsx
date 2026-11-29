@@ -146,7 +146,7 @@ function CookieOption({
   )
 }
 
-// "Cookie settings" for the footer, where people can change their mind; only when there's
+// "Cookie settings" for the footer (and Settings), where people can change their mind; only when there's
 // something to choose.
 export function CookieSettingsLink() {
   const options = useConsentOptions()

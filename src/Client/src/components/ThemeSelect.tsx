@@ -3,13 +3,15 @@ import { chooseTheme, isTheme, useTheme } from '@/lib/theme'
 
 const labels = { system: 'System', light: 'Light', dark: 'Dark' }
 
-// The footer's theme switch (lib/theme.ts).
-export function ThemeSelect() {
+// The theme switch (lib/theme.ts), in the footer and in Settings. With an id, a visible <label>
+// names it; without one, it names itself "Theme".
+export function ThemeSelect({ id, size = 'sm' }: { id?: string; size?: 'sm' | 'default' }) {
   const theme = useTheme()
   return (
     <NativeSelect
-      size="sm"
-      aria-label="Theme"
+      id={id}
+      size={size}
+      aria-label={id ? undefined : 'Theme'}
       value={theme}
       onChange={(event) => {
         if (isTheme(event.target.value)) chooseTheme(event.target.value)

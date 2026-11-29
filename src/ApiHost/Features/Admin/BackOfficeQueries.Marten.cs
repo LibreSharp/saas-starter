@@ -21,7 +21,7 @@ public class BackOfficeQueries(IQuerySession session) : IBackOfficeQueries
         var members = (await session.Query<Membership>().Where(m => ids.Contains(m.OrganisationId)).ToListAsync(cancellationToken))
             .GroupBy(m => m.OrganisationId)
             .ToDictionary(g => g.Key, g => g.Count());
-        return ([.. organisations.Select(o => new OrganisationListRow(o.Id, o.Name, o.CreatedAt, members.GetValueOrDefault(o.Id), o.SuspendedAt))], total);
+        return ([.. organisations.Select(o => new OrganisationListRow(o.Id, o.Name, o.CreatedAt, members.GetValueOrDefault(o.Id), o.SuspendedAt, o.LogoKey))], total);
     }
 
     public async Task<IReadOnlyList<BillingAccount>> AccountsAsync(IReadOnlyCollection<Guid> organisationIds, CancellationToken cancellationToken)

@@ -8,6 +8,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { ErrorText, Notice } from '../../components/Messages'
+import { OrganisationAvatar } from '../account/UserAvatar'
 import { Section } from '../../components/Section'
 import type { components } from '../../lib/api/schema'
 import { formatLimit, formatPrice, planCatalogue } from '../billing/plans'
@@ -31,8 +32,10 @@ export function OrganisationDetailPage() {
     <div className="space-y-6">
       <div>
         <h2 className="flex items-center gap-2 text-xl font-semibold">
+          <OrganisationAvatar name={o.name} logoUrl={o.logoUrl} />
           {o.name}
           {o.suspendedAt && <Badge variant="destructive">Suspended</Badge>}
+          {o.requireTwoFactor && <Badge variant="outline">Requires 2FA</Badge>}
         </h2>
         <p className="text-sm text-muted-foreground">Created {day(o.createdAt)}</p>
         {o.suspendedAt && (

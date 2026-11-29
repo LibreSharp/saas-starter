@@ -3,6 +3,7 @@ using ApiHost.Billing;
 using ApiHost.Billing.Payments;
 using ApiHost.Identity;
 using ApiHost.Organisations;
+using ApiHost.Pictures;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -19,7 +20,8 @@ public record AdminOrganisationRow(
     string PlanName,
     string Status,
     DateTimeOffset? TrialEndsAt,
-    bool Suspended);
+    bool Suspended,
+    string? LogoUrl);
 
 public record AdminOrganisationList(IReadOnlyList<AdminOrganisationRow> Organisations, int Total, int Page, int PageSize);
 
@@ -54,7 +56,9 @@ public record AdminOrganisationDetail(
     AdminOrganisationBilling Billing,
     IReadOnlyList<LimitUsage> Limits,
     IReadOnlyList<AdminInvoice> Invoices,
-    IReadOnlyList<AdminOrganisationFeature> Features);
+    IReadOnlyList<AdminOrganisationFeature> Features,
+    string? LogoUrl,
+    bool RequireTwoFactor);
 
 // Until: the plan applies until then, as a trial does; then the free plan, unless they subscribe.
 public record GrantPlanRequest(string PlanId, DateTimeOffset Until);
@@ -109,7 +113,7 @@ public static class AdminOrganisationEndpoints
             {
                 var state = BillingState.Resolve(
                     new Organisation { Id = row.Id, CreatedAt = row.CreatedAt }, accounts.GetValueOrDefault(row.Id), options.Value, now);
-                return new AdminOrganisationRow(row.Id, row.Name, row.CreatedAt, row.Members, state.Plan.Name, state.Status, state.TrialEndsAt, row.SuspendedAt is not null);
+                return new AdminOrganisationRow(row.Id, row.Name, row.CreatedAt, row.Members, state.Plan.Name, state.Status, state.TrialEndsAt, row.SuspendedAt is not null, PictureFiles.Url(row.LogoKey));
             })],
             total,
             pageNumber,
@@ -159,7 +163,9 @@ public static class AdminOrganisationEndpoints
             await entitlements.AllUsageAsync(id, cancellationToken),
             [.. (await billing.InvoicesAsync(id, cancellationToken)).Select(i => new AdminInvoice(
                 i.Id, i.Number, i.Status, i.Total, i.AmountPaid, i.Currency, i.CreatedAt, i.HostedUrl, Link("invoice", i.Id)))],
-            features));
+            features,
+            PictureFiles.Url(organisation.LogoKey),
+            organisation.RequireTwoFactor));
     }
 
     // Puts the organisation on a plan until a date, free of charge: to extend a trial, or to give

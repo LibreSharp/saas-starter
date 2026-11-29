@@ -181,6 +181,8 @@
             "src/Client/src/features/account/**",
             "src/Client/src/features/admin/**",
             "src/Client/src/lib/passkeys.ts",
+            "src/Client/src/lib/userAgent.ts",
+            "src/Client/src/lib/userAgent.test.ts",
             "src/Client/.env.development",
             "src/Client/src/App.WithIdentity.tsx",
             "src/Client/src/routes.WithIdentity.ts",

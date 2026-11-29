@@ -2,7 +2,7 @@ using ApiHost.Billing;
 
 namespace ApiHost.Features.Admin;
 
-public record OrganisationListRow(Guid Id, string Name, DateTimeOffset CreatedAt, int Members, DateTimeOffset? SuspendedAt);
+public record OrganisationListRow(Guid Id, string Name, DateTimeOffset CreatedAt, int Members, DateTimeOffset? SuspendedAt, string? LogoKey);
 
 // The back office's queries across organisations, which the app's own stores (each about one
 // organisation) don't answer. In Marten or EF Core (BackOfficeQueries).

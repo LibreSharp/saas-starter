@@ -326,7 +326,7 @@ from that real use rather than designed in advance.
       check each file's size after a signed upload.
 - [ ] **Interactive cropping** of pictures (choosing which part to keep), if users ask: today the
       centre square is used.
-- [ ] **Logos in the back office's organisation lists.**
+- [x] **Logos in the back office's organisation lists** (v0.8.0), and on its organisation page.
 - [ ] **Marketing email opt-in** (accounts): an unticked "Send me product news" checkbox at
       sign-up, separate from accepting the terms; an on/off switch in Settings → Preferences;
       the choice and when it was made kept in `UserPreferences`, so it's in the data export.

@@ -17,7 +17,7 @@ public class BackOfficeQueries(AppDbContext db) : IBackOfficeQueries
 
         var total = await query.CountAsync(cancellationToken);
         var rows = await query.OrderBy(o => o.Name).Skip((page - 1) * pageSize).Take(pageSize)
-            .Select(o => new OrganisationListRow(o.Id, o.Name, o.CreatedAt, db.Memberships.Count(m => m.OrganisationId == o.Id), o.SuspendedAt))
+            .Select(o => new OrganisationListRow(o.Id, o.Name, o.CreatedAt, db.Memberships.Count(m => m.OrganisationId == o.Id), o.SuspendedAt, o.LogoKey))
             .ToListAsync(cancellationToken);
         return (rows, total);
     }

@@ -2297,6 +2297,8 @@ export interface components {
             limits: components["schemas"]["LimitUsage"][];
             invoices: components["schemas"]["AdminInvoice"][];
             features: components["schemas"]["AdminOrganisationFeature"][];
+            logoUrl: null | string;
+            requireTwoFactor: boolean;
         };
         AdminOrganisationFeature: {
             name: string;
@@ -2326,6 +2328,7 @@ export interface components {
             /** Format: date-time */
             trialEndsAt: null | string;
             suspended: boolean;
+            logoUrl: null | string;
         };
         AdminPlanFeature: {
             planId: string;

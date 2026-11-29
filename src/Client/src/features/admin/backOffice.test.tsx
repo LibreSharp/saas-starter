@@ -71,6 +71,19 @@ describe('DashboardPage', () => {
 })
 
 describe('OrganisationDetailPage', () => {
+  it('shows the logo and whether the organisation requires two-factor authentication', async () => {
+    server.use(
+      http.get('*/api/admin/organisations/:id', () =>
+        HttpResponse.json({ ...detail(), logoUrl: '/files/logo.png', requireTwoFactor: true }),
+      ),
+    )
+    renderDetail()
+
+    expect(await screen.findByText('Requires 2FA')).toBeInTheDocument()
+    // The logo's initials show until the picture loads.
+    expect(screen.getByRole('heading', { name: /Acme/ })).toHaveTextContent('A')
+  })
+
   it('gives a plan until a date, and overrides a feature for the organisation', async () => {
     let granted: unknown
     let feature: unknown

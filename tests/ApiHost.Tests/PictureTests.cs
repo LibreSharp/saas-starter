@@ -5,7 +5,9 @@ using ApiHost.Features.Auth;
 using ApiHost.Identity;
 using ApiHost.Pictures;
 using ApiHost.Storage;
+using ApiHost.Security;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Wolverine;
 using Wolverine.Tracking;
 #if (Saas)
@@ -144,10 +146,10 @@ public class PictureTests(AppFixture fixture)
         => await UploadAsync("/api/account/picture", token: null, Png, HttpStatusCode.Unauthorized);
 
     [Theory]
-    [InlineData("/api/pictures/tests/file.png")]
-    [InlineData("/api/pictures/users/abc/picture.png")]
-    [InlineData("/api/pictures/users/abc/other-0123456789abcdef0123456789abcdef.png")]
-    [InlineData("/api/pictures/users/abc/picture-0123456789abcdef0123456789abcdef.png")]
+    [InlineData("/media/tests/file.png")]
+    [InlineData("/media/users/abc/picture.png")]
+    [InlineData("/media/users/abc/other-0123456789abcdef0123456789abcdef.png")]
+    [InlineData("/media/users/abc/picture-0123456789abcdef0123456789abcdef.png")]
     public async Task only_existing_pictures_are_served(string url)
         => await fixture.Host.Scenario(s =>
         {
@@ -293,19 +295,34 @@ public class PictureTests(AppFixture fixture)
     }
 
     [Fact]
-    public async Task the_client_is_told_whether_to_show_gravatars()
+    public async Task gravatar_is_off_unless_turned_on()
     {
         var options = (await fixture.Host.Scenario(s => s.Get.Url("/api/auth/options"))).ReadAsJson<AuthOptionsResponse>()!;
+        var response = await fixture.Host.Scenario(s => s.Get.Url("/health/live"));
 
-        Assert.True(options.Gravatar);
+        Assert.False(options.Gravatar);
+        Assert.DoesNotContain(PictureFiles.GravatarOrigin, response.Context.Response.Headers.ContentSecurityPolicy.ToString());
     }
 
     [Fact]
-    public async Task the_content_security_policy_allows_gravatar_pictures()
+    public void turning_gravatar_on_lets_the_page_show_its_pictures()
     {
-        var response = await fixture.Host.Scenario(s => s.Get.Url("/health/live"));
+        var services = new ServiceCollection()
+            .AddSingleton(fixture.Host.Services.GetRequiredService<IFileStorage>())
+            .AddSingleton(Options.Create(new PictureOptions { Gravatar = true }))
+            .BuildServiceProvider();
 
-        Assert.Contains($"img-src 'self' data: {PictureFiles.GravatarOrigin};", response.Context.Response.Headers.ContentSecurityPolicy.ToString());
+        Assert.Contains(PictureFiles.GravatarOrigin, ContentSources.For(services).Images, StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task pictures_are_served_outside_the_api_without_the_refresh_cookie()
+    {
+        var token = await fixture.CreateUserAndGetAccessTokenAsync();
+        var url = (await UploadAsync("/api/account/picture", token, Png, HttpStatusCode.OK))!.PictureUrl!;
+
+        Assert.StartsWith("/media/users/", url);
+        Assert.False(url.StartsWith(RefreshTokenCookie.Path + "/", StringComparison.Ordinal));
     }
 #if (Saas)
 

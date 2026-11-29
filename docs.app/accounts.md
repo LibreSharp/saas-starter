@@ -85,15 +85,15 @@ People's pictures appear in the header's menu and the admin page. Each is, in or
    `PUT /api/account/picture`. The server needs no image library: it checks the bytes are a PNG,
    JPEG or WebP picture of at most 512 KB and 1024 pixels a side (`Pictures/ImageFiles.cs`),
    whatever the file name or type claims, and keeps it with [file storage](file-storage.md) under
-   `users/{id}/` with a new random name each time. It's served at `/api/pictures/...` with a
+   `users/{id}/` with a new random name each time. It's served at `/media/...` with a
    one-year cache lifetime: a new picture gets a new address, so caches never show an old one.
    Anyone with the address can see the picture, as with most apps' avatars; the random name makes
    it unguessable.
-2. **Their [Gravatar](https://gravatar.com)**, if they have one and `Pictures:Gravatar` is `true`
-   (the default). The browser asks Gravatar for it by the SHA-256 hash of the user's email, so
-   Gravatar learns that hash and the viewer's IP address. Set `Pictures:Gravatar` to `false` if
-   your privacy policy shouldn't involve a third party; the Content-Security-Policy then stops
-   allowing Gravatar's pictures too.
+2. **Their [Gravatar](https://gravatar.com)**, if they have one and you've set
+   `Pictures:Gravatar` to `true` (it's off by default). The browser asks Gravatar for it by the
+   SHA-256 hash of the user's email, so Gravatar, a third party, learns that hash and the viewer's
+   IP address: under the GDPR, say so in your privacy policy before turning it on. The
+   Content-Security-Policy allows Gravatar's pictures only when it's on.
 3. **Their initials.**
 
 <!--#if (Saas) -->

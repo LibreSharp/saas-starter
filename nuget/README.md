@@ -58,7 +58,7 @@ and read the app's emails in Mailpit at http://localhost:8025.
   refresh tokens; email confirmation, password reset and invitations sent through the outbox
   (MailKit, with Mailpit in development); account settings; lockout; roles and a back office
   (users, an audit log, and failed messages to replay); sign-in with Google and GitHub;
-  passkeys; and profile pictures (with Gravatar and initials) and organisation logos.
+  passkeys; and profile pictures (with initials, or Gravatar if turned on) and organisation logos.
 - **Organisations** (`--Auth saas`): multi-tenancy with Wolverine, so each organisation's data is
   kept apart in the data layer; every account gets its own organisation, and users create more,
   switch between them, and invite others by email; Owner, Admin and Member roles.
@@ -98,7 +98,7 @@ Every option combination is built, tested and published in CI on each change.
 
 - **File storage** in every app: local disk, any S3-compatible store or Azure Blob Storage, behind
   one `IFileStorage` interface.
-- **Profile pictures** (uploaded, else Gravatar, else initials) and **organisation logos**.
+- **Profile pictures** (uploaded, else initials, or Gravatar if turned on) and **organisation logos**.
 - **`--Aspire true`**: an Aspire AppHost for development. Reloads and tabs stay signed in
   (an HttpOnly refresh cookie), and mobile apps use the same API.
 

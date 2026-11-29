@@ -126,7 +126,7 @@ suppressing them, unless `.editorconfig` explains why a rule is off.
   the message. Mark endpoints that store uploads with a per-user rate limit. See
   `docs/file-storage.md`.
 <!--#if (Identity) -->
-- **Pictures:** show a person with `UserAvatar` (uploaded picture, Gravatar, initials) and an
+- **Pictures:** show a person with `UserAvatar` (uploaded picture, Gravatar if `Pictures:Gravatar` is on, initials) and an
   organisation with `OrganisationAvatar`; responses carry `PictureUrl`/`LogoUrl` from
   `PictureFiles.Url(key)`. Small pictures upload through the app (`PictureFiles.ReadUploadAsync`
   checks them), not a signed URL.

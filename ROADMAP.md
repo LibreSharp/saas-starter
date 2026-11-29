@@ -349,8 +349,9 @@ from that real use rather than designed in advance.
       header's user menu, the organisation switcher, member lists and the admin users page.
       Without an upload, a user's picture comes from [Gravatar](https://gravatar.com) by the
       SHA-256 hash of their email (`d=404`), then initials; organisations fall back to initials.
-      `Pictures:Gravatar=false` turns Gravatar off, and the Content-Security-Policy allows its
-      image host only when it's on; the docs say what it shares. Decided while building it:
+      `Pictures:Gravatar=true` turns Gravatar on (off by default since the v0.6.0 review: it
+      shares data with a third party), and the Content-Security-Policy allows its image host
+      only when it's on; the docs say what it shares. Decided while building it:
       - **The browser crops and resizes** (centre square, 256 × 256, WebP or PNG with a canvas),
         not the server. The free .NET image libraries either need native binaries in the container
         (SkiaSharp, Magick.NET, NetVips) or aren't free for larger companies (ImageSharp's split
@@ -358,8 +359,9 @@ from that real use rather than designed in advance.
         pixels a side by reading the header (`ImageFiles`), with no image library.
       - **Pictures upload through the app,** not a signed URL: they're small, the check happens in
         the same request, and S3 or Azure buckets need no CORS rule for them.
-      - **Served by the app** at `/api/pictures/{key}`, from any provider, with a new random key per
-        upload and a one-year immutable cache lifetime.
+      - **Served by the app** at `/media/{key}`, from any provider, with a new random key per
+        upload and a one-year immutable cache lifetime. Outside `/api/` (moved there in the
+        v0.6.0 review), so a CDN caches it and the refresh cookie isn't sent with it.
       - **Clean-up** (after the v0.6.0 review): a replaced picture is deleted once nothing uses it,
         and each new one is checked again 10 minutes later, so racing uploads leave nothing
         behind; a failed save deletes its file at once. A deleted account's or organisation's

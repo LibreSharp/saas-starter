@@ -166,7 +166,7 @@ app.MapIntegrations();
 // The signed upload and download URLs of local disk storage (/api/files).
 app.MapLocalFiles();
 #if (Identity)
-// Profile pictures and organisation logos (/api/pictures).
+// Profile pictures and organisation logos (/media).
 app.MapPictures();
 #endif
 

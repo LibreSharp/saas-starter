@@ -62,7 +62,7 @@ Set these with environment variables (or any ASP.NET Core configuration source):
 | `Accounts__AllowRegistration` | `false` to allow only invited people to create accounts (default `true`) |
 | `Accounts__AuthAttemptsPerMinute` | Sign-in and account attempts allowed per client address per minute |
 | `Pictures__UploadsPerMinute` | Picture and logo uploads allowed per user per minute (default 10) |
-| `Pictures__Gravatar` | `false` to stop showing people's Gravatar when they haven't uploaded a picture ([why](accounts.md#profile-pictures)) |
+| `Pictures__Gravatar` | `true` to show people's Gravatar when they haven't uploaded a picture (default `false`, [why](accounts.md#profile-pictures)) |
 | `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret` | Optional: turns on "Continue with Google" ([how-to](how-to/set-up-external-sign-in.md)) |
 | `Authentication__GitHub__ClientId`, `Authentication__GitHub__ClientSecret` | Optional: turns on "Continue with GitHub" |
 <!--#if (Saas) -->

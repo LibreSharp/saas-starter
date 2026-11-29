@@ -55,7 +55,7 @@ To try unreleased changes, install from a clone of this repository instead:
 - **File storage** in every app: one `IFileStorage` interface for local disk, any S3-compatible
   store or Azure Blob Storage, chosen in configuration. The production `docker-compose` keeps local
   files in a volume.
-- **Profile pictures** with accounts (uploaded, else Gravatar, else initials) and **organisation
+- **Profile pictures** with accounts (uploaded, else initials, or Gravatar if turned on) and **organisation
   logos** with `saas`. EF Core: new migrations.
 - **`--Aspire true`** adds an Aspire AppHost that starts everything for development with one
   command. Staying signed in across reloads and tabs, with the browser's refresh token in an
@@ -209,8 +209,8 @@ dotnet new saas-starter -n MyApp --Persistence efcore --Auth identity
   linked Google/GitHub accounts, and account deletion (which deletes the user's data through an
   `AccountDeleted` message each feature handles).
 - **Profile pictures:** upload one in Settings (cropped and resized in the browser, so the server
-  needs no image library), else the user's Gravatar (one setting turns that off), else their
-  initials; shown in the header, member lists and the admin page. With `saas`, owners and admins
+  needs no image library), else their initials (or their Gravatar, if you turn it on);
+  shown in the header, member lists and the admin page. With `saas`, owners and admins
   set the organisation's logo, shown in the switcher.
 - **Notifications:** a list under a bell in the header (Todo reminders, and with `saas` people
   joining an organisation you manage), pushed live over SignalR and emailed through the outbox,

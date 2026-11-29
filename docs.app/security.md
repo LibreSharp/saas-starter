@@ -86,9 +86,9 @@ What the app does to protect its users and data, and what's left to you when you
 - **Pictures are checked, not trusted.** An uploaded profile picture or logo must be a PNG, JPEG
   or WebP picture by its bytes (not its name or declared type), at most 512 KB and 1024 pixels a
   side; it's stored under a new random name and served sandboxed. Uploads are rate limited per
-  user (`Pictures:UploadsPerMinute`), so nobody can fill storage by uploading in a loop. Gravatar is used only when
-  `Pictures:Gravatar` is on, which shares a hash of the user's email and viewers' IP addresses
-  with Gravatar ([details](accounts.md#profile-pictures)).
+  user (`Pictures:UploadsPerMinute`), so nobody can fill storage by uploading in a loop. Gravatar
+  is off unless you turn on `Pictures:Gravatar`, which shares a hash of the user's email and
+  viewers' IP addresses with Gravatar ([details](accounts.md#profile-pictures)).
 
 ## Roles and the admin page
 
@@ -111,6 +111,30 @@ What the app does to protect its users and data, and what's left to you when you
   encrypted, expires after a few minutes, and is tied to the user when adding a passkey.
 - Settings won't remove a user's last way to sign in.
 <!--#endif -->
+
+## Cookies and consent
+
+The app needs no cookie banner as it comes. Under the GDPR and the ePrivacy rules, consent is
+needed for cookies and browser storage that aren't strictly necessary (analytics, advertising,
+third-party embeds), and the app uses none.
+<!--#if (Identity) -->
+What it keeps in the browser is all strictly necessary:
+
+| What | Where | Why it's strictly necessary |
+|---|---|---|
+| `refresh_token` | HttpOnly cookie, sent only to `/api` | Keeps the user signed in: it's the session |
+| `auth.signedIn` | `localStorage`, `1` or absent | Saves a request on page loads when nobody is signed in |
+| `.AspNetCore.Correlation.*` | Cookie, during Google or GitHub sign-in only | Protects that sign-in against forgery |
+
+Nothing loads from another site (the fonts are served by the app), and Gravatar is off by
+default. You still need a privacy policy saying what personal data you keep and why.
+<!--#else -->
+It sets no cookies and loads nothing from another site (the fonts are served by the app).
+<!--#endif -->
+
+If you add analytics, a chat widget or ads, ask for consent before loading them, and let people
+change their mind later. Prefer analytics that need no consent (counting page views on the server,
+or a cookieless tool such as Plausible) over adding a banner.
 
 ## When you deploy
 

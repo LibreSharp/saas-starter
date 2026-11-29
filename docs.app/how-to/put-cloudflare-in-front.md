@@ -29,6 +29,9 @@ The app already sends the right headers, and Cloudflare's defaults follow them:
 |---|---|---|
 | `/assets/*` (the built client, names contain a content hash) | `public, max-age=31536000, immutable` | Cached at the edge for a year |
 | Pages (the app's HTML) | `no-cache` | Fetched each time, so a deployment shows at once |
+<!--#if (Identity) -->
+| `/media/*` (profile pictures and logos; a new address for each upload) | `public, max-age=31536000, immutable` | Cached at the edge for a year |
+<!--#endif -->
 | `/api/*` | Not cacheable | Never cached |
 
 Add one **Cache Rule** to make the last row explicit: when the URI path starts with `/api/`,

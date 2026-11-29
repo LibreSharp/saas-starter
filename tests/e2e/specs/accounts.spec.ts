@@ -91,13 +91,13 @@ test('an uploaded profile picture is cropped, resized and shown in the header', 
   await page.getByLabel('Choose a picture').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png })
 
   await expect(page.getByRole('button', { name: 'Change picture' })).toBeVisible()
-  const picture = page.getByRole('banner').locator('img[src^="/api/pictures/users/"]')
+  const picture = page.getByRole('banner').locator('img[src^="/media/users/"]')
   await expect(picture).toBeVisible()
   await expect.poll(() => picture.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([256, 256])
 
   await page.getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByRole('button', { name: 'Upload picture' })).toBeVisible()
-  await expect(page.getByRole('banner').locator('img[src^="/api/pictures/"]')).toHaveCount(0)
+  await expect(page.getByRole('banner').locator('img[src^="/media/"]')).toHaveCount(0)
 })
 
 test('a forgotten password is reset from the emailed link', async ({ page }) => {

@@ -9,10 +9,11 @@ public class PictureOptions
 {
     public const string SectionName = "Pictures";
 
-    // Show a user's Gravatar (https://gravatar.com) when they haven't uploaded a picture. The
-    // browser asks Gravatar for it with a SHA-256 hash of the user's email, which tells Gravatar
-    // the hash and the viewer's IP address; false turns that off (initials are shown instead).
-    public bool Gravatar { get; set; } = true;
+    // Show a user's Gravatar (https://gravatar.com) when they haven't uploaded a picture. Off by
+    // default: the browser would ask Gravatar for it with a SHA-256 hash of the user's email, which
+    // tells a third party the hash and the viewer's IP address, so turn it on only if your privacy
+    // policy says so. Without it, the user's initials are shown.
+    public bool Gravatar { get; set; }
 
     // Picture and logo uploads allowed per user per minute; more get 429 Too Many Requests.
     public int UploadsPerMinute { get; set; } = 10;
@@ -21,13 +22,15 @@ public class PictureOptions
 // Profile pictures and organisation logos. The browser crops and resizes them to small squares
 // before uploading them through the app (they're small, so no signed URL is needed); the app
 // checks what arrives is a real picture (ImageFiles), keeps it with IFileStorage under a new
-// random key each time, and serves it at /api/pictures/{key}. A new key for every upload means
-// the URL never changes meaning, so browsers and CDNs can cache it for a year.
+// random key each time, and serves it at /media/{key}. A new key for every upload means the URL
+// never changes meaning, so browsers and CDNs can cache it for a year. It's outside /api/ so a CDN
+// can cache it (see docs/how-to/put-cloudflare-in-front.md), and so the refresh token's cookie
+// (Path=/api) isn't sent with it.
 public static partial class PictureFiles
 {
     public const int MaxBytes = 512 * 1024;
     public const int MaxSide = 1024;
-    public const string Path = "/api/pictures";
+    public const string Path = "/media";
 
     public static readonly string GravatarOrigin = "https://gravatar.com";
 
@@ -141,7 +144,7 @@ public static partial class PictureFiles
     [GeneratedRegex("^(users|organisations)/[A-Za-z0-9-]+/(picture|logo)-[0-9a-f]{32}\\.(png|jpg|webp)$", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex PictureKey();
 
-    // GET /api/pictures/{key}: anyone with the URL may see the picture (as with most apps'
+    // GET /media/{key}: anyone with the URL may see the picture (as with most apps'
     // avatars), and the key's random part makes it unguessable.
     public static void MapPictures(this IEndpointRouteBuilder app)
         => app.MapGet($"{Path}/{{**key}}", async (string key, HttpContext context, IFileStorage storage, CancellationToken cancellationToken) =>

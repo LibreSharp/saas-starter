@@ -54,7 +54,7 @@ describe('profile picture in Settings', () => {
   it('removes an uploaded picture', async () => {
     let removed = false
     server.use(
-      meHandler({ pictureUrl: '/api/pictures/users/user-1/picture-0123456789abcdef0123456789abcdef.webp' }),
+      meHandler({ pictureUrl: '/media/users/user-1/picture-0123456789abcdef0123456789abcdef.webp' }),
       http.delete('*/api/account/picture', () => {
         removed = true
         return HttpResponse.json({ userId: 'user-1', email: 'ada@example.com', displayName: null, roles: [], pictureUrl: null })

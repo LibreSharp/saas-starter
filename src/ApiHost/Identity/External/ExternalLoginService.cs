@@ -4,7 +4,9 @@ using Microsoft.Extensions.Options;
 
 namespace ApiHost.Identity.External;
 
-public record ExternalSignInResult(ApplicationUser? User, string? Error)
+// LinkedToExistingAccount: the provider was just linked to an account that already had this
+// email, which the user is emailed about (SecurityNotices.cs).
+public record ExternalSignInResult(ApplicationUser? User, string? Error, bool Created = false, bool LinkedToExistingAccount = false)
 {
     public static ExternalSignInResult Fail(string error) => new(null, error);
 }
@@ -36,6 +38,13 @@ public class ExternalLoginService(
             {
                 return ExternalSignInResult.Fail(string.Join(" ", added.Errors.Select(e => e.Description)));
             }
+
+            if (await userManager.IsLockedOutAsync(user))
+            {
+                return ExternalSignInResult.Fail("This account is locked.");
+            }
+
+            return new ExternalSignInResult(user, null, LinkedToExistingAccount: !byEmail.Created);
         }
 
         if (await userManager.IsLockedOutAsync(user))
@@ -74,7 +83,7 @@ public class ExternalLoginService(
             };
             var created = await userManager.CreateAsync(user);
             return created.Succeeded
-                ? new ExternalSignInResult(user, null)
+                ? new ExternalSignInResult(user, null, Created: true)
                 : ExternalSignInResult.Fail(string.Join(" ", created.Errors.Select(e => e.Description)));
         }
 

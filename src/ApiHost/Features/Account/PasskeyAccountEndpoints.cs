@@ -1,4 +1,5 @@
 using ApiHost.Identity;
+using ApiHost.Identity.Email;
 using ApiHost.Identity.Passkeys;
 using System.Security.Claims;
 using FluentValidation;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.WebUtilities;
+using Wolverine;
 using Wolverine.Http;
 
 namespace ApiHost.Features.Account;
@@ -67,24 +69,25 @@ public static class PasskeyAccountEndpoints
     [Authorize]
     [EnableRateLimiting(AuthRateLimiting.Policy)]
     [WolverinePost("/api/account/passkeys")]
-    public static async Task<Results<Created, ValidationProblem, UnauthorizedHttpResult>> Add(
+    public static async Task<(Results<Created, ValidationProblem, UnauthorizedHttpResult>, OutgoingMessages)> Add(
         AddPasskeyRequest request,
         ClaimsPrincipal principal,
         UserManager<ApplicationUser> userManager,
         IPasskeyHandler<ApplicationUser> passkeys,
         PasskeyStates states,
+        IConfiguration configuration,
         HttpContext httpContext)
     {
         var user = await userManager.FindByIdAsync(principal.GetUserId());
         if (user is null)
         {
-            return TypedResults.Unauthorized();
+            return (TypedResults.Unauthorized(), []);
         }
 
         var state = states.Unprotect(request.State, Purpose, user.Id);
         if (state is null)
         {
-            return IdentityResultExtensions.ValidationProblem("State", "That took too long. Please try again.");
+            return (IdentityResultExtensions.ValidationProblem("State", "That took too long. Please try again."), []);
         }
 
         var result = await passkeys.PerformAttestationAsync(new PasskeyAttestationContext
@@ -95,12 +98,14 @@ public static class PasskeyAccountEndpoints
         });
         if (!result.Succeeded || result.UserEntity.Id != user.Id)
         {
-            return IdentityResultExtensions.ValidationProblem("Passkey", $"The passkey couldn't be added: {result.Failure?.Message}");
+            return (IdentityResultExtensions.ValidationProblem("Passkey", $"The passkey couldn't be added: {result.Failure?.Message}"), []);
         }
 
         result.Passkey.Name = string.IsNullOrWhiteSpace(request.Name) ? "Passkey" : request.Name.Trim();
         var added = await userManager.AddOrUpdatePasskeyAsync(user, result.Passkey);
-        return added.Succeeded ? TypedResults.Created() : added.ToValidationProblem();
+        return added.Succeeded
+            ? (TypedResults.Created(), [new SendSecurityNotice(user.Id, SecurityChange.PasskeyAdded, ClientUrl.For(configuration, httpContext), result.Passkey.Name)])
+            : (added.ToValidationProblem(), []);
     }
 
     [Authorize]

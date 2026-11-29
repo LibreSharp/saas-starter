@@ -117,6 +117,9 @@ What the app does to protect its users and data, and what's left to you when you
   minutes and tied to the user's security stamp; wrong codes count towards the lockout. Turning it
   off needs a current code. `Accounts:RequireTwoFactorForAdmins` keeps the Admin role out of the
   tokens of admins without it.
+- **Security emails** tell people when their password, email, two-factor authentication,
+  passkeys or linked Google/GitHub sign-ins change, so a change they didn't make doesn't go
+  unnoticed. A changed email is reported to the old address.
 - Settings won't remove a user's last way to sign in.
 <!--#endif -->
 

@@ -206,23 +206,30 @@ public static class ManageUserEndpoints
     // again. Check it's really them first, through some other channel.
     [Authorize(Roles = AppRoles.Admin)]
     [WolverinePost("/api/admin/users/{id}/turn-off-two-factor")]
-    public static async Task<Results<NoContent, NotFound, ValidationProblem>> TurnOffTwoFactor(
-        string id, ClaimsPrincipal principal, UserManager<ApplicationUser> userManager, IAuditLog auditLog, CancellationToken cancellationToken)
+    public static async Task<(Results<NoContent, NotFound, ValidationProblem>, OutgoingMessages)> TurnOffTwoFactor(
+        string id,
+        ClaimsPrincipal principal,
+        UserManager<ApplicationUser> userManager,
+        IAuditLog auditLog,
+        IConfiguration configuration,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
     {
         var user = await userManager.FindByIdAsync(id);
         if (user is null)
         {
-            return TypedResults.NotFound();
+            return (TypedResults.NotFound(), []);
         }
 
         var result = await userManager.TurnOffTwoFactorAsync(user);
         if (!result.Succeeded)
         {
-            return result.ToValidationProblem();
+            return (result.ToValidationProblem(), []);
         }
 
         await auditLog.RecordAsync(principal, AuditActions.TurnOffTwoFactor, "User", user.Id, user.Email, cancellationToken);
-        return TypedResults.NoContent();
+        return (TypedResults.NoContent(),
+            [new SendSecurityNotice(user.Id, SecurityChange.TwoFactorTurnedOffByAdmin, ClientUrl.For(configuration, httpContext))]);
     }
 
     // Emails a new confirmation link to someone who hasn't confirmed their email yet.

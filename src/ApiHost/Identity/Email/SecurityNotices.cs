@@ -1,0 +1,73 @@
+using JasperFx.Core;
+using Microsoft.AspNetCore.Identity;
+using Wolverine.ErrorHandling;
+using Wolverine.Runtime.Handlers;
+
+namespace ApiHost.Identity.Email;
+
+// A change to how someone signs in. Each one is emailed to them, so a change they didn't make
+// doesn't go unnoticed (someone else has their password, or a session left open). These are
+// always sent: they aren't notifications people can turn off.
+public enum SecurityChange
+{
+    PasswordChanged,
+    PasswordReset,
+    EmailChanged,
+    TwoFactorTurnedOn,
+    TwoFactorTurnedOff,
+    TwoFactorTurnedOffByAdmin,
+    RecoveryCodesReplaced,
+    PasskeyAdded,
+    SignInLinked,
+}
+
+// Detail: the passkey's name, the provider (Google, GitHub), or the new email address.
+// To: where to send it instead of the account's email (the old address, when the email changed).
+public record SendSecurityNotice(string UserId, SecurityChange Change, string ClientUrl, string? Detail = null, string? To = null);
+
+// Wolverine finds handlers by name: the class name must end in "Handler".
+public static class SecurityNoticeHandler
+{
+    // Retried like the other account emails (AccountEmailHandler).
+    public static void Configure(HandlerChain chain)
+    {
+        chain.OnAnyException().ScheduleRetry(30.Seconds(), 2.Minutes(), 10.Minutes(), 1.Hours());
+    }
+
+    public static async Task Handle(
+        SendSecurityNotice message, UserManager<ApplicationUser> userManager, IEmailSender emailSender, CancellationToken cancellationToken)
+    {
+        var user = await userManager.FindByIdAsync(message.UserId);
+        var to = message.To ?? user?.Email;
+        if (user is null || to is null)
+        {
+            return;
+        }
+
+        var (subject, what) = Describe(message.Change, message.Detail);
+        var ifNotYou = message.Change == SecurityChange.PasswordReset
+            ? "If you didn't do this, contact us straight away."
+            : $"If you didn't do this, reset your password straight away at {message.ClientUrl}/forgot-password, and contact us.";
+        await emailSender.SendAsync(new EmailMessage(to, subject, $"""
+            {what}
+
+            If this was you, there's nothing more to do.
+
+            {ifNotYou}
+            """), cancellationToken);
+    }
+
+    public static (string Subject, string What) Describe(SecurityChange change, string? detail) => change switch
+    {
+        SecurityChange.PasswordChanged => ("Your password was changed", "The password for your account was just changed, and your other sessions were signed out."),
+        SecurityChange.PasswordReset => ("Your password was reset", "The password for your account was just reset from the link we emailed, and every session was signed out."),
+        SecurityChange.EmailChanged => ("Your email address was changed", $"The email address for your account was just changed to {detail}. You'll log in with that address from now on."),
+        SecurityChange.TwoFactorTurnedOn => ("Two-factor authentication is on", "Two-factor authentication was just turned on for your account: logging in with your password now needs a code from your authenticator app too."),
+        SecurityChange.TwoFactorTurnedOff => ("Two-factor authentication was turned off", "Two-factor authentication was just turned off for your account: your password alone is now enough to log in."),
+        SecurityChange.TwoFactorTurnedOffByAdmin => ("Two-factor authentication was turned off", "An administrator just turned off two-factor authentication for your account, usually because you lost your phone. Set it up again in Settings."),
+        SecurityChange.RecoveryCodesReplaced => ("You have new recovery codes", "New two-factor recovery codes were just made for your account. The old ones no longer work."),
+        SecurityChange.PasskeyAdded => ("A passkey was added", $"A passkey ({detail}) was just added to your account. It can be used to log in."),
+        SecurityChange.SignInLinked => ($"{detail} sign-in was added", $"Your {detail} account was just linked to your account. It can be used to log in."),
+        _ => throw new ArgumentOutOfRangeException(nameof(change), change, message: null),
+    };
+}

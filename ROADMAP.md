@@ -329,8 +329,6 @@ from that real use rather than designed in advance.
 - [ ] **Logos in the back office's organisation lists.**
 - [ ] **Two-factor required for an organisation's members** (`saas`): an owner's setting, like
       `Accounts:RequireTwoFactorForAdmins` for the back office.
-- [ ] **An email when two-factor authentication is turned on or off**, and when an admin turns it
-      off, so people notice a change they didn't make.
 - [ ] **Marketing email opt-in** (accounts): an unticked "Send me product news" checkbox at
       sign-up, separate from accepting the terms; an on/off switch in Settings → Preferences;
       the choice and when it was made kept in `UserPreferences`, so it's in the data export.
@@ -423,6 +421,9 @@ For people who sign in with a password or Google/GitHub; passkeys are already tw
       role in their tokens, and `/admin` sends them to Settings.
 - [x] **Marten's user store** keeps the key and the recovery codes on the user document; EF Core
       uses Identity's `AspNetUserTokens`, so no migration.
+- [x] **Security emails** when the password is changed or reset, the email changes (to the old
+      address), two-factor is turned on or off (also by an admin), recovery codes are replaced, or a
+      passkey or Google/GitHub sign-in is added; always sent, with what to do if it wasn't them.
 - [x] **Tests:** API tests that work codes out as an app does (setup, sign-in, recovery codes,
       lockout, tickets, turning it off, the admin action and requirement, the data export);
       client tests for the code step, Settings and the back office.

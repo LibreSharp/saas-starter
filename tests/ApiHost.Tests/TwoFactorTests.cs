@@ -11,6 +11,7 @@ using ApiHost.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Wolverine.Tracking;
 
 namespace ApiHost.Tests;
 
@@ -298,6 +299,27 @@ public class TwoFactorTests
         {
             configuration["Accounts:RequireTwoFactorForAdmins"] = "false";
         }
+    }
+
+    [Fact]
+    public async Task turning_it_on_and_off_is_emailed()
+    {
+        var email = NewEmail();
+        await _fixture.RegisterConfirmedUserAsync(email, Password);
+        var token = (await LoginAsync(email, HttpStatusCode.OK)).ReadAsJson<LoginResponse>()!.AccessToken;
+        var setup = (await PostAsync(token, "/api/account/two-factor/setup", null, HttpStatusCode.OK)).ReadAsJson<TwoFactorSetup>()!;
+
+        await _fixture.Host.ExecuteAndWaitAsync(() =>
+            PostAsync(token, "/api/account/two-factor/enable", new TwoFactorCodeRequest(Code(setup.SharedKey)), HttpStatusCode.OK));
+        await _fixture.Host.ExecuteAndWaitAsync(() =>
+            PostAsync(token, "/api/account/two-factor/recovery-codes", new TwoFactorCodeRequest(Code(setup.SharedKey)), HttpStatusCode.OK));
+        await _fixture.Host.ExecuteAndWaitAsync(() =>
+            PostAsync(token, "/api/account/two-factor/disable", new TwoFactorCodeRequest(Code(setup.SharedKey)), HttpStatusCode.NoContent));
+
+        Assert.Equal(
+            ["Two-factor authentication is on", "You have new recovery codes", "Two-factor authentication was turned off"],
+            _fixture.Emails.SentTo(email).Select(m => m.Subject).Where(s => !s.StartsWith("Confirm", StringComparison.Ordinal)),
+            StringComparer.Ordinal);
     }
 
     [Fact]

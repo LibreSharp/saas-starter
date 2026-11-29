@@ -2,6 +2,7 @@ using System.Net;
 using Alba;
 using ApiHost.Features.Todos;
 using ApiHost.Identity;
+using ApiHost.Identity.Email;
 using ApiHost.Features.Account;
 using ApiHost.Features.Auth;
 #if (IsMarten)
@@ -100,13 +101,17 @@ public class AccountEndpointsTests
         await LoginAsync(email, Password, HttpStatusCode.OK);
 
         var query = _fixture.Emails.LinkQuery(newEmail, "/confirm-email-change");
-        await _fixture.Host.Scenario(s =>
+        await _fixture.Host.ExecuteAndWaitAsync(() => _fixture.Host.Scenario(s =>
         {
             s.Post.Json(new ConfirmEmailChangeRequest(query["userId"]!, query["email"]!, query["token"]!)).ToUrl("/api/auth/confirm-email-change");
             s.StatusCodeShouldBe(HttpStatusCode.NoContent);
-        });
+        }));
 
         Assert.Equal(newEmail, (await MeAsync(tokens.AccessToken)).Email);
+
+        // The old address is told, in case someone else made the change.
+        var notice = Assert.Single(_fixture.Emails.SentTo(email), m => m.Subject == "Your email address was changed");
+        Assert.Contains(newEmail, notice.TextBody, StringComparison.Ordinal);
         await LoginAsync(newEmail, Password, HttpStatusCode.OK);
         await LoginAsync(email, Password, HttpStatusCode.Unauthorized);
 
@@ -140,19 +145,33 @@ public class AccountEndpointsTests
         var thisSession = await RegisterAndLoginAsync(email);
         var otherSession = (await LoginAsync(email, Password, HttpStatusCode.OK))!;
 
-        var result = await _fixture.Host.Scenario(s =>
+        IScenarioResult? result = null;
+        await _fixture.Host.ExecuteAndWaitAsync(async () => result = await _fixture.Host.Scenario(s =>
         {
             s.Post.Json(new ChangePasswordRequest(Password, NewPassword)).ToUrl("/api/account/password");
             s.WithBearerToken(thisSession.AccessToken);
             s.StatusCodeShouldBeOk();
-        });
-        var newTokens = result.ReadAsJson<LoginResponse>()!;
+        }));
+        var newTokens = result!.ReadAsJson<LoginResponse>()!;
+        Assert.Contains(_fixture.Emails.SentTo(email), m => m.Subject == "Your password was changed");
 
         await LoginAsync(email, Password, HttpStatusCode.Unauthorized);
         await LoginAsync(email, NewPassword, HttpStatusCode.OK);
         await RefreshAsync(otherSession.RefreshToken, HttpStatusCode.Unauthorized);
         await RefreshAsync(newTokens.RefreshToken, HttpStatusCode.OK);
     }
+
+    // Every kind of security email has its own wording, naming what changed.
+    [Theory]
+    [MemberData(nameof(SecurityChanges))]
+    public void each_security_email_says_what_changed(SecurityChange change)
+    {
+        var (subject, what) = SecurityNoticeHandler.Describe(change, "Detail");
+        Assert.False(string.IsNullOrWhiteSpace(subject));
+        Assert.False(string.IsNullOrWhiteSpace(what));
+    }
+
+    public static TheoryData<SecurityChange> SecurityChanges() => [.. Enum.GetValues<SecurityChange>()];
 
     [Fact]
     public async Task changing_the_password_needs_the_current_password()
@@ -241,11 +260,12 @@ public class AccountEndpointsTests
         // The emailed link points at the client's /reset-password page with the email and token.
         var query = _fixture.Emails.LinkQuery(email, "/reset-password");
 
-        await _fixture.Host.Scenario(s =>
+        await _fixture.Host.ExecuteAndWaitAsync(() => _fixture.Host.Scenario(s =>
         {
             s.Post.Json(new ResetPasswordRequest(query["email"]!, query["token"]!, NewPassword)).ToUrl("/api/auth/reset-password");
             s.StatusCodeShouldBe(HttpStatusCode.NoContent);
-        });
+        }));
+        Assert.Contains(_fixture.Emails.SentTo(email), m => m.Subject == "Your password was reset");
 
         await LoginAsync(email, NewPassword, HttpStatusCode.OK);
         await LoginAsync(email, Password, HttpStatusCode.Unauthorized);

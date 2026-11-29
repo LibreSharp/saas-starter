@@ -48,6 +48,12 @@ and `features/admin/`. For how each part protects users, see
 - **Email changes.** A new email in Settings is only used once the link sent to it is opened.
 - **Password reset.** `/forgot-password` emails a link to `/reset-password`. Resetting also
   confirms the email and lifts a lockout from failed logins.
+- **Security emails.** People are told when their password is changed or reset, their email
+  changes (sent to the old address), two-factor authentication is turned on or off (also by an
+  admin), they get new recovery codes, or a passkey or a Google/GitHub sign-in is added. Each
+  says what to do if it wasn't them. They're always sent: they aren't notifications people can
+  turn off. The wording is in `Identity/Email/SecurityNotices.cs`; send one for a new kind of
+  change by adding to `SecurityChange` and returning a `SendSecurityNotice`.
 - **How they're sent.** Endpoints don't send email themselves: they return a message
   (`SendEmailConfirmation`, `SendPasswordReset`, ...) that Wolverine stores in its durable inbox,
   and `AccountEmailHandler` (`Identity/Email/AccountEmails.cs`) sends it in the background with

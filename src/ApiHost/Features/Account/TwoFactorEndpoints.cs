@@ -1,4 +1,5 @@
 using ApiHost.Identity;
+using ApiHost.Identity.Email;
 using System.Security.Claims;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using Wolverine;
 using Wolverine.Http;
 
 namespace ApiHost.Features.Account;
@@ -31,7 +33,7 @@ public record RecoveryCodesResponse(IReadOnlyList<string> RecoveryCodes);
 
 // Two-factor authentication in Settings (Identity/TwoFactor.cs): set up an authenticator app,
 // turn it off, and get new recovery codes. Changing it needs a current code, so someone using a
-// session left open can't turn it off.
+// session left open can't turn it off. Each change is emailed to the user (SecurityNotices.cs).
 public static class TwoFactorEndpoints
 {
     private const string WrongCode = "That code didn't work. Check the time on your phone is right, and try the newest code.";
@@ -87,7 +89,14 @@ public static class TwoFactorEndpoints
     [Authorize]
     [EnableRateLimiting(AuthRateLimiting.Policy)]
     [WolverinePost("/api/account/two-factor/enable")]
-    public static async Task<Results<Ok<RecoveryCodesResponse>, UnauthorizedHttpResult, ValidationProblem>> Enable(
+    public static async Task<(Results<Ok<RecoveryCodesResponse>, UnauthorizedHttpResult, ValidationProblem>, OutgoingMessages)> Enable(
+        TwoFactorCodeRequest request, ClaimsPrincipal principal, UserManager<ApplicationUser> userManager, IConfiguration configuration, HttpContext httpContext)
+    {
+        var result = await EnableAsync(request, principal, userManager);
+        return (result, Notice(result.Result is IStatusCodeHttpResult { StatusCode: 200 }, principal, SecurityChange.TwoFactorTurnedOn, configuration, httpContext));
+    }
+
+    private static async Task<Results<Ok<RecoveryCodesResponse>, UnauthorizedHttpResult, ValidationProblem>> EnableAsync(
         TwoFactorCodeRequest request, ClaimsPrincipal principal, UserManager<ApplicationUser> userManager)
     {
         var user = await userManager.FindByIdAsync(principal.GetUserId());
@@ -118,41 +127,50 @@ public static class TwoFactorEndpoints
             return enabled.ToValidationProblem();
         }
 
-        return TypedResults.Ok(await NewRecoveryCodesAsync(userManager, user));
+        return TypedResults.Ok(await GenerateRecoveryCodesAsync(userManager, user));
     }
 
     // With a code from the app or a recovery code. Forgets the key and the recovery codes.
     [Authorize]
     [EnableRateLimiting(AuthRateLimiting.Policy)]
     [WolverinePost("/api/account/two-factor/disable")]
-    public static async Task<Results<NoContent, UnauthorizedHttpResult, ValidationProblem>> Disable(
-        TwoFactorCodeRequest request, ClaimsPrincipal principal, UserManager<ApplicationUser> userManager)
+    public static async Task<(Results<NoContent, UnauthorizedHttpResult, ValidationProblem>, OutgoingMessages)> Disable(
+        TwoFactorCodeRequest request, ClaimsPrincipal principal, UserManager<ApplicationUser> userManager, IConfiguration configuration, HttpContext httpContext)
     {
         var user = await userManager.FindByIdAsync(principal.GetUserId());
         if (user is null)
         {
-            return TypedResults.Unauthorized();
+            return (TypedResults.Unauthorized(), []);
         }
 
         if (!await userManager.GetTwoFactorEnabledAsync(user))
         {
-            return TypedResults.NoContent();
+            return (TypedResults.NoContent(), []);
         }
 
         if (!await userManager.VerifyTwoFactorCodeAsync(user, request.Code))
         {
-            return IdentityResultExtensions.ValidationProblem("Code", WrongCode);
+            return (IdentityResultExtensions.ValidationProblem("Code", WrongCode), []);
         }
 
         var result = await userManager.TurnOffTwoFactorAsync(user);
-        return result.Succeeded ? TypedResults.NoContent() : result.ToValidationProblem();
+        return result.Succeeded
+            ? (TypedResults.NoContent(), Notice(true, principal, SecurityChange.TwoFactorTurnedOff, configuration, httpContext))
+            : (result.ToValidationProblem(), []);
     }
 
     // New recovery codes, which replace the old ones (used or not).
     [Authorize]
     [EnableRateLimiting(AuthRateLimiting.Policy)]
     [WolverinePost("/api/account/two-factor/recovery-codes")]
-    public static async Task<Results<Ok<RecoveryCodesResponse>, UnauthorizedHttpResult, ValidationProblem>> NewRecoveryCodes(
+    public static async Task<(Results<Ok<RecoveryCodesResponse>, UnauthorizedHttpResult, ValidationProblem>, OutgoingMessages)> NewRecoveryCodes(
+        TwoFactorCodeRequest request, ClaimsPrincipal principal, UserManager<ApplicationUser> userManager, IConfiguration configuration, HttpContext httpContext)
+    {
+        var result = await NewRecoveryCodesAsync(request, principal, userManager);
+        return (result, Notice(result.Result is IStatusCodeHttpResult { StatusCode: 200 }, principal, SecurityChange.RecoveryCodesReplaced, configuration, httpContext));
+    }
+
+    private static async Task<Results<Ok<RecoveryCodesResponse>, UnauthorizedHttpResult, ValidationProblem>> NewRecoveryCodesAsync(
         TwoFactorCodeRequest request, ClaimsPrincipal principal, UserManager<ApplicationUser> userManager)
     {
         var user = await userManager.FindByIdAsync(principal.GetUserId());
@@ -171,9 +189,12 @@ public static class TwoFactorEndpoints
             return IdentityResultExtensions.ValidationProblem("Code", WrongCode);
         }
 
-        return TypedResults.Ok(await NewRecoveryCodesAsync(userManager, user));
+        return TypedResults.Ok(await GenerateRecoveryCodesAsync(userManager, user));
     }
 
-    private static async Task<RecoveryCodesResponse> NewRecoveryCodesAsync(UserManager<ApplicationUser> userManager, ApplicationUser user)
+    private static OutgoingMessages Notice(bool changed, ClaimsPrincipal principal, SecurityChange change, IConfiguration configuration, HttpContext httpContext)
+        => changed ? [new SendSecurityNotice(principal.GetUserId(), change, ClientUrl.For(configuration, httpContext))] : [];
+
+    private static async Task<RecoveryCodesResponse> GenerateRecoveryCodesAsync(UserManager<ApplicationUser> userManager, ApplicationUser user)
         => new([.. await userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, TwoFactor.RecoveryCodeCount) ?? []]);
 }

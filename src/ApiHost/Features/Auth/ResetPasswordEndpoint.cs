@@ -1,8 +1,10 @@
 using ApiHost.Identity;
+using ApiHost.Identity.Email;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
+using Wolverine;
 using Wolverine.Http;
 
 namespace ApiHost.Features.Auth;
@@ -27,25 +29,27 @@ public static class ResetPasswordEndpoint
     // failed logins.
     [EnableRateLimiting(AuthRateLimiting.Policy)]
     [WolverinePost("/api/auth/reset-password")]
-    public static async Task<Results<NoContent, ValidationProblem>> Post(
+    public static async Task<(Results<NoContent, ValidationProblem>, OutgoingMessages)> Post(
         ResetPasswordRequest request,
         UserManager<ApplicationUser> userManager,
         IRefreshTokenStore refreshTokenStore,
+        IConfiguration configuration,
+        HttpContext httpContext,
         CancellationToken cancellationToken)
     {
         // Same answer for an unknown email as for a bad token, so this doesn't reveal accounts.
         var user = await userManager.FindByEmailAsync(request.Email);
         if (user is null)
         {
-            return IdentityResultExtensions.ValidationProblem("Token", "This reset link is invalid or has expired.");
+            return (IdentityResultExtensions.ValidationProblem("Token", "This reset link is invalid or has expired."), []);
         }
 
         var result = await userManager.ResetPasswordAsync(user, request.Token, request.NewPassword);
         if (!result.Succeeded)
         {
-            return result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.InvalidToken))
+            return (result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.InvalidToken))
                 ? IdentityResultExtensions.ValidationProblem("Token", "This reset link is invalid or has expired.")
-                : result.ToValidationProblem();
+                : result.ToValidationProblem(), []);
         }
 
         if (!user.EmailConfirmed)
@@ -57,6 +61,6 @@ public static class ResetPasswordEndpoint
         await userManager.ClearFailedLoginLockoutAsync(user);
 
         await refreshTokenStore.RevokeAllForUserAsync(user.Id, cancellationToken);
-        return TypedResults.NoContent();
+        return (TypedResults.NoContent(), [new SendSecurityNotice(user.Id, SecurityChange.PasswordReset, ClientUrl.For(configuration, httpContext))]);
     }
 }

@@ -1,9 +1,11 @@
 using ApiHost.Identity;
+using ApiHost.Identity.Email;
 using ApiHost.Identity.External;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
+using Wolverine;
 using Wolverine.Http;
 
 namespace ApiHost.Features.Auth;
@@ -58,7 +60,7 @@ public static class ExternalLoginEndpoints
     }
 
     [WolverineGet(CallbackPath)]
-    public static async Task<RedirectHttpResult> Callback(
+    public static async Task<(RedirectHttpResult, OutgoingMessages)> Callback(
         HttpContext httpContext,
         SignInManager<ApplicationUser> signInManager,
         UserManager<ApplicationUser> userManager,
@@ -77,37 +79,46 @@ public static class ExternalLoginEndpoints
         await httpContext.SignOutAsync(IdentityConstants.ExternalScheme);
         if (info is null)
         {
-            return ToClient(configuration, httpContext, linkUserId is null ? "external-login" : "settings",
-                ("error", "Signing in with that provider didn't work. Please try again."));
+            return (ToClient(configuration, httpContext, linkUserId is null ? "external-login" : "settings",
+                ("error", "Signing in with that provider didn't work. Please try again.")), []);
         }
 
+        var provider = info.ProviderDisplayName ?? info.LoginProvider;
         if (linkUserId is not null)
         {
             var user = await userManager.FindByIdAsync(linkUserId);
+            var alreadyLinked = user is not null && (await userManager.GetLoginsAsync(user)).Any(l => l.LoginProvider == info.LoginProvider);
             var linkError = user is null ? "Your account no longer exists." : await externalLogins.LinkAsync(user, info);
             return linkError is null
-                ? ToClient(configuration, httpContext, "settings", ("linked", info.ProviderDisplayName ?? info.LoginProvider))
-                : ToClient(configuration, httpContext, "settings", ("error", linkError));
+                ? (ToClient(configuration, httpContext, "settings", ("linked", provider)),
+                    alreadyLinked ? [] : [Linked(user!, provider, configuration, httpContext)])
+                : (ToClient(configuration, httpContext, "settings", ("error", linkError)), []);
         }
 
         var result = await externalLogins.SignInAsync(info, cancellationToken);
         if (result.User is null)
         {
-            return ToClient(configuration, httpContext, "external-login", ("error", result.Error!));
+            return (ToClient(configuration, httpContext, "external-login", ("error", result.Error!)), []);
         }
+
+        // Linked to an account that already had this email: tell its owner.
+        OutgoingMessages messages = result.LinkedToExistingAccount ? [Linked(result.User, provider, configuration, httpContext)] : [];
 
         // With two-factor on, the client asks for a code and sends it with this ticket to
         // POST /api/auth/two-factor, as after a password.
         if (await userManager.GetTwoFactorEnabledAsync(result.User))
         {
-            return ToClient(configuration, httpContext, "external-login", ("twoFactorTicket", twoFactorTickets.Create(result.User)));
+            return (ToClient(configuration, httpContext, "external-login", ("twoFactorTicket", twoFactorTickets.Create(result.User))), messages);
         }
 
         // A full page load, so no X-Refresh-Token-Cookie header: the token comes back here, and
         // the client's swap at /api/auth/refresh puts its successor in the cookie.
         var tokens = await tokenIssuer.IssueAsync(result.User, cancellationToken);
-        return ToClient(configuration, httpContext, "external-login", ("refreshToken", tokens.RefreshToken!));
+        return (ToClient(configuration, httpContext, "external-login", ("refreshToken", tokens.RefreshToken!)), messages);
     }
+
+    private static SendSecurityNotice Linked(ApplicationUser user, string provider, IConfiguration configuration, HttpContext httpContext)
+        => new(user.Id, SecurityChange.SignInLinked, ClientUrl.For(configuration, httpContext), provider);
 
     // A client page with values in the URL fragment (#name=value).
     private static RedirectHttpResult ToClient(IConfiguration configuration, HttpContext httpContext, string page, (string Name, string Value) value)

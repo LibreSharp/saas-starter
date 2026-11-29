@@ -55,6 +55,10 @@ Set these with environment variables (or any ASP.NET Core configuration source):
 | `Storage__Provider` | Where uploaded files go: `Local` (default), `S3` or `AzureBlob`, with that provider's settings ([file storage](file-storage.md)) |
 | `Storage__Local__RootPath` | Local disk: the folder for files; put it on a volume in a container |
 | `Analytics__GoogleTagManagerId` | Optional: a Google Tag Manager container, loaded once visitors accept cookies; also `Analytics__ConnectOrigins__0`, `Analytics__ScriptOrigins__0` for its tags ([analytics](analytics.md)) |
+| `Legal__TermsUrl`, `Legal__PrivacyUrl` | Optional: your terms of service and privacy policy (a path such as `/terms` or a full address), linked in the footer |
+<!--#if (Identity) -->
+| `Legal__Version` | The version of those documents (default `1`): people accept it at sign-up, and are asked again when it goes up ([accounts](accounts.md#terms-and-privacy-policy)) |
+<!--#endif -->
 | `Attachments__MaxBytes`, `Attachments__MaxPerTodo` | The largest file that can be attached to a Todo (default 25 MB; with local disk, raise `Storage__Local__MaxUploadBytes` too) and how many one Todo can have (default 10) |
 <!--#if (Identity) -->
 | `Jwt__SigningKey` | A random secret of at least 32 bytes ([how to change it](how-to/rotate-the-signing-key.md)) |

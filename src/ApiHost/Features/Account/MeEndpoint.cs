@@ -9,11 +9,10 @@ using Wolverine.Http;
 namespace ApiHost.Features.Account;
 
 // PictureUrl: the uploaded profile picture, or null (the client then shows the Gravatar or initials).
-// Consent: the cookie choices they saved, or null (ConsentEndpoint.cs).
-public record MeResponse(string UserId, string Email, string? DisplayName, IReadOnlyList<string> Roles, string? PictureUrl, CookieConsent? Consent)
+public record MeResponse(string UserId, string Email, string? DisplayName, IReadOnlyList<string> Roles, string? PictureUrl)
 {
     public static async Task<MeResponse> FromAsync(ApplicationUser user, UserManager<ApplicationUser> userManager)
-        => new(user.Id, user.Email ?? string.Empty, user.DisplayName, [.. await userManager.GetRolesAsync(user)], PictureFiles.Url(user.PictureKey), CookieConsent.Of(user));
+        => new(user.Id, user.Email ?? string.Empty, user.DisplayName, [.. await userManager.GetRolesAsync(user)], PictureFiles.Url(user.PictureKey));
 }
 
 public static class MeEndpoint

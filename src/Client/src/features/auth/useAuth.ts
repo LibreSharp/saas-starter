@@ -10,7 +10,8 @@ export interface AuthContextValue {
   // Signing back in with the cookie after a reload or in a new tab: not known yet whether signed in.
   isRestoring: boolean
   login: (email: string, password: string) => Promise<LoginResult>
-  register: (email: string, password: string) => Promise<{ ok: true } | { ok: false; error: string }>
+  // acceptedTermsVersion: the version of the terms they ticked to accept, when the app has them.
+  register: (email: string, password: string, acceptedTermsVersion?: number) => Promise<{ ok: true } | { ok: false; error: string }>
   logout: () => Promise<void>
 }
 

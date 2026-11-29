@@ -131,6 +131,13 @@ suppressing them, unless `.editorconfig` explains why a rule is off.
   checks `readConsent(version)` first. Allow a tool's origins with `Analytics:ConnectOrigins` and
   `Analytics:ScriptOrigins`, not by editing the Content-Security-Policy. See `docs/analytics.md`.
 <!--#if (Identity) -->
+- **User preferences:** add a per-user preference as a property of `UserPreferences`
+  (`Identity/UserPreferences.cs`) with a default, changed through `IUserPreferencesStore.UpdateAsync`
+  in its own `PUT` endpoint; not as a column on `ApplicationUser` and not as a new table. It's JSON,
+  so it needs no migration. Settings owned by one feature stay with that feature. See
+  `docs/accounts.md#preferences`. A preference the browser should apply before signing in (like the
+  theme in `lib/theme.ts`) is kept in the browser too and synced by
+  `features/account/PreferencesSync.tsx`.
 - **Pictures:** show a person with `UserAvatar` (uploaded picture, Gravatar if `Pictures:Gravatar` is on, initials) and an
   organisation with `OrganisationAvatar`; responses carry `PictureUrl`/`LogoUrl` from
   `PictureFiles.Url(key)`. Small pictures upload through the app (`PictureFiles.ReadUploadAsync`

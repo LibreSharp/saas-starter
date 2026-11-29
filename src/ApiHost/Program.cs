@@ -16,6 +16,7 @@ using ApiHost.Analytics;
 using ApiHost.ClientApp;
 using ApiHost.Errors;
 using ApiHost.Features.Todos;
+using ApiHost.Legal;
 using ApiHost.Observability;
 using ApiHost.Realtime;
 #if (Saas)
@@ -47,6 +48,10 @@ builder.Services.AddSingleton<AttachmentUploadTokens>();
 // Google Tag Manager and cookie consent, off unless Analytics:GoogleTagManagerId is set
 // (docs/analytics.md).
 builder.Services.AddAnalytics(builder.Configuration);
+
+// The terms and privacy policy, linked in the footer and accepted with an account
+// (Legal/LegalOptions.cs).
+builder.Services.AddLegal(builder.Configuration);
 
 #if (IsMarten)
 builder.Services.AddMartenPersistence(builder.Configuration);

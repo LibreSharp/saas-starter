@@ -8,6 +8,7 @@ export const accountKeys = {
   me: ['me'] as const,
   externalLogins: ['external-logins'] as const,
   passkeys: ['passkeys'] as const,
+  preferences: ['preferences'] as const,
 }
 
 // The signed-in user's profile (id, email, display name).
@@ -17,6 +18,18 @@ export function useMe() {
     queryFn: async () => {
       const { data, response } = await api.GET('/api/auth/me')
       if (!response.ok || !data) throw new Error('Could not load your account.')
+      return data
+    },
+  })
+}
+
+// The signed-in user's preferences (Identity/UserPreferences.cs), such as their cookie choices.
+export function usePreferences() {
+  return useQuery({
+    queryKey: accountKeys.preferences,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/account/preferences')
+      if (!response.ok || !data) throw new Error('Could not load your preferences.')
       return data
     },
   })

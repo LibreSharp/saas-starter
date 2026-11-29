@@ -14,13 +14,9 @@ export function renderWithAuth(routes: RouteObject[], url = '/') {
   return renderRoutes(routes, url, { wrapper: AuthProvider })
 }
 
-type SavedConsent = { version: number; analytics: boolean; marketing: boolean; givenAt: string }
-
-export function meHandler(
-  me: Partial<{ userId: string; email: string; displayName: string | null; roles: string[]; pictureUrl: string | null; consent: SavedConsent | null }> = {},
-) {
+export function meHandler(me: Partial<{ userId: string; email: string; displayName: string | null; roles: string[]; pictureUrl: string | null }> = {}) {
   return http.get('*/api/auth/me', () =>
-    HttpResponse.json({ userId: 'user-1', email: 'ada@example.com', displayName: null, roles: [], pictureUrl: null, consent: null, ...me }),
+    HttpResponse.json({ userId: 'user-1', email: 'ada@example.com', displayName: null, roles: [], pictureUrl: null, ...me }),
   )
 }
 

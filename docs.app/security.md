@@ -121,18 +121,22 @@ The app needs no cookie banner as it comes. Under the GDPR and the ePrivacy rule
 needed for cookies and browser storage that aren't strictly necessary (analytics, advertising,
 third-party embeds), and the app uses none.
 <!--#if (Identity) -->
-What it keeps in the browser is all strictly necessary:
+What it keeps in the browser is strictly necessary, or remembers a choice the person made
+themselves (the theme), which needs no consent either:
 
-| What | Where | Why it's strictly necessary |
+| What | Where | Why it needs no consent |
 |---|---|---|
 | `refresh_token` | HttpOnly cookie, sent only to `/api` | Keeps the user signed in: it's the session |
 | `auth.signedIn` | `localStorage`, `1` or absent | Saves a request on page loads when nobody is signed in |
+| `theme` | `localStorage`, `light`, `dark` or absent | Remembers the theme the person picked in the footer |
 | `.AspNetCore.Correlation.*` | Cookie, during Google or GitHub sign-in only | Protects that sign-in against forgery |
 
 Nothing loads from another site (the fonts are served by the app), and Gravatar is off by
 default. You still need a privacy policy saying what personal data you keep and why.
 <!--#else -->
-It sets no cookies and loads nothing from another site (the fonts are served by the app).
+It sets no cookies and loads nothing from another site (the fonts are served by the app). It
+keeps one thing in the browser: `theme` in `localStorage`, when someone picks a theme in the
+footer.
 <!--#endif -->
 
 **Turning on analytics adds a banner.** Setting `Analytics:GoogleTagManagerId` makes the app ask

@@ -71,6 +71,55 @@ authors too, clear or replace those ids in an `AccountDeleted` handler.
 handles it to delete that data (see `Features/Todos/DeleteTodosOfDeletedAccountHandler.cs`).
 <!--#endif -->
 
+## Preferences
+
+Each user has one preferences record (`Identity/UserPreferences.cs`), separate from their account:
+signing in and refreshing tokens don't load it, and it can grow without widening the users table.
+It holds their cookie choices ([analytics](analytics.md)), their theme, and which version of the
+[terms and privacy policy](#terms-and-privacy-policy) they accepted. It's the place for other
+preferences you add, such as a language or time zone.
+
+The theme (System, Light or Dark, in the footer) works for everyone: the browser remembers it,
+and with an account it's saved in the preferences too, so it follows people to their other
+devices. When someone signs in, the theme saved in their preferences wins; if there's none, the
+browser's is saved.
+
+- **To add a preference,** add a property to `UserPreferences` with a sensible default (people who
+  never set it get that), and a `PUT` endpoint that changes it with
+  `IUserPreferencesStore.UpdateAsync`, like `PUT /api/account/consent` in
+  `Features/Account/PreferenceEndpoints.cs`. The client reads them all with
+  `GET /api/account/preferences` (`usePreferences()`).
+- **No migration needed:** the preferences are stored as JSON (a Marten document, or one `jsonb`
+  column with EF Core), so a new property changes no table.
+- **Renaming or removing a property** loses what people saved under the old name, so keep the
+  old one readable until you've moved the values over.
+- **Export and deletion are covered:** the preferences are in "Download your data", and deleted
+  with the account.
+
+Settings that belong to one feature stay with that feature, such as which notifications are
+emailed (`Notifications/`).
+
+## Terms and privacy policy
+
+Set `Legal__TermsUrl` and `Legal__PrivacyUrl` to your documents: a page of the app (`/terms`) or
+a full address. Then:
+
+- **The footer links to them** (in every app).
+- **Signing up needs them accepted:** the form has an "I agree" checkbox, and the API refuses a
+  sign-up without it. What they accepted, and when, is saved in their
+  [preferences](#preferences).
+- **Everyone else is asked after signing in:** people who signed up with Google or GitHub, or
+  were invited, see an "Accept our terms" prompt. They can accept, or sign out.
+- **Raise `Legal__Version`** when either document changes in a way people should agree to again.
+  Everyone is asked to accept the new version ("We've updated our terms") the next time they use
+  the app.
+
+Without either setting, there are no links and nothing to accept. The prompt is in the client
+(`features/account/TermsGate.tsx`); the API doesn't refuse other requests from someone who hasn't
+accepted yet, so API keys and mobile apps keep working. If you need that, check
+`UserPreferences.Terms` where it matters. The record is in "Download your data" and deleted with
+the account.
+
 ## Profile pictures
 
 <!--#if (Saas) -->
@@ -143,7 +192,7 @@ endpoint or handler (it goes through the outbox). Add new kinds to `Notification
 ## Download your data
 
 Settings has "Download your data": everything the app stores about the user as one JSON file
-(their account, sign-ins and passkeys, notifications and email choices,
+(their account, sign-ins and passkeys, preferences, notifications and email choices,
 <!--#if (Saas) -->
 and the organisations they belong to). Organisation owners download the organisation's data
 from the organisation page: its Todos, members, billing and integrations.

@@ -55,6 +55,9 @@ public static class MartenPersistence
             // Notifications (Notifications/), and which ones each user wants emailed.
             opts.Schema.For<Notification>().Index(n => n.UserId);
             opts.Schema.For<NotificationPreferences>();
+
+            // Each user's preferences (Identity/UserPreferences.cs).
+            opts.Schema.For<StoredUserPreferences>();
 #endif
 #if (Saas)
 

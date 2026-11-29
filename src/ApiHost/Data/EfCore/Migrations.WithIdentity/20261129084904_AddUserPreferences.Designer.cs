@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace ApiHost.Data.EfCore.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261129080313_AddCookieConsent")]
-partial class _20261129080313_AddCookieConsent
+[Migration("20261129084904_AddUserPreferences")]
+partial class _20261129084904_AddUserPreferences
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -108,18 +108,6 @@ partial class _20261129080313_AddCookieConsent
                 b.Property<string>("ConcurrencyStamp")
                     .IsConcurrencyToken()
                     .HasColumnType("text");
-
-                b.Property<bool>("ConsentAnalytics")
-                    .HasColumnType("boolean");
-
-                b.Property<DateTimeOffset?>("ConsentGivenAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<bool>("ConsentMarketing")
-                    .HasColumnType("boolean");
-
-                b.Property<int?>("ConsentVersion")
-                    .HasColumnType("integer");
 
                 b.Property<string>("DisplayName")
                     .HasMaxLength(100)
@@ -216,6 +204,21 @@ partial class _20261129080313_AddCookieConsent
                 b.HasIndex("UserId");
 
                 b.ToTable("RefreshTokens");
+            });
+
+        modelBuilder.Entity("ApiHost.Identity.StoredUserPreferences", b =>
+            {
+                b.Property<string>("Id")
+                    .HasMaxLength(450)
+                    .HasColumnType("character varying(450)");
+
+                b.Property<string>("Preferences")
+                    .IsRequired()
+                    .HasColumnType("jsonb");
+
+                b.HasKey("Id");
+
+                b.ToTable("UserPreferences");
             });
 
         modelBuilder.Entity("ApiHost.Notifications.Notification", b =>

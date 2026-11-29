@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { cn } from '@/lib/utils'
 import { CookieConsent, CookieSettingsLink } from '../features/consent/CookieConsent'
+import { LegalLinks } from '../features/legal/LegalLinks'
+import { ThemeSelect } from './ThemeSelect'
 import { appName, PageMeta } from './PageMeta'
 
 // A link in the header's navigation; highlighted on its current page.
@@ -38,9 +40,13 @@ export function Layout({ nav, actions }: { nav?: ReactNode; actions?: ReactNode 
         <Outlet />
       </main>
       <footer className="border-t bg-background">
-        <div className="mx-auto flex max-w-3xl flex-wrap justify-between gap-2 px-6 py-4 text-sm text-muted-foreground">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-4 text-sm text-muted-foreground">
           <span>{appName} · Built with Wolverine and React</span>
-          <CookieSettingsLink />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <LegalLinks />
+            <CookieSettingsLink />
+            <ThemeSelect />
+          </div>
         </div>
       </footer>
       <CookieConsent />

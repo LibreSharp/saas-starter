@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129080313_AddCookieConsent";
+    public override string LastMigrationId => "20261129084904_AddUserPreferences";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -305,18 +305,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsConcurrencyToken()
                     .HasColumnType("text");
 
-                b.Property<bool>("ConsentAnalytics")
-                    .HasColumnType("boolean");
-
-                b.Property<DateTimeOffset?>("ConsentGivenAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<bool>("ConsentMarketing")
-                    .HasColumnType("boolean");
-
-                b.Property<int?>("ConsentVersion")
-                    .HasColumnType("integer");
-
                 b.Property<string>("DisplayName")
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
@@ -415,6 +403,21 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId");
 
                 b.ToTable("RefreshTokens");
+            });
+
+        modelBuilder.Entity("ApiHost.Identity.StoredUserPreferences", b =>
+            {
+                b.Property<string>("Id")
+                    .HasMaxLength(450)
+                    .HasColumnType("character varying(450)");
+
+                b.Property<string>("Preferences")
+                    .IsRequired()
+                    .HasColumnType("jsonb");
+
+                b.HasKey("Id");
+
+                b.ToTable("UserPreferences");
             });
 
         modelBuilder.Entity("ApiHost.Integrations.ApiKeys.ApiKey", b =>

@@ -397,7 +397,7 @@ from that real use rather than designed in advance.
       user out everywhere, and that injected scripts could read it. It was replaced before
       release.)
 
-### v0.7.0: consent for analytics and error tracking
+### v0.7.0: consent, terms and preferences
 
 Most apps add Google Analytics, Datadog or Rollbar. The app stores nothing that needs consent,
 so it shows no banner until one of those is added.
@@ -410,8 +410,11 @@ so it shows no banner until one of those is added.
 - [x] **The choice in a first-party cookie** with the policy's version
       (`Analytics:ConsentVersion`), so changing the policy asks again; passed to Tag Manager with
       Consent Mode v2.
-- [x] **Saved with the account** (with accounts), so other devices don't ask again and there's a
-      record of what each person agreed to; in `/api/auth/me` and the data export.
+- [x] **Saved in the user's preferences** (with accounts), so other devices don't ask again and
+      there's a record of what each person agreed to; in the data export.
+- [x] **`UserPreferences`:** one record per user, stored as JSON (Marten document, or a `jsonb`
+      column with EF Core), so adding a preference needs no migration; read with
+      `GET /api/account/preferences`, exported and deleted with the account.
 - [x] **CSP from configuration:** `Analytics:ConnectOrigins` and `Analytics:ScriptOrigins`,
       checked at startup, kept apart so broad data origins never allow scripts.
 - [x] **`docs/analytics.md`:** Google Analytics 4 with Consent Mode, Datadog RUM and Rollbar, their
@@ -419,6 +422,12 @@ so it shows no banner until one of those is added.
       telemetry needs no consent.
 - [x] **Tests:** API tests for the settings, the CSP and saving the choice; unit tests for the
       banner, Tag Manager and syncing with the account.
+- [x] **Versioned terms and privacy policy** (moved here from "Wanted by apps"): footer links,
+      an "I agree" checkbox at sign-up checked by the API, the accepted version on record in the
+      user's preferences, and a prompt after sign-in for anyone who hasn't accepted the current
+      version (Google/GitHub sign-ups, invited people, older versions).
+- [x] **A theme switch** (System, Light, Dark; from "Frontend quality"), remembered by the browser
+      and saved in the user's preferences, with no flash on pre-rendered pages.
 
 ### Wanted by apps planned on the template (reviewed November 2026)
 
@@ -501,9 +510,6 @@ Needed by three to five of the apps:
       logo, invite a member, connect payments), shown until they're done.
 - [ ] **Several pictures per record:** an ordered gallery with thumbnails, resized in the browser
       as profile pictures are. Listings, properties, club galleries and car builds need it.
-- [ ] **Versioned terms and privacy policy:** acceptance recorded with its version at sign-up and
-      asked for again when either changes, like the consent banner. Apps holding personal data
-      under the PDPA and GDPR need that record.
 - [ ] **A public API reference in production** (opt-in, with Scalar), for apps whose customers use
       API keys.
 
@@ -542,7 +548,7 @@ websites. These changes let a library plug in without forking the template:
       billing and back-office screens are built with it.
 - [x] **Every page on shadcn/ui**, with **dark mode** that follows the operating system's
       setting (no script, so pre-rendered pages show the right colours at once). A switch to
-      choose light or dark could come later.
+      choose light or dark came in v0.7.0.
 - [ ] **Translations** with react-i18next (MIT): the interface's text in resource files, a
       language switcher, and dates and numbers formatted for the user's language. Apps for
       markets outside English-speaking countries need this from the start, so it comes before

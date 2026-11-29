@@ -14,6 +14,7 @@ using ApiHost.Organisations;
 #if (Identity)
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 #endif
 using ApiHost.Storage;
 using Microsoft.EntityFrameworkCore;
@@ -46,6 +47,9 @@ public class AppDbContext : DbContext
     public DbSet<Notification> Notifications => Set<Notification>();
 
     public DbSet<NotificationPreferences> NotificationPreferences => Set<NotificationPreferences>();
+
+    // Each user's preferences (Identity/UserPreferences.cs).
+    public DbSet<StoredUserPreferences> UserPreferences => Set<StoredUserPreferences>();
 #endif
 #if (Saas)
 
@@ -126,6 +130,8 @@ public class AppDbContext : DbContext
             notification.Property(n => n.Link).HasMaxLength(500);
         });
         modelBuilder.Entity<NotificationPreferences>().Property(p => p.Id).HasMaxLength(450);
+
+        ConfigureUserPreferences(modelBuilder);
 #if (Saas)
 
         ConfigureOrganisationsAndBilling(modelBuilder);
@@ -133,6 +139,26 @@ public class AppDbContext : DbContext
 #endif
 #endif
     }
+#if (Identity)
+
+    // The preferences are one jsonb column, which EF Core sees as a single value: adding a property
+    // to UserPreferences changes no table, so it needs no migration.
+    private static void ConfigureUserPreferences(ModelBuilder modelBuilder)
+        => modelBuilder.Entity<StoredUserPreferences>(preferences =>
+        {
+            preferences.ToTable("UserPreferences");
+            preferences.Property(p => p.Id).HasMaxLength(450);
+            preferences.Property(p => p.Preferences)
+                .HasColumnType("jsonb")
+                .HasConversion(
+                    value => PreferencesJson.Write(value),
+                    json => PreferencesJson.Read(json),
+                    new ValueComparer<UserPreferences>(
+                        (a, b) => string.Equals(PreferencesJson.Write(a), PreferencesJson.Write(b), StringComparison.Ordinal),
+                        value => StringComparer.Ordinal.GetHashCode(PreferencesJson.Write(value)),
+                        value => PreferencesJson.Read(PreferencesJson.Write(value))));
+        });
+#endif
 #if (Saas)
 
     // Organisations (not tenanted: they are the tenants) and billing.
@@ -234,3 +260,15 @@ public class AppDbContext : DbContext
     }
 #endif
 }
+#if (Identity)
+
+// UserPreferences as JSON, for its jsonb column (the same names as the API uses).
+internal static class PreferencesJson
+{
+    public static string Write(UserPreferences? preferences)
+        => System.Text.Json.JsonSerializer.Serialize(preferences ?? new UserPreferences(), System.Text.Json.JsonSerializerOptions.Web);
+
+    public static UserPreferences Read(string json)
+        => System.Text.Json.JsonSerializer.Deserialize<UserPreferences>(json, System.Text.Json.JsonSerializerOptions.Web) ?? new UserPreferences();
+}
+#endif

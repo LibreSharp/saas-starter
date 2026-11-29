@@ -44,14 +44,16 @@ again. Its value is `<version>.<analytics>.<marketing>`, such as `1.1.0`. A choi
 older `ConsentVersion` doesn't count, so the banner shows again.
 <!--#if (Identity) -->
 
-**With an account, the choice is saved with the account too** (`PUT /api/account/consent`). That
-records what each person agreed to and when, and their other devices don't ask again:
+**With an account, the choice is saved in the person's
+[preferences](accounts.md#preferences) too** (`PUT /api/account/consent`), with the policy version
+and the time they chose. That records what each person agreed to and when, and their other
+devices don't ask again:
 
-- **When someone signs in,** a choice saved with their account is applied to that browser. If
-  the account has no choice yet, the browser's choice is saved to it.
-- **A choice made while signed in** is saved to the account straight away.
-- **The saved choice** is in `/api/auth/me` (`consent`) and in the person's data export. It's
-  deleted with the account.
+- **When someone signs in,** a choice saved in their preferences is applied to that browser. If
+  there's none yet, the browser's choice is saved to their preferences.
+- **A choice made while signed in** is saved straight away. A new choice replaces the last one.
+- **The saved choice** is in `GET /api/account/preferences` (`consent`) and in the person's data
+  export. It's deleted with the account.
 <!--#endif -->
 
 ## How it reaches Tag Manager

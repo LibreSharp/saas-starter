@@ -4,10 +4,20 @@
 @import "@fontsource-variable/geist";
 
 /* shadcn/ui (src/components/ui, components.json): its theme is the CSS variables below, and the
-   primary colour is the app's indigo. Dark mode follows the operating system's setting, with no
-   script (so pre-rendered pages show the right colours at once). Use the theme's colours
-   (bg-card, text-muted-foreground, text-destructive), not fixed ones, so pages work in both. */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+   primary colour is the app's indigo. Dark mode follows the operating system's setting, unless
+   the person picked light or dark in the footer (lib/theme.ts), which puts that class on <html>.
+   Use the theme's colours (bg-card, text-muted-foreground, text-destructive), not fixed ones, so
+   pages work in both. */
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(.light), :root:not(.light) *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
     --font-heading: var(--font-sans);
@@ -87,8 +97,10 @@
     --sidebar-ring: oklch(0.708 0 0);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+/* The dark theme's colours: on <html class="dark">, or with the device in dark mode unless the
+   person picked light. */
+:root {
+  @variant dark {
       --background: oklch(0.145 0 0);
       --foreground: oklch(0.985 0 0);
       --card: oklch(0.205 0 0);
@@ -133,5 +145,11 @@
   html {
     @apply font-sans;
     color-scheme: light dark;
+    }
+  html.light {
+    color-scheme: light;
+    }
+  html.dark {
+    color-scheme: dark;
     }
 }

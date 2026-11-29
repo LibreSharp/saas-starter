@@ -97,9 +97,11 @@ Every option combination is built, tested and published in CI on each change.
 
 ## Changes in 0.7.0
 
+- **Terms and privacy policy** accepted at sign-up and again when they change, and a **light and
+  dark theme switch**.
 - **Cookie consent for analytics:** set a Google Tag Manager container and visitors are asked
   which cookies they accept before it loads, with Consent Mode and, with accounts, the choice
-  saved to the account. No vendor code: Google Analytics, Datadog and Rollbar are added as tags.
+  saved in the user's preferences. No vendor code: Google Analytics, Datadog and Rollbar are added as tags.
 
 ## Changes in 0.6.0
 

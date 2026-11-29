@@ -1,6 +1,8 @@
 #if (Identity)
 using System.Net;
 using ApiHost.Features.Account;
+using ApiHost.Identity;
+using Wolverine.Tracking;
 #endif
 using Alba;
 using ApiHost.Analytics;
@@ -109,12 +111,12 @@ public class ConsentTests(AppFixture fixture)
     public async Task a_signed_in_persons_choices_are_saved_with_their_account()
     {
         var token = await fixture.CreateUserAndGetAccessTokenAsync();
-        Assert.Null((await MeAsync(token)).Consent);
+        Assert.Null((await PreferencesAsync(token)).Consent);
 
         var saved = await SaveAsync(token, new SaveConsentRequest(1, Analytics: true, Marketing: false), HttpStatusCode.OK);
         Assert.NotNull(saved);
 
-        var consent = (await MeAsync(token)).Consent!;
+        var consent = (await PreferencesAsync(token)).Consent!;
         Assert.Equal(1, consent.Version);
         Assert.True(consent.Analytics);
         Assert.False(consent.Marketing);
@@ -122,7 +124,7 @@ public class ConsentTests(AppFixture fixture)
 
         // Changing their mind replaces the choices.
         await SaveAsync(token, new SaveConsentRequest(1, Analytics: false, Marketing: false), HttpStatusCode.OK);
-        Assert.False((await MeAsync(token)).Consent!.Analytics);
+        Assert.False((await PreferencesAsync(token)).Consent!.Analytics);
     }
 
     [Fact]
@@ -132,16 +134,35 @@ public class ConsentTests(AppFixture fixture)
 
         await SaveAsync(token, new SaveConsentRequest(2, Analytics: true, Marketing: true), HttpStatusCode.BadRequest);
 
-        Assert.Null((await MeAsync(token)).Consent);
+        Assert.Null((await PreferencesAsync(token)).Consent);
     }
 
     [Fact]
-    public async Task saving_choices_needs_a_login()
-        => await fixture.Host.Scenario(s =>
+    public async Task preferences_need_a_login()
+    {
+        await fixture.Host.Scenario(s =>
         {
             s.Put.Json(new SaveConsentRequest(1, true, true)).ToUrl("/api/account/consent");
             s.StatusCodeShouldBe(HttpStatusCode.Unauthorized);
         });
+        await fixture.Host.Scenario(s =>
+        {
+            s.Get.Url("/api/account/preferences");
+            s.StatusCodeShouldBe(HttpStatusCode.Unauthorized);
+        });
+    }
+
+    [Fact]
+    public async Task each_person_has_their_own_preferences()
+    {
+        var ada = await fixture.CreateUserAndGetAccessTokenAsync();
+        var bob = await fixture.CreateUserAndGetAccessTokenAsync();
+
+        await SaveAsync(ada, new SaveConsentRequest(1, Analytics: true, Marketing: true), HttpStatusCode.OK);
+
+        Assert.NotNull((await PreferencesAsync(ada)).Consent);
+        Assert.Null((await PreferencesAsync(bob)).Consent);
+    }
 
     [Fact]
     public async Task the_data_export_includes_the_saved_choices()
@@ -156,7 +177,31 @@ public class ConsentTests(AppFixture fixture)
             s.StatusCodeShouldBeOk();
         });
 
-        Assert.Contains("\"consent\":{\"version\":1,\"analytics\":true,\"marketing\":false", export.ReadAsText().Replace(" ", "", StringComparison.Ordinal).Replace("\n", "", StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.Contains("\"preferences\":{\"consent\":{\"version\":1,\"analytics\":true,\"marketing\":false", export.ReadAsText().Replace(" ", "", StringComparison.Ordinal).Replace("\n", "", StringComparison.Ordinal), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task deleting_the_account_deletes_the_preferences()
+    {
+        var token = await fixture.CreateUserAndGetAccessTokenAsync();
+        var userId = (await fixture.Host.Scenario(s =>
+        {
+            s.Get.Url("/api/auth/me");
+            s.WithBearerToken(token);
+        })).ReadAsJson<MeResponse>()!.UserId;
+        await SaveAsync(token, new SaveConsentRequest(1, Analytics: true, Marketing: true), HttpStatusCode.OK);
+
+        // Waits for the AccountDeleted message to be handled.
+        await fixture.Host.ExecuteAndWaitAsync(() => fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new DeleteAccountRequest("P@ssword123!")).ToUrl("/api/account/delete");
+            s.WithBearerToken(token);
+            s.StatusCodeShouldBe(HttpStatusCode.NoContent);
+        }));
+
+        using var scope = fixture.Host.Services.CreateScope();
+        var store = scope.ServiceProvider.GetRequiredService<IUserPreferencesStore>();
+        Assert.Null((await store.GetAsync(userId, CancellationToken.None)).Consent);
     }
 
     private async Task<CookieConsent?> SaveAsync(string token, SaveConsentRequest request, HttpStatusCode status)
@@ -170,12 +215,12 @@ public class ConsentTests(AppFixture fixture)
         return status == HttpStatusCode.OK ? result.ReadAsJson<CookieConsent>() : null;
     }
 
-    private async Task<MeResponse> MeAsync(string token)
+    private async Task<UserPreferences> PreferencesAsync(string token)
         => (await fixture.Host.Scenario(s =>
         {
-            s.Get.Url("/api/auth/me");
+            s.Get.Url("/api/account/preferences");
             s.WithBearerToken(token);
             s.StatusCodeShouldBeOk();
-        })).ReadAsJson<MeResponse>()!;
+        })).ReadAsJson<UserPreferences>()!;
 #endif
 }

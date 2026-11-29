@@ -1,5 +1,6 @@
 using ApiHost.Identity;
 using ApiHost.Identity.Email;
+using ApiHost.Legal;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
@@ -9,7 +10,9 @@ using Wolverine.Http;
 
 namespace ApiHost.Features.Auth;
 
-public record RegisterRequest(string Email, string Password);
+// AcceptedTermsVersion: the version of the terms and privacy policy the person ticked to accept
+// at sign-up (Legal/LegalOptions.cs); needed while the app has them.
+public record RegisterRequest(string Email, string Password, int? AcceptedTermsVersion = null);
 
 public static class RegisterEndpoint
 {
@@ -22,12 +25,25 @@ public static class RegisterEndpoint
         RegisterRequest request,
         UserManager<ApplicationUser> userManager,
         IOptionsSnapshot<AccountOptions> accountOptions,
+        IOptions<LegalOptions> legalOptions,
+        IUserPreferencesStore preferences,
+        TimeProvider time,
         IConfiguration configuration,
-        HttpContext httpContext)
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
     {
         if (!accountOptions.Value.AllowRegistration)
         {
             return (TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Registration is closed: accounts are by invitation only."), []);
+        }
+
+        var legal = legalOptions.Value;
+        if (legal.Enabled && request.AcceptedTermsVersion != legal.Version)
+        {
+            return (TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal)
+            {
+                [nameof(RegisterRequest.AcceptedTermsVersion)] = ["Accept the terms and privacy policy to create an account."],
+            }), []);
         }
 
         var user = new ApplicationUser
@@ -40,6 +56,12 @@ public static class RegisterEndpoint
         if (!result.Succeeded)
         {
             return (result.ToValidationProblem(), []);
+        }
+
+        // The record of what they agreed to, and when.
+        if (legal.Enabled)
+        {
+            await preferences.UpdateAsync(user.Id, p => p.Terms = new TermsAcceptance(legal.Version, time.GetUtcNow()), cancellationToken);
         }
 
         return (TypedResults.Created(), [new SendEmailConfirmation(user.Id, ClientUrl.For(configuration, httpContext))]);

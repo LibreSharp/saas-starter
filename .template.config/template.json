@@ -181,8 +181,6 @@
             "src/Client/src/features/account/**",
             "src/Client/src/features/admin/**",
             "src/Client/src/lib/passkeys.ts",
-            "src/Client/src/features/consent/AccountConsentSync.tsx",
-            "src/Client/src/features/consent/AccountConsentSync.test.tsx",
             "src/Client/.env.development",
             "src/Client/src/App.WithIdentity.tsx",
             "src/Client/src/routes.WithIdentity.ts",
@@ -325,8 +323,8 @@
             "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261128062223_AddPictures.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261128062223_AddPictures.Designer.cs",
             "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261129060022_AddTodoAttachments.cs": "src/ApiHost/Data/EfCore/Migrations/20261129060022_AddTodoAttachments.cs",
             "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261129060022_AddTodoAttachments.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261129060022_AddTodoAttachments.Designer.cs",
-            "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261129080313_AddCookieConsent.cs": "src/ApiHost/Data/EfCore/Migrations/20261129080313_AddCookieConsent.cs",
-            "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261129080313_AddCookieConsent.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261129080313_AddCookieConsent.Designer.cs"
+            "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261129084904_AddUserPreferences.cs": "src/ApiHost/Data/EfCore/Migrations/20261129084904_AddUserPreferences.cs",
+            "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261129084904_AddUserPreferences.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261129084904_AddUserPreferences.Designer.cs"
           }
         }
       ]

@@ -5,6 +5,7 @@ import { App } from './App'
 import { appName } from './components/PageMeta'
 import { Button } from './components/ui/button'
 import { queryClient } from './lib/queryClient'
+import { themeScript } from './lib/theme'
 import './index.css'
 
 // The HTML document around every page. The build renders the public pages into HTML with it
@@ -13,9 +14,11 @@ import './index.css'
 // HydrateFallback until the app loads.
 export function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // The theme script may add a class to <html> before the app loads (lib/theme.ts).
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="UTF-8" />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         {/* For search results and link previews. Describe your product here. Each page sets its

@@ -52,10 +52,15 @@ To try unreleased changes, install from a clone of this repository instead:
 
 ### Changes in 0.7.0
 
+- **Terms and privacy policy** (`Legal__TermsUrl`, `Legal__PrivacyUrl`): linked in the footer,
+  accepted at sign-up with the version on record, and asked for again when the version goes up.
+- **A light and dark theme switch** in the footer, remembered by the browser and, with accounts,
+  saved in the user's preferences.
 - **Cookie consent for analytics:** set a Google Tag Manager container and the app asks each
   visitor which cookies they accept, then loads Tag Manager only once they accept some. Google
   Analytics, Datadog and Rollbar are added as tags, with no vendor code in the app. With
-  accounts, the choice is saved with the account too. EF Core with accounts: a new migration.
+  accounts, the choice is saved in a new per-user preferences record, stored as JSON so new
+  preferences need no migration. EF Core with accounts: a new migration.
 
 ### Changes in 0.6.0
 

@@ -107,8 +107,6 @@ public class AccountPersonalData(UserManager<ApplicationUser> users) : IPersonal
             LinkedSignIns = (await users.GetLoginsAsync(user)).Select(l => l.LoginProvider),
             Passkeys = passkeys.Select(p => new { Name = p.Name ?? "Passkey", p.CreatedAt }),
             user.LockoutEnd,
-            // The cookie choices they saved (Features/Account/ConsentEndpoint.cs).
-            Consent = ApiHost.Features.Account.CookieConsent.Of(user),
         };
     }
 }

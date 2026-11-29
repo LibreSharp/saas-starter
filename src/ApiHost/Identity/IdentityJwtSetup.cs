@@ -114,6 +114,10 @@ public static class IdentityJwtSetup
 
         // "Download your data" (DataExport/); each feature adds its section.
         services.AddDataExport();
+
+        // Each user's preferences, such as their cookie choices (Identity/UserPreferences.cs).
+        services.AddScoped<IUserPreferencesStore, UserPreferencesStore>();
+        services.AddScoped<IPersonalDataSource, PreferencesPersonalData>();
 #if (!Saas)
         services.AddScoped<IPersonalDataSource, ApiHost.Features.Todos.TodosPersonalData>();
 #endif

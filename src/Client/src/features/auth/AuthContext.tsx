@@ -45,8 +45,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { ok: true }
   }, [])
 
-  const register = useCallback(async (email: string, password: string) => {
-    const { error, response } = await api.POST('/api/auth/register', { body: { email, password } })
+  const register = useCallback(async (email: string, password: string, acceptedTermsVersion?: number) => {
+    const { error, response } = await api.POST('/api/auth/register', { body: { email, password, acceptedTermsVersion } })
     if (!response.ok) {
       return { ok: false as const, error: problemMessage(error, 'Registration failed') }
     }

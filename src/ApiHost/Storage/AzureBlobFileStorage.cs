@@ -46,8 +46,19 @@ public sealed class AzureBlobFileStorage : IFileStorage
         return new SignedUpload(url.ToString(), headers, expiresAt);
     }
 
-    public Task<string> CreateDownloadUrlAsync(string key, TimeSpan lifetime, CancellationToken cancellationToken)
-        => Task.FromResult(Blob(key).GenerateSasUri(BlobSasPermissions.Read, _clock.GetUtcNow() + lifetime).ToString());
+    // The SAS sets the Content-Disposition Azure answers with (rscd), as part of what's signed.
+    public Task<string> CreateDownloadUrlAsync(string key, string fileName, TimeSpan lifetime, CancellationToken cancellationToken)
+    {
+        var blob = Blob(key);
+        var sas = new BlobSasBuilder(BlobSasPermissions.Read, _clock.GetUtcNow() + lifetime)
+        {
+            BlobContainerName = blob.BlobContainerName,
+            BlobName = blob.Name,
+            Resource = "b",
+            ContentDisposition = FileDownloads.AttachmentHeader(fileName),
+        };
+        return Task.FromResult(blob.GenerateSasUri(sas).ToString());
+    }
 
     public async Task SaveAsync(string key, Stream content, string contentType, CancellationToken cancellationToken)
     {

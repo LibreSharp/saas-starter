@@ -54,7 +54,7 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
         _clock = clock;
 
         // Where signed URLs point: the same for every key, so work it out once from one of them.
-        Origin = new Uri(Presign("origin", HttpVerb.GET, TimeSpan.FromMinutes(1), contentType: null)).GetLeftPart(UriPartial.Authority);
+        Origin = new Uri(Presign("origin", HttpVerb.GET, TimeSpan.FromMinutes(1), contentType: null, downloadName: null)).GetLeftPart(UriPartial.Authority);
     }
 
     public string? Origin { get; }
@@ -62,13 +62,15 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
     public Task<SignedUpload> CreateUploadUrlAsync(string key, string contentType, TimeSpan lifetime, CancellationToken cancellationToken)
     {
         // The Content-Type is signed, so the upload must send exactly this one.
-        var url = Presign(FileKeys.Validate(key), HttpVerb.PUT, lifetime, contentType);
+        var url = Presign(FileKeys.Validate(key), HttpVerb.PUT, lifetime, contentType, downloadName: null);
         var headers = new Dictionary<string, string>(StringComparer.Ordinal) { ["Content-Type"] = contentType };
         return Task.FromResult(new SignedUpload(url, headers, _clock.GetUtcNow() + lifetime));
     }
 
-    public Task<string> CreateDownloadUrlAsync(string key, TimeSpan lifetime, CancellationToken cancellationToken)
-        => Task.FromResult(Presign(FileKeys.Validate(key), HttpVerb.GET, lifetime, contentType: null));
+    // The store sends the Content-Disposition the URL asks for (response-content-disposition),
+    // which is signed with the rest of the URL.
+    public Task<string> CreateDownloadUrlAsync(string key, string fileName, TimeSpan lifetime, CancellationToken cancellationToken)
+        => Task.FromResult(Presign(FileKeys.Validate(key), HttpVerb.GET, lifetime, contentType: null, downloadName: fileName));
 
     public async Task SaveAsync(string key, Stream content, string contentType, CancellationToken cancellationToken)
     {
@@ -154,8 +156,9 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
 
     public void Dispose() => _client.Dispose();
 
-    private string Presign(string key, HttpVerb verb, TimeSpan lifetime, string? contentType)
-        => _client.GetPreSignedURL(new GetPreSignedUrlRequest
+    private string Presign(string key, HttpVerb verb, TimeSpan lifetime, string? contentType, string? downloadName)
+    {
+        var request = new GetPreSignedUrlRequest
         {
             BucketName = _bucket,
             Key = key,
@@ -163,5 +166,12 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
             Expires = (_clock.GetUtcNow() + lifetime).UtcDateTime,
             ContentType = contentType,
             Protocol = _protocol,
-        });
+        };
+        if (downloadName is not null)
+        {
+            request.ResponseHeaderOverrides.ContentDisposition = FileDownloads.AttachmentHeader(downloadName);
+        }
+
+        return _client.GetPreSignedURL(request);
+    }
 }

@@ -58,3 +58,59 @@ export function useRemindTodo() {
     },
   })
 }
+
+// Attaches a file to a Todo. The file goes straight to storage with a signed URL, never through
+// the API (see the API's Features/Todos/TodoAttachments.cs):
+//   1. ask the API for an upload URL (it checks the Todo has room and the file isn't too large),
+//   2. PUT the file to that URL with the headers it came with,
+//   3. tell the API it's there, with the upload token from step 1.
+export function useAttachFile(todoId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const started = await api.POST('/api/todos/{id}/attachments/uploads', {
+        params: { path: { id: todoId } },
+        body: { fileName: file.name, contentType: file.type || 'application/octet-stream', size: file.size },
+      })
+      if (!started.response.ok || !started.data) throw new Error(problemMessage(started.error, 'Could not attach the file.'))
+
+      // Not through the API client: the URL may be another site (S3, Azure), which mustn't get
+      // the access token.
+      const upload = await fetch(started.data.uploadUrl, { method: 'PUT', headers: started.data.headers, body: file })
+      if (!upload.ok) throw new Error('Could not upload the file. Try again.')
+
+      const finished = await api.POST('/api/todos/{id}/attachments', {
+        params: { path: { id: todoId } },
+        body: { uploadToken: started.data.uploadToken },
+      })
+      if (!finished.response.ok || !finished.data) throw new Error(problemMessage(finished.error, 'Could not attach the file.'))
+      return finished.data
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: todoKeys.all }),
+  })
+}
+
+// Downloads an attachment: the API gives a short-lived link, which the browser saves as the
+// file (the link says so, Content-Disposition: attachment), without leaving the page.
+export async function downloadAttachment(todoId: string, attachmentId: string) {
+  const { data, response } = await api.GET('/api/todos/{id}/attachments/{attachmentId}', {
+    params: { path: { id: todoId, attachmentId } },
+  })
+  if (!response.ok || !data) throw new Error('Could not download the file. Try again.')
+  const link = document.createElement('a')
+  link.href = data.url
+  link.click()
+}
+
+export function useRemoveAttachment(todoId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (attachmentId: string) => {
+      const { response } = await api.DELETE('/api/todos/{id}/attachments/{attachmentId}', {
+        params: { path: { id: todoId, attachmentId } },
+      })
+      if (!response.ok) throw new Error('Could not remove the file.')
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: todoKeys.all }),
+  })
+}

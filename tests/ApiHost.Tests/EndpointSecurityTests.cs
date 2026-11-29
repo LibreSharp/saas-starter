@@ -121,6 +121,7 @@ public class EndpointSecurityTests
     private static readonly string[] UploadLimited =
     [
         "PUT /api/account/picture",
+        "POST /api/todos/{id}/attachments/uploads",
 #if (Saas)
         "PUT /api/organisation/logo",
 #endif

@@ -111,8 +111,27 @@ public abstract class FileStorageContract
         Assert.True(put.IsSuccessStatusCode, $"Upload failed: {(int)put.StatusCode} {await put.Content.ReadAsStringAsync()}");
         Assert.Equal(new StoredFile(key, Png.Length, "image/png"), await Storage.GetInfoAsync(key, CancellationToken.None));
 
-        var download = await Storage.CreateDownloadUrlAsync(key, TimeSpan.FromMinutes(5), CancellationToken.None);
+        var download = await Storage.CreateDownloadUrlAsync(key, "file.png", TimeSpan.FromMinutes(5), CancellationToken.None);
         Assert.Equal(Png, await Browser.GetByteArrayAsync(download));
+    }
+
+    // Every provider: an uploaded HTML or SVG file is saved, never opened as a page on the store's
+    // address (where it could pose as the app). Pictures in an <img> still show.
+    [Theory]
+    [InlineData("page.html", "text/html")]
+    [InlineData("drawing.svg", "image/svg+xml")]
+    [InlineData("photo.png", "image/png")]
+    public async Task downloads_are_attachments_saved_under_the_given_name(string name, string contentType)
+    {
+        var key = NewKey(name);
+        await Storage.SaveAsync(key, new MemoryStream("<script>alert(1)</script>"u8.ToArray()), contentType, CancellationToken.None);
+
+        using var response = await Browser.GetAsync(await Storage.CreateDownloadUrlAsync(key, "Q3 report – final.pdf", TimeSpan.FromMinutes(5), CancellationToken.None));
+
+        Assert.True(response.IsSuccessStatusCode, $"Download failed: {(int)response.StatusCode}");
+        var disposition = response.Content.Headers.ContentDisposition;
+        Assert.Equal("attachment", disposition?.DispositionType);
+        Assert.Equal("Q3 report – final.pdf", disposition?.FileNameStar);
     }
 
     [Theory]
@@ -239,7 +258,7 @@ public class LocalFileStorageTests(AppFixture fixture) : FileStorageContract
     public async Task a_download_link_cant_upload()
     {
         var key = NewKey();
-        var download = await Storage.CreateDownloadUrlAsync(key, TimeSpan.FromMinutes(5), CancellationToken.None);
+        var download = await Storage.CreateDownloadUrlAsync(key, "file.png", TimeSpan.FromMinutes(5), CancellationToken.None);
         var upload = new SignedUpload(download, new Dictionary<string, string>(StringComparer.Ordinal) { ["Content-Type"] = "image/png" }, DateTimeOffset.UtcNow);
 
         using var response = await Browser.SendAsync(UploadRequest(upload, Png));
@@ -273,36 +292,20 @@ public class LocalFileStorageTests(AppFixture fixture) : FileStorageContract
     }
 
     [Fact]
-    public async Task pictures_are_shown_but_nothing_stored_can_run()
+    public async Task nothing_stored_can_run_even_if_opened()
     {
-        var key = NewKey();
-        await Storage.SaveAsync(key, new MemoryStream(Png), "image/png", CancellationToken.None);
-
-        using var response = await Browser.GetAsync(await Storage.CreateDownloadUrlAsync(key, TimeSpan.FromMinutes(5), CancellationToken.None));
-
-        Assert.Equal("image/png", response.Content.Headers.ContentType?.MediaType);
-        Assert.Null(response.Content.Headers.ContentDisposition);
-        Assert.Equal("default-src 'none'; sandbox", response.Headers.GetValues("Content-Security-Policy").Single());
-    }
-
-    [Theory]
-    [InlineData("page.html")]
-    [InlineData("drawing.svg")]
-    public async Task other_files_download_as_attachments(string name)
-    {
-        var key = NewKey(name);
+        var key = NewKey("page.html");
         await Storage.SaveAsync(key, new MemoryStream("<script>alert(1)</script>"u8.ToArray()), "text/html", CancellationToken.None);
 
-        using var response = await Browser.GetAsync(await Storage.CreateDownloadUrlAsync(key, TimeSpan.FromMinutes(5), CancellationToken.None));
+        using var response = await Browser.GetAsync(await Storage.CreateDownloadUrlAsync(key, "page.html", TimeSpan.FromMinutes(5), CancellationToken.None));
 
-        Assert.Equal("attachment", response.Content.Headers.ContentDisposition?.DispositionType);
         Assert.Equal("default-src 'none'; sandbox", response.Headers.GetValues("Content-Security-Policy").Single());
     }
 
     [Fact]
     public async Task a_download_link_for_a_missing_file_is_not_found()
     {
-        using var response = await Browser.GetAsync(await Storage.CreateDownloadUrlAsync(NewKey(), TimeSpan.FromMinutes(5), CancellationToken.None));
+        using var response = await Browser.GetAsync(await Storage.CreateDownloadUrlAsync(NewKey(), "file.png", TimeSpan.FromMinutes(5), CancellationToken.None));
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

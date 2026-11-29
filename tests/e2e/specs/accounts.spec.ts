@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { linkFromEmail, logIn, logOut, newEmail, openFromNav, password, register, signUp } from './helpers'
+import { attachDownloadAndRemoveAFile, linkFromEmail, logIn, logOut, newEmail, openFromNav, password, register, signUp } from './helpers'
 
 // Accounts: registration with the real confirmation email, sessions, settings and lockout.
 
@@ -98,6 +98,11 @@ test('an uploaded profile picture is cropped, resized and shown in the header', 
   await page.getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByRole('button', { name: 'Upload picture' })).toBeVisible()
   await expect(page.getByRole('banner').locator('img[src^="/media/"]')).toHaveCount(0)
+})
+
+test('a file is attached to a todo, downloaded and removed', async ({ page }) => {
+  await signUp(page)
+  await attachDownloadAndRemoveAFile(page)
 })
 
 test('a forgotten password is reset from the emailed link', async ({ page }) => {

@@ -26,4 +26,7 @@ public class Todo
 #endif
     public string Title { get; set; } = string.Empty;
     public bool IsComplete { get; set; }
+
+    // Files attached to it (TodoAttachments.cs), in the TodoAttachments table (AppDbContext).
+    public IList<TodoAttachment> Attachments { get; set; } = [];
 }

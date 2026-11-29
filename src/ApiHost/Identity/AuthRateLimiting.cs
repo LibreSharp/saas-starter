@@ -33,7 +33,7 @@ public static class AuthRateLimiting
                 // Only in-process test servers have no client address.
                 : RateLimitPartition.GetNoLimiter("no-client-address"));
 
-            // Picture and logo uploads, per signed-in user (they need a login, so the user is known
+            // Picture, logo and attachment uploads, per signed-in user (they need a login, so the user is known
             // and one office behind one address isn't limited as a whole).
             options.AddPolicy(PictureFiles.UploadRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
                 context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? context.User.FindFirstValue("sub") ?? "anonymous",

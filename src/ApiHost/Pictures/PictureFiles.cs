@@ -15,7 +15,8 @@ public class PictureOptions
     // policy says so. Without it, the user's initials are shown.
     public bool Gravatar { get; set; }
 
-    // Picture and logo uploads allowed per user per minute; more get 429 Too Many Requests.
+    // Picture, logo and Todo attachment uploads allowed per user per minute; more get 429 Too
+    // Many Requests.
     public int UploadsPerMinute { get; set; } = 10;
 }
 
@@ -96,8 +97,8 @@ public static partial class PictureFiles
     }
 
     // Uploads per user per minute (Pictures:UploadsPerMinute), for the endpoints marked
-    // [EnableRateLimiting(UploadRateLimitPolicy)]: each one writes a file, so a script mustn't be
-    // able to write them as fast as it can.
+    // [EnableRateLimiting(UploadRateLimitPolicy)]: each one writes a file (pictures, logos, and Todo
+    // attachments), so a script mustn't be able to write them as fast as it can.
     public const string UploadRateLimitPolicy = "picture-uploads";
 
     // Reads an uploaded picture from the request body: at most MaxBytes, a PNG, JPEG or WebP,

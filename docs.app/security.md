@@ -12,10 +12,13 @@ What the app does to protect its users and data, and what's left to you when you
   (`src/ApiHost/ClientApp/ClientAppHosting.cs`). If you add a third-party script, font or
   analytics service, add its origin to the policy.
 - **Uploaded files can't run as the app.** Browsers upload and download through short-lived
-  signed URLs whose key, operation and expiry can't be changed. With local disk storage, where
-  files come from the app's own address, every download is sandboxed by its own
-  Content-Security-Policy and only pictures are shown in the browser; other files download as
-  attachments. Keys can't leave the storage folder. See [File storage](file-storage.md).
+  signed URLs whose key, operation and expiry can't be changed. Every download comes as an
+  attachment, so an uploaded HTML page or SVG drawing is saved rather than opened as a page, on
+  every provider. With local disk storage, where files come from the app's own address, each
+  download is also sandboxed by its own Content-Security-Policy. Keys can't leave the storage
+  folder. Todo attachments are checked after the upload too (size, count), and the browser
+  can't change which file it finishes (an encrypted upload token). See
+  [File storage](file-storage.md).
 - **HTTPS only in production:** requests are redirected to HTTPS and browsers are told to keep
   using it (HSTS).
 - **Development-only tools stay out of production:** the OpenAPI document and the API reference

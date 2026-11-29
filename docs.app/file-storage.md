@@ -26,9 +26,27 @@ through the app:
    (size, content type) before using it, and deletes it if it doesn't qualify. S3 and Azure can't
    limit a signed upload's size, so this check is what enforces your limits.
 
-Show or download a file with a URL from `CreateDownloadUrlAsync(key, lifetime)`. Files the app
-writes itself (such as a resized picture) go through `SaveAsync`; `OpenReadAsync`, `GetInfoAsync`
-and `DeleteAsync` do the rest.
+Download a file with a URL from `CreateDownloadUrlAsync(key, fileName, lifetime)`. On every
+provider the browser saves it as an attachment named `fileName` (`Content-Disposition:
+attachment`, signed into the URL), so an uploaded HTML page or SVG drawing is never opened as a
+page on the store's address, where it could pose as your app. An `<img>` still shows a picture
+from it. Files the app writes itself (such as a resized picture) go through `SaveAsync`;
+`OpenReadAsync`, `GetInfoAsync` and `DeleteAsync` do the rest.
+
+**Todo attachments are the worked example** (`Features/Todos/TodoAttachments.cs` and
+`TodoAttachmentEndpoints`, and `useAttachFile` in the client's `features/todos/todoQueries.ts`).
+They add what a real feature needs around the three steps:
+
+- **An upload token.** Step 1 returns, with the URL, the file's key, name and type encrypted with
+  Data Protection, and step 3 takes it back, so the browser can't change what it's finishing or
+  where it goes. It expires with the URL.
+- **Limits checked twice:** the size the browser declares before the upload, and the stored size
+  after it (`Attachments:MaxBytes`, 25 MB by default; `Attachments:MaxPerTodo`, 10).
+- **Abandoned uploads cleaned up.** Starting an upload schedules `DeleteAttachmentIfUnused` for
+  after the token expires, which deletes the file unless it was attached by then. Removing an
+  attachment sends the same message, so the file goes once the change is saved.
+- **Downloads by short-lived link:** the browser can't send the access token with a plain link,
+  so it asks the API for a 5-minute download URL, then follows it.
 
 Keys are paths such as `organisations/{id}/logo.webp`: segments of letters, digits, `.`, `_` and
 `-`, separated by `/`. The same rules apply on every provider, so a key that works locally works in
@@ -37,6 +55,7 @@ disk has nowhere else to keep a file's content type.
 
 ```csharp
 // Step 1: the browser asks to upload a report's PDF.
+// (The Todo attachments show the whole flow, with its checks.)
 [WolverinePost("/api/reports/{reportId}/upload")]
 public static Task<SignedUpload> Post(Guid reportId, IFileStorage storage, CancellationToken cancellationToken)
     => storage.CreateUploadUrlAsync($"reports/{reportId}/{Guid.NewGuid():N}.pdf", "application/pdf", TimeSpan.FromMinutes(10), cancellationToken);
@@ -67,14 +86,14 @@ is saved, and check first that nothing uses it any more (`DeletePictureIfUnused`
 
 Files go under `Storage:Local:RootPath` (`data/files` in the app's folder by default, relative to
 it unless absolute, with or without a trailing `/`;
-`src/ApiHost/data/` is in `.gitignore`). Signed URLs point at the app itself (`/api/files`), with
+`src/ApiHost/data/files/` is in `.gitignore`). Signed URLs point at the app itself (`/api/files`), with
 the key, the operation and the expiry encrypted in the URL by ASP.NET Core Data Protection.
 `Storage:Local:MaxUploadBytes` (25 MB by default) caps each upload.
 
 Downloads come from the app's own address, so a stored HTML page or SVG drawing could run scripts
-as the app if a browser opened it. To prevent that, every download is sent with
-`Content-Security-Policy: default-src 'none'; sandbox`, and only PNG, JPEG, GIF, WebP and AVIF
-pictures are shown in the browser; everything else downloads as an attachment.
+as the app if a browser opened it. Besides coming as an attachment, as on every provider, each
+download is sent with `Content-Security-Policy: default-src 'none'; sandbox`, so nothing in it can
+run even if it's opened anyway.
 
 In a container, put the folder on a volume, or files disappear with the container.
 `deploy/docker-compose.yml` mounts the `app-files` volume at `/app/data`; back it up with the

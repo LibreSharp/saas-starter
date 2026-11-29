@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { attachDownloadAndRemoveAFile } from './helpers'
 
 // Without accounts: the Todo page works and updates every open tab.
 
@@ -22,4 +23,9 @@ test('todos are added, completed, and appear in other tabs as they change', asyn
 
   await page.getByRole('listitem').filter({ hasText: title }).getByRole('button', { name: 'Complete' }).click()
   await expect(other.getByText(title)).toHaveClass(/line-through/)
+})
+
+test('a file is attached to a todo, downloaded and removed', async ({ page }) => {
+  await page.goto('/todos')
+  await attachDownloadAndRemoveAFile(page)
 })

@@ -45,9 +45,12 @@ public sealed class LocalFileStorage : IFileStorage
         return Task.FromResult(new SignedUpload($"{Path}?token={token}", headers, expiresAt));
     }
 
-    public Task<string> CreateDownloadUrlAsync(string key, TimeSpan lifetime, CancellationToken cancellationToken)
+    public Task<string> CreateDownloadUrlAsync(string key, string fileName, TimeSpan lifetime, CancellationToken cancellationToken)
     {
-        var token = _tokens.Protect(string.Join('\n', Operation.Download, FileKeys.Validate(key), string.Empty), _clock.GetUtcNow() + lifetime);
+        // The name goes in the token too, so nobody can change what the file is saved as. (It
+        // can't contain a newline, which separates the token's parts.)
+        var name = fileName.ReplaceLineEndings(" ");
+        var token = _tokens.Protect(string.Join('\n', Operation.Download, FileKeys.Validate(key), name), _clock.GetUtcNow() + lifetime);
         return Task.FromResult($"{Path}?token={token}");
     }
 
@@ -156,5 +159,6 @@ public sealed class LocalFileStorage : IFileStorage
         Download,
     }
 
-    internal sealed record SignedRequest(Operation Operation, string Key, string ContentType);
+    // Detail: the Content-Type an upload must have, or the name a download is saved as.
+    internal sealed record SignedRequest(Operation Operation, string Key, string Detail);
 }

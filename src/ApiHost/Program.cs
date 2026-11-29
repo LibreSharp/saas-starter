@@ -39,6 +39,10 @@ builder.AddAppOpenTelemetry();
 // docs/file-storage.md).
 builder.Services.AddFileStorage(builder.Configuration);
 
+// Files attached to Todos, uploaded with signed URLs (Features/Todos/TodoAttachments.cs).
+builder.Services.Configure<AttachmentOptions>(builder.Configuration.GetSection(AttachmentOptions.SectionName));
+builder.Services.AddSingleton<AttachmentUploadTokens>();
+
 #if (IsMarten)
 builder.Services.AddMartenPersistence(builder.Configuration);
 #endif

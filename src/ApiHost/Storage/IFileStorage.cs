@@ -28,8 +28,11 @@ public interface IFileStorage
     // the returned headers, including this Content-Type.
     Task<SignedUpload> CreateUploadUrlAsync(string key, string contentType, TimeSpan lifetime, CancellationToken cancellationToken);
 
-    // A URL the browser downloads (or shows) the file from, valid for the given time.
-    Task<string> CreateDownloadUrlAsync(string key, TimeSpan lifetime, CancellationToken cancellationToken);
+    // A URL the browser downloads the file from, valid for the given time. It always comes as an
+    // attachment saved under fileName (Content-Disposition: attachment), so an uploaded HTML or
+    // SVG file is saved rather than opened as a page on the store's address. An <img> still shows
+    // a picture from it.
+    Task<string> CreateDownloadUrlAsync(string key, string fileName, TimeSpan lifetime, CancellationToken cancellationToken);
 
     // Writes a file from the app itself (for example a resized picture), replacing any file with
     // that key.
@@ -53,3 +56,15 @@ public interface IFileStorage
 public record SignedUpload(string Url, IReadOnlyDictionary<string, string> Headers, DateTimeOffset ExpiresAt);
 
 public record StoredFile(string Key, long Size, string ContentType);
+
+public static class FileDownloads
+{
+    // The Content-Disposition header that makes a browser save a file as fileName. The name is
+    // sent twice: as plain ASCII for old clients, and encoded (filename*) so any name survives.
+    public static string AttachmentHeader(string fileName)
+    {
+        var name = string.IsNullOrWhiteSpace(fileName) ? "download" : fileName.Trim();
+        var ascii = new string([.. name.Select(c => c is >= ' ' and < (char)127 and not '"' and not '\\' ? c : '_')]);
+        return $"attachment; filename=\"{ascii}\"; filename*=UTF-8''{Uri.EscapeDataString(name)}";
+    }
+}

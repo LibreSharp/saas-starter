@@ -381,6 +381,14 @@ from that real use rather than designed in advance.
       exports to the `OTEL_EXPORTER_OTLP_ENDPOINT` Aspire sets. Docker Compose stays the default
       for development and production. CI builds the AppHost for all six Persistence and Auth
       choices, without rerunning the test suites; the package check covers it too.
+- [x] **File attachments on Todos** (every app), so the signed-URL API has a real user (from the
+      v0.6.0 review): start an upload (room and size checked), `PUT` to the signed URL, finish
+      with an encrypted upload token (stored size checked again); abandoned uploads deleted by a
+      scheduled check; downloads by a 5-minute link. EF Core keeps them in a `TodoAttachments`
+      table, Marten in the Todo's events. Signed downloads became attachments on every provider
+      (`Content-Disposition` signed into S3 and Azure URLs), as review found S3 and Azure
+      downloads opened HTML and SVG files as pages. Storage per organisation counting towards
+      plan limits is still to come.
 - [x] **Keep the session across reloads and tabs:** the browser's refresh token is in an
       HttpOnly, `SameSite=Strict` cookie (asked for with the `X-Refresh-Token-Cookie` header,
       which also guards against CSRF); other apps still get it in the body. A 30-second grace
@@ -389,6 +397,26 @@ from that real use rather than designed in advance.
       `sessionStorage`; review found that a duplicated tab tripped reuse detection and signed the
       user out everywhere, and that injected scripts could read it. It was replaced before
       release.)
+
+### v0.7.0: consent for analytics and error tracking
+
+Most apps add Google Analytics, Datadog or Rollbar. The app stores nothing that needs consent,
+so it shows no banner, but those tools need consent, or at least the CSP has to allow them.
+
+- [ ] **`lib/consent.ts`:** the categories `analytics` and `marketing`; the choice is kept in
+      `localStorage` with a version, so changing the categories asks again;
+      `onConsent(category, load)` loads a tool only once consent is given, and on later visits.
+- [ ] **A banner** with Accept all, Reject all (equally prominent) and Choose, shown only when the
+      app has registered a tool, so a new app still shows none; a **Cookie settings** link in the
+      footer to change the choice later.
+- [ ] **CSP from configuration:** `Security:ScriptSources` and `Security:ConnectSources`, so
+      allowing a tool's origins needs no code change.
+- [ ] **How-to "Add analytics or error tracking":** Google Analytics with Consent Mode v2,
+      Datadog RUM with `trackingConsent` until consent, and Rollbar or Sentry (errors only, no
+      consent usually needed). Each gives its CSP origins and category. No vendor SDK in the
+      template.
+- [ ] **Tests:** unit tests for the banner and the consent logic; a browser test that accepting
+      or rejecting is remembered across a reload.
 
 ### Extension points for libraries built on the template
 

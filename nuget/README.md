@@ -76,7 +76,8 @@ and read the app's emails in Mailpit at http://localhost:8025.
   and the Vite dev server, with the Aspire dashboard.
 - **File storage:** one `IFileStorage` interface with signed upload and download URLs, on local
   disk, any S3-compatible store (AWS, Cloudflare R2, Backblaze B2, Google Cloud Storage,
-  self-hosted SeaweedFS or Garage) or Azure Blob Storage, chosen in configuration.
+  self-hosted SeaweedFS or Garage) or Azure Blob Storage, chosen in configuration. Todos take file
+  attachments, uploaded straight to storage.
 - **UI:** shadcn/ui components on every page, with dark mode that follows the operating system.
 - **Pre-rendered public pages** (React Router's framework mode): the home page is real HTML for
   search engines and link previews, with real 404s, `robots.txt` and `sitemap.xml`.
@@ -97,7 +98,7 @@ Every option combination is built, tested and published in CI on each change.
 ## Changes in 0.6.0
 
 - **File storage** in every app: local disk, any S3-compatible store or Azure Blob Storage, behind
-  one `IFileStorage` interface.
+  one `IFileStorage` interface, with **file attachments on Todos** as the example.
 - **Profile pictures** (uploaded, else initials, or Gravatar if turned on) and **organisation logos**.
 - **`--Aspire true`**: an Aspire AppHost for development. Reloads and tabs stay signed in
   (an HttpOnly refresh cookie), and mobile apps use the same API.

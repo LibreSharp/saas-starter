@@ -92,3 +92,30 @@ export async function logInAsAdmin(page: Page) {
     await signUp(page, adminEmail)
   }
 }
+
+// Adds a Todo on the Todos page, attaches a file to it (uploaded with a signed URL), downloads
+// it under its name, and removes it again.
+export async function attachDownloadAndRemoveAFile(page: Page) {
+  const title = `Send the quote ${Date.now()}`
+  await page.getByPlaceholder('What needs doing?').fill(title)
+  await page.getByRole('button', { name: 'Add' }).click()
+  const todo = page.getByRole('listitem').filter({ hasText: title })
+  await expect(todo).toBeVisible()
+
+  const contents = '%PDF-1.7 the quote'
+  // The button opens the file input; Playwright fills it directly.
+  await expect(todo.getByRole('button', { name: `Attach a file to ${title}` })).toBeVisible()
+  await todo.locator('input[type="file"]').setInputFiles({ name: 'Quote – March.pdf', mimeType: 'application/pdf', buffer: Buffer.from(contents) })
+  const attachment = todo.getByRole('button', { name: 'Quote – March.pdf', exact: true })
+  await expect(attachment).toBeVisible()
+
+  const [download] = await Promise.all([page.waitForEvent('download'), attachment.click()])
+  expect(download.suggestedFilename()).toBe('Quote – March.pdf')
+  const saved = await download.createReadStream()
+  const chunks: Buffer[] = []
+  for await (const chunk of saved) chunks.push(chunk as Buffer)
+  expect(Buffer.concat(chunks).toString()).toBe(contents)
+
+  await todo.getByRole('button', { name: 'Remove Quote – March.pdf' }).click()
+  await expect(attachment).toHaveCount(0)
+}

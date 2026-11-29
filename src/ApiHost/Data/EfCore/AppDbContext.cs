@@ -15,6 +15,7 @@ using ApiHost.Organisations;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 #endif
+using ApiHost.Storage;
 using Microsoft.EntityFrameworkCore;
 
 namespace ApiHost.Data.EfCore;
@@ -75,10 +76,24 @@ public class AppDbContext : DbContext
     public DbSet<IncomingWebhookRecord> IncomingWebhooks => Set<IncomingWebhookRecord>();
 #endif
 
-#if (Identity)
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        // A Todo's attachments (Features/Todos/TodoAttachments.cs) are part of it, in a table of
+        // their own: adding one inserts a row rather than rewriting the Todo, so two uploads
+        // finishing at once can't overwrite each other. They're deleted with their Todo.
+        modelBuilder.Entity<Todo>().OwnsMany(t => t.Attachments, attachment =>
+        {
+            attachment.ToTable("TodoAttachments");
+            attachment.WithOwner().HasForeignKey("TodoId");
+            attachment.HasKey(a => a.Id);
+            attachment.Property(a => a.Id).ValueGeneratedNever();
+            attachment.Property(a => a.FileName).HasMaxLength(TodoAttachmentFiles.MaxFileNameLength);
+            attachment.Property(a => a.ContentType).HasMaxLength(TodoAttachmentFiles.MaxContentTypeLength);
+            attachment.Property(a => a.Key).HasMaxLength(FileKeys.MaxLength);
+        });
+#if (Identity)
 
         modelBuilder.Entity<RefreshToken>()
             .HasIndex(t => t.TokenHash)
@@ -115,6 +130,7 @@ public class AppDbContext : DbContext
 
         ConfigureOrganisationsAndBilling(modelBuilder);
         ConfigureIntegrations(modelBuilder);
+#endif
 #endif
     }
 #if (Saas)
@@ -216,6 +232,5 @@ public class AppDbContext : DbContext
             record.Property(r => r.Source).HasMaxLength(50);
         });
     }
-#endif
 #endif
 }

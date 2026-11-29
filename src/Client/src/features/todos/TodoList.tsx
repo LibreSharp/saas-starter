@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useCompleteTodo, useCreateTodo, useRemindTodo, useTodos } from './todoQueries'
 import { useTodoRealtime } from './useTodoRealtime'
+import { AttachFileButton, AttachmentList } from './TodoAttachments'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
@@ -28,6 +29,8 @@ export function TodoList({ remindersEnabled = true, reminderUpsell, notice, onRe
   const createTodo = useCreateTodo()
   const completeTodo = useCompleteTodo()
   const remindTodo = useRemindTodo()
+  // The last attachment upload, download or removal that failed.
+  const [attachmentError, setAttachmentError] = useState<string | null>(null)
 
   // Live updates: refetch when this or another tab creates or completes a Todo, and collect
   // reminders as they come due.
@@ -81,6 +84,12 @@ export function TodoList({ remindersEnabled = true, reminderUpsell, notice, onRe
         </p>
       )}
 
+      {attachmentError && (
+        <p role="alert" className="mb-4 text-sm text-destructive">
+          {attachmentError}
+        </p>
+      )}
+
       {createTodo.error && (
         <p role="alert" className="mb-4 text-sm text-destructive">
           {createTodo.error.message}
@@ -96,45 +105,46 @@ export function TodoList({ remindersEnabled = true, reminderUpsell, notice, onRe
       ) : (
         <ul className="space-y-2">
           {todos.data.map((todo) => (
-            <li
-              key={todo.id}
-              className="flex items-center justify-between rounded-lg border bg-card px-3 py-2"
-            >
-              <span className={todo.isComplete ? 'text-muted-foreground line-through' : ''}>
-                {todo.title}
-              </span>
-              {!todo.isComplete && (
-                <div className="flex items-center gap-3">
-                  {remindersEnabled ? (
-                    <NativeSelect
-                      aria-label={`Remind me about ${todo.title}`}
-                      value=""
-                      onChange={(event) =>
-                        remindTodo.mutate({ id: todo.id!, minutes: Number(event.target.value) }, { onSettled: onReminderSet })
-                      }
-                    >
-                      <NativeSelectOption value="" disabled>
-                        Remind me…
-                      </NativeSelectOption>
-                      {reminderChoices.map((choice) => (
-                        <NativeSelectOption key={choice.minutes} value={choice.minutes}>
-                          {choice.label}
+            <li key={todo.id} className="rounded-lg border bg-card px-3 py-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <span className={todo.isComplete ? 'text-muted-foreground line-through' : ''}>
+                  {todo.title}
+                </span>
+                {!todo.isComplete && (
+                  <div className="flex flex-wrap items-center gap-3">
+                    {remindersEnabled ? (
+                      <NativeSelect
+                        aria-label={`Remind me about ${todo.title}`}
+                        value=""
+                        onChange={(event) =>
+                          remindTodo.mutate({ id: todo.id!, minutes: Number(event.target.value) }, { onSettled: onReminderSet })
+                        }
+                      >
+                        <NativeSelectOption value="" disabled>
+                          Remind me…
                         </NativeSelectOption>
-                      ))}
-                    </NativeSelect>
-                  ) : (
-                    reminderUpsell
-                  )}
-                  <Button variant="link"
-                    type="button"
-                    onClick={() => completeTodo.mutate(todo.id!)}
-                    disabled={completeTodo.isPending}
-                    className="h-auto px-0"
-                  >
-                    Complete
-                  </Button>
-                </div>
-              )}
+                        {reminderChoices.map((choice) => (
+                          <NativeSelectOption key={choice.minutes} value={choice.minutes}>
+                            {choice.label}
+                          </NativeSelectOption>
+                        ))}
+                      </NativeSelect>
+                    ) : (
+                      reminderUpsell
+                    )}
+                    <AttachFileButton todoId={todo.id!} title={todo.title ?? ''} onError={setAttachmentError} />
+                    <Button variant="link"
+                      type="button"
+                      onClick={() => completeTodo.mutate(todo.id!)}
+                      disabled={completeTodo.isPending}
+                      className="h-auto px-0"
+                    >
+                      Complete
+                    </Button>
+                  </div>
+                )}
+              </div>
+              <AttachmentList todoId={todo.id!} attachments={todo.attachments ?? []} onError={setAttachmentError} />
             </li>
           ))}
         </ul>

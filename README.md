@@ -55,6 +55,8 @@ To try unreleased changes, install from a clone of this repository instead:
 - **File storage** in every app: one `IFileStorage` interface for local disk, any S3-compatible
   store or Azure Blob Storage, chosen in configuration. The production `docker-compose` keeps local
   files in a volume.
+- **File attachments on Todos**, uploaded straight to storage with signed URLs. EF Core: a new
+  migration.
 - **Profile pictures** with accounts (uploaded, else initials, or Gravatar if turned on) and **organisation
   logos** with `saas`. EF Core: new migrations.
 - **`--Aspire true`** adds an Aspire AppHost that starts everything for development with one
@@ -174,6 +176,9 @@ dotnet new saas-starter -n MyApp --Persistence efcore --Auth identity
   download directly with short-lived signed URLs; local downloads are sandboxed so an uploaded
   page can't run as the app. The same tests run against every provider (SeaweedFS and Azurite in
   containers), and `docker-compose` can start both for development.
+- **File attachments on Todos:** the worked example of big uploads with signed URLs, with
+  encrypted upload tokens, size and count limits, abandoned uploads cleaned up, and downloads saved
+  under the file's name.
 
 ### Frontend
 

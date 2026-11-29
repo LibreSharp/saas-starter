@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128062251_AddOrganisationLogos";
+    public override string LastMigrationId => "20261129060132_SaasSnapshot";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1074,6 +1074,50 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         t.ExcludeFromMigrations();
                     });
+            });
+
+        modelBuilder.Entity("ApiHost.Features.Todos.Todo", b =>
+            {
+                b.OwnsMany("ApiHost.Features.Todos.TodoAttachment", "Attachments", b1 =>
+                    {
+                        b1.Property<Guid>("Id")
+                            .HasColumnType("uuid");
+
+                        b1.Property<DateTimeOffset>("AddedAt")
+                            .HasColumnType("timestamp with time zone");
+
+                        b1.Property<string>("ContentType")
+                            .IsRequired()
+                            .HasMaxLength(100)
+                            .HasColumnType("character varying(100)");
+
+                        b1.Property<string>("FileName")
+                            .IsRequired()
+                            .HasMaxLength(255)
+                            .HasColumnType("character varying(255)");
+
+                        b1.Property<string>("Key")
+                            .IsRequired()
+                            .HasMaxLength(512)
+                            .HasColumnType("character varying(512)");
+
+                        b1.Property<long>("Size")
+                            .HasColumnType("bigint");
+
+                        b1.Property<Guid>("TodoId")
+                            .HasColumnType("uuid");
+
+                        b1.HasKey("Id");
+
+                        b1.HasIndex("TodoId");
+
+                        b1.ToTable("TodoAttachments");
+
+                        b1.WithOwner()
+                            .HasForeignKey("TodoId");
+                    });
+
+                b.Navigation("Attachments");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

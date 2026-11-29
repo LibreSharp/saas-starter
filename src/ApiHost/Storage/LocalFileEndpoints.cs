@@ -8,14 +8,6 @@ namespace ApiHost.Storage;
 // answer 404.
 public static class LocalFileEndpoints
 {
-    // Pictures the browser can show safely. Every other type (HTML, SVG, PDF, ...) downloads as an
-    // attachment: files come from the app's own origin here, so a page or SVG opened in the browser
-    // could otherwise run scripts as the app.
-    private static readonly HashSet<string> InlineTypes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "image/png", "image/jpeg", "image/gif", "image/webp", "image/avif",
-    };
-
     public static void MapLocalFiles(this IEndpointRouteBuilder app)
     {
         app.MapPut(LocalFileStorage.Path, UploadAsync).AllowAnonymous().ExcludeFromDescription();
@@ -38,9 +30,9 @@ public static class LocalFileEndpoints
         }
 
         // The same rule as an S3 signed upload: the Content-Type is part of what was signed.
-        if (!string.Equals(context.Request.ContentType, signed.ContentType, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(context.Request.ContentType, signed.Detail, StringComparison.OrdinalIgnoreCase))
         {
-            return Results.Problem($"Upload this file with Content-Type: {signed.ContentType}.", statusCode: StatusCodes.Status400BadRequest);
+            return Results.Problem($"Upload this file with Content-Type: {signed.Detail}.", statusCode: StatusCodes.Status400BadRequest);
         }
 
         if (context.Request.ContentLength > local.MaxUploadBytes)
@@ -56,7 +48,7 @@ public static class LocalFileEndpoints
 
         try
         {
-            await local.SaveAsync(signed.Key, context.Request.Body, signed.ContentType, cancellationToken);
+            await local.SaveAsync(signed.Key, context.Request.Body, signed.Detail, cancellationToken);
         }
         catch (BadHttpRequestException exception) when (exception.StatusCode == StatusCodes.Status413PayloadTooLarge)
         {
@@ -87,13 +79,12 @@ public static class LocalFileEndpoints
             return Results.NotFound();
         }
 
-        // Nothing in a stored file may run: no scripts, no plugins, no forms, even if it's opened
-        // directly rather than shown in an <img>.
+        // Files come from the app's own address here, so a page or SVG opened in the browser could
+        // otherwise run scripts as the app. It downloads as an attachment (as with S3 and Azure),
+        // and nothing in it may run even if it's opened anyway: no scripts, plugins or forms.
         context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
         context.Response.Headers.CacheControl = "private, max-age=300";
-
-        var contentType = LocalFileStorage.ContentTypeOf(signed.Key);
-        var inline = InlineTypes.Contains(contentType);
-        return Results.File(stream, contentType, fileDownloadName: inline ? null : System.IO.Path.GetFileName(signed.Key), enableRangeProcessing: true);
+        context.Response.Headers.ContentDisposition = FileDownloads.AttachmentHeader(signed.Detail);
+        return Results.File(stream, LocalFileStorage.ContentTypeOf(signed.Key), enableRangeProcessing: true);
     }
 }

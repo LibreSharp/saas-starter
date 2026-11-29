@@ -24,6 +24,10 @@ public class AppFixture : IAsyncLifetime
 
     public const int MaxUploadBytes = 64 * 1024;
 
+    public const int MaxAttachmentBytes = 1024;
+
+    public const int MaxAttachmentsPerTodo = 3;
+
     public FaultyFileStorage Storage { get; } = new();
 
     private string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), $"apihost-tests-{Guid.NewGuid():N}");
@@ -44,6 +48,11 @@ public class AppFixture : IAsyncLifetime
             // (LocalFileStorageTests).
             builder.UseSetting("Storage:Local:RootPath", StorageRoot);
             builder.UseSetting("Storage:Local:MaxUploadBytes", MaxUploadBytes.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+            // Todo attachment limits small enough to reach in a test (TodoAttachmentTests). The size
+            // is below the storage's own limit, so the app's check after the upload is what's tested.
+            builder.UseSetting("Attachments:MaxBytes", MaxAttachmentBytes.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            builder.UseSetting("Attachments:MaxPerTodo", MaxAttachmentsPerTodo.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
             // The app's storage, wrapped so a test can make it fail (an outage) for some keys.
             builder.ConfigureServices(services =>
@@ -202,8 +211,8 @@ public sealed class FaultyFileStorage : IFileStorage
     public Task<SignedUpload> CreateUploadUrlAsync(string key, string contentType, TimeSpan lifetime, CancellationToken cancellationToken)
         => _inner.CreateUploadUrlAsync(key, contentType, lifetime, cancellationToken);
 
-    public Task<string> CreateDownloadUrlAsync(string key, TimeSpan lifetime, CancellationToken cancellationToken)
-        => _inner.CreateDownloadUrlAsync(key, lifetime, cancellationToken);
+    public Task<string> CreateDownloadUrlAsync(string key, string fileName, TimeSpan lifetime, CancellationToken cancellationToken)
+        => _inner.CreateDownloadUrlAsync(key, fileName, lifetime, cancellationToken);
 
     public Task SaveAsync(string key, Stream content, string contentType, CancellationToken cancellationToken)
         => Fails(key) ? Unreachable(key) : _inner.SaveAsync(key, content, contentType, cancellationToken);

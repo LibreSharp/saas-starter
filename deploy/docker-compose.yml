@@ -20,9 +20,11 @@ services:
 
   # Uploaded files (Storage:Provider Local, the default) live in the app-files volume. A new
   # volume belongs to root, and the app runs as the non-root user 1654, so hand it over first.
+  # Only when the volume isn't the app's yet (new, or restored from a backup as root): everything
+  # the app writes is already its own, and going through every file on each start gets slow.
   app-files-owner:
     image: busybox:1.37.0
-    command: ["chown", "-R", "1654:1654", "/app/data"]
+    command: ["sh", "-c", "[ \"$$(stat -c %u:%g /app/data)\" = 1654:1654 ] || chown -R 1654:1654 /app/data"]
     volumes:
       - app-files:/app/data
 

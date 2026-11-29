@@ -271,6 +271,8 @@
           "rename": {
             "src/ApiHost/Data/EfCore/Migrations.NoIdentity/20260720161356_InitialCreate.cs": "src/ApiHost/Data/EfCore/Migrations/20260720161356_InitialCreate.cs",
             "src/ApiHost/Data/EfCore/Migrations.NoIdentity/20260720161356_InitialCreate.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20260720161356_InitialCreate.Designer.cs",
+            "src/ApiHost/Data/EfCore/Migrations.NoIdentity/20261129060013_AddTodoAttachments.cs": "src/ApiHost/Data/EfCore/Migrations/20261129060013_AddTodoAttachments.cs",
+            "src/ApiHost/Data/EfCore/Migrations.NoIdentity/20261129060013_AddTodoAttachments.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261129060013_AddTodoAttachments.Designer.cs",
             "src/ApiHost/Data/EfCore/Migrations.NoIdentity/AppDbContextModelSnapshot.cs": "src/ApiHost/Data/EfCore/Migrations/AppDbContextModelSnapshot.cs"
           }
         },
@@ -318,7 +320,9 @@
             "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261127191410_AddNotifications.cs": "src/ApiHost/Data/EfCore/Migrations/20261127191410_AddNotifications.cs",
             "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261127191410_AddNotifications.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261127191410_AddNotifications.Designer.cs",
             "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261128062223_AddPictures.cs": "src/ApiHost/Data/EfCore/Migrations/20261128062223_AddPictures.cs",
-            "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261128062223_AddPictures.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261128062223_AddPictures.Designer.cs"
+            "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261128062223_AddPictures.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261128062223_AddPictures.Designer.cs",
+            "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261129060022_AddTodoAttachments.cs": "src/ApiHost/Data/EfCore/Migrations/20261129060022_AddTodoAttachments.cs",
+            "src/ApiHost/Data/EfCore/Migrations.WithIdentity/20261129060022_AddTodoAttachments.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261129060022_AddTodoAttachments.Designer.cs"
           }
         }
       ]

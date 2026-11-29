@@ -54,6 +54,7 @@ Set these with environment variables (or any ASP.NET Core configuration source):
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Optional: where to send traces, metrics and logs |
 | `Storage__Provider` | Where uploaded files go: `Local` (default), `S3` or `AzureBlob`, with that provider's settings ([file storage](file-storage.md)) |
 | `Storage__Local__RootPath` | Local disk: the folder for files; put it on a volume in a container |
+| `Attachments__MaxBytes`, `Attachments__MaxPerTodo` | The largest file that can be attached to a Todo (default 25 MB; with local disk, raise `Storage__Local__MaxUploadBytes` too) and how many one Todo can have (default 10) |
 <!--#if (Identity) -->
 | `Jwt__SigningKey` | A random secret of at least 32 bytes ([how to change it](how-to/rotate-the-signing-key.md)) |
 | `App__ClientUrl` | The app's public address, such as `https://app.example.com`: links in emails use it |
@@ -61,7 +62,7 @@ Set these with environment variables (or any ASP.NET Core configuration source):
 | `Accounts__AdminEmails__0` | Your email: that account becomes an admin once its email is confirmed (more: `__1`, `__2`, ...) |
 | `Accounts__AllowRegistration` | `false` to allow only invited people to create accounts (default `true`) |
 | `Accounts__AuthAttemptsPerMinute` | Sign-in and account attempts allowed per client address per minute |
-| `Pictures__UploadsPerMinute` | Picture and logo uploads allowed per user per minute (default 10) |
+| `Pictures__UploadsPerMinute` | Picture, logo and attachment uploads allowed per user per minute (default 10) |
 | `Pictures__Gravatar` | `true` to show people's Gravatar when they haven't uploaded a picture (default `false`, [why](accounts.md#profile-pictures)) |
 | `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret` | Optional: turns on "Continue with Google" ([how-to](how-to/set-up-external-sign-in.md)) |
 | `Authentication__GitHub__ClientId`, `Authentication__GitHub__ClientSecret` | Optional: turns on "Continue with GitHub" |

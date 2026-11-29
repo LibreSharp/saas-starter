@@ -322,8 +322,13 @@ from that real use rather than designed in advance.
       removed), for owners, alongside the back office's audit log.
 - [ ] **Webhooks that switch themselves off** after failing for days, with an email to owners.
 - [ ] **API keys for `--Auth identity`**, belonging to a user rather than an organisation.
+- [ ] **Storage per organisation counted towards plan limits** (`saas`), now that attachments
+      check each file's size after a signed upload.
+- [ ] **Interactive cropping** of pictures (choosing which part to keep), if users ask: today the
+      centre square is used.
+- [ ] **Logos in the back office's organisation lists.**
 
-### v0.6.0
+### v0.6.0 (released 29 November 2026)
 
 
 - [x] **File storage** behind one `IFileStorage` interface (signed upload and download URLs,
@@ -367,12 +372,6 @@ from that real use rather than designed in advance.
         behind; a failed save deletes its file at once. A deleted account's or organisation's
         files go through `DeleteStoredFiles`, a message of its own, so a storage outage can't
         stop the rest of the deletion. Uploads are rate limited per user.
-- [ ] **Interactive cropping** (choosing which part of a picture to keep), if users ask: today the
-      centre square is used.
-- [ ] **Logos in the back office's organisation lists.**
-- [ ] **Upload rules for larger files** with the first feature that needs them (attachments,
-      imports): size and type checks after a signed upload (S3 and Azure can't limit a signed
-      upload's size), and storage per organisation counted towards plan limits.
 - [x] **`--Aspire true`**, off by default: adds an Aspire AppHost (Aspire 17, MIT;
       `src/ApiHost.AppHost`), so `dotnet run --project src/ApiHost.AppHost` starts PostgreSQL
       (data in a volume, fixed development password), Mailpit with accounts, the API and the Vite

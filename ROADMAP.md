@@ -327,6 +327,9 @@ from that real use rather than designed in advance.
 - [ ] **Interactive cropping** of pictures (choosing which part to keep), if users ask: today the
       centre square is used.
 - [ ] **Logos in the back office's organisation lists.**
+- [ ] **Marketing email opt-in** (accounts): an unticked "Send me product news" checkbox at
+      sign-up, separate from accepting the terms; an on/off switch in Settings → Preferences;
+      the choice and when it was made kept in `UserPreferences`, so it's in the data export.
 
 ### v0.6.0 (released 29 November 2026)
 
@@ -397,7 +400,7 @@ from that real use rather than designed in advance.
       user out everywhere, and that injected scripts could read it. It was replaced before
       release.)
 
-### v0.7.0: consent, terms and preferences
+### v0.7.0: consent, terms and preferences (released 29 November 2026)
 
 Most apps add Google Analytics, Datadog or Rollbar. The app stores nothing that needs consent,
 so it shows no banner until one of those is added.
@@ -428,6 +431,8 @@ so it shows no banner until one of those is added.
       version (Google/GitHub sign-ups, invited people, older versions).
 - [x] **A theme switch** (System, Light, Dark; from "Frontend quality"), remembered by the browser
       and saved in the user's preferences, with no flash on pre-rendered pages.
+- [x] **A Preferences section in Settings:** the theme, the cookie choice with Cookie settings,
+      and the date the terms were accepted.
 
 ### Wanted by apps planned on the template (reviewed November 2026)
 

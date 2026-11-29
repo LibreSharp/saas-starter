@@ -12,7 +12,8 @@ namespace ApiHost.Features.Auth;
 
 // AcceptedTermsVersion: the version of the terms and privacy policy the person ticked to accept
 // at sign-up (Legal/LegalOptions.cs); needed while the app has them.
-public record RegisterRequest(string Email, string Password, int? AcceptedTermsVersion = null);
+// ProductNews: whether they ticked "Send me product news" (Accounts:AskForProductNews).
+public record RegisterRequest(string Email, string Password, int? AcceptedTermsVersion = null, bool ProductNews = false);
 
 public static class RegisterEndpoint
 {
@@ -27,6 +28,7 @@ public static class RegisterEndpoint
         IOptionsSnapshot<AccountOptions> accountOptions,
         IOptions<LegalOptions> legalOptions,
         IUserPreferencesStore preferences,
+        KnownDevices knownDevices,
         TimeProvider time,
         IConfiguration configuration,
         HttpContext httpContext,
@@ -59,10 +61,26 @@ public static class RegisterEndpoint
         }
 
         // The record of what they agreed to, and when.
-        if (legal.Enabled)
+        var askedForNews = accountOptions.Value.AskForProductNews;
+        if (legal.Enabled || askedForNews)
         {
-            await preferences.UpdateAsync(user.Id, p => p.Terms = new TermsAcceptance(legal.Version, time.GetUtcNow()), cancellationToken);
+            var now = time.GetUtcNow();
+            await preferences.UpdateAsync(user.Id, p =>
+            {
+                if (legal.Enabled)
+                {
+                    p.Terms = new TermsAcceptance(legal.Version, now);
+                }
+
+                if (askedForNews)
+                {
+                    p.ProductNews = new ProductNewsChoice(request.ProductNews, now);
+                }
+            }, cancellationToken);
         }
+
+        // Their first sign-in from this browser isn't a "new sign-in" to warn them about.
+        knownDevices.Remember(user, httpContext);
 
         return (TypedResults.Created(), [new SendEmailConfirmation(user.Id, ClientUrl.For(configuration, httpContext))]);
     }

@@ -6,13 +6,19 @@ export type LoginRefusal = 'EmailNotConfirmed' | 'LockedOut' | 'TwoFactorRequire
 
 export type LoginResult = { ok: true } | { ok: false; error: string; reason?: LoginRefusal; twoFactorTicket?: string }
 
+// What the person chose at sign-up. acceptedTermsVersion: the version of the terms they ticked to
+// accept, when the app has them. productNews: whether they ticked "Send me product news".
+export interface RegisterChoices {
+  acceptedTermsVersion?: number
+  productNews?: boolean
+}
+
 export interface AuthContextValue {
   isAuthenticated: boolean
   // Signing back in with the cookie after a reload or in a new tab: not known yet whether signed in.
   isRestoring: boolean
   login: (email: string, password: string) => Promise<LoginResult>
-  // acceptedTermsVersion: the version of the terms they ticked to accept, when the app has them.
-  register: (email: string, password: string, acceptedTermsVersion?: number) => Promise<{ ok: true } | { ok: false; error: string }>
+  register: (email: string, password: string, choices?: RegisterChoices) => Promise<{ ok: true } | { ok: false; error: string }>
   logout: () => Promise<void>
 }
 

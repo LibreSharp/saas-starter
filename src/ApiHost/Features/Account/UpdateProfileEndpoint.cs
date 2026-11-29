@@ -10,7 +10,9 @@ using Wolverine.Http;
 
 namespace ApiHost.Features.Account;
 
-public record UpdateProfileRequest(string Email, string? DisplayName);
+// CurrentPassword and TwoFactorCode: needed only to change the email address, as for deleting the
+// account (TwoFactor.ConfirmItsYouAsync): whoever controls the email can reset the password.
+public record UpdateProfileRequest(string Email, string? DisplayName, string? CurrentPassword = null, string? TwoFactorCode = null);
 
 public class UpdateProfileRequestValidator : AbstractValidator<UpdateProfileRequest>
 {
@@ -51,6 +53,11 @@ public static class UpdateProfileEndpoint
             {
                 var error = new IdentityErrorDescriber().DuplicateEmail(request.Email);
                 return (IdentityResultExtensions.ValidationProblem(error.Code, error.Description), []);
+            }
+
+            if (await userManager.ConfirmItsYouAsync(user, request.CurrentPassword, request.TwoFactorCode, nameof(UpdateProfileRequest.CurrentPassword)) is { } notConfirmed)
+            {
+                return (notConfirmed, []);
             }
 
             messages.Add(new SendEmailChangeConfirmation(user.Id, request.Email, ClientUrl.For(configuration, httpContext)));

@@ -4,6 +4,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { LegalDocuments } from '../legal/LegalLinks'
 import { useLegalOptions } from '../legal/legalQueries'
+import { useAuthOptions } from './authQueries'
 import { useAuth } from './useAuth'
 
 export function RegisterForm({ onSuccess }: { onSuccess?: (email: string) => void }) {
@@ -17,6 +18,10 @@ export function RegisterForm({ onSuccess }: { onSuccess?: (email: string) => voi
   const legal = useLegalOptions().data
   const [accepted, setAccepted] = useState(false)
   const acceptId = useId()
+  // An unticked box, separate from the terms (Accounts:AskForProductNews).
+  const askForNews = useAuthOptions().data?.productNews ?? false
+  const [productNews, setProductNews] = useState(false)
+  const newsId = useId()
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -27,7 +32,10 @@ export function RegisterForm({ onSuccess }: { onSuccess?: (email: string) => voi
     setSubmitting(true)
     setError(null)
 
-    const result = await register(email, password, legal?.enabled ? legal.version : undefined)
+    const result = await register(email, password, {
+      acceptedTermsVersion: legal?.enabled ? legal.version : undefined,
+      productNews: askForNews ? productNews : undefined,
+    })
     setSubmitting(false)
 
     if (!result.ok) {
@@ -65,6 +73,13 @@ export function RegisterForm({ onSuccess }: { onSuccess?: (email: string) => voi
           <label htmlFor={acceptId}>
             I agree to <LegalDocuments termsUrl={legal.termsUrl} privacyUrl={legal.privacyUrl} />
           </label>
+        </div>
+      )}
+
+      {askForNews && (
+        <div className="flex items-start gap-2 text-sm">
+          <Checkbox id={newsId} checked={productNews} onCheckedChange={(value) => setProductNews(value === true)} className="mt-0.5" />
+          <label htmlFor={newsId}>Send me product news (you can change this in Settings)</label>
         </div>
       )}
 

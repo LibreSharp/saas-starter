@@ -30,6 +30,8 @@ public static class AcceptInvitationEndpoint
         AcceptInvitationRequest request,
         UserManager<ApplicationUser> userManager,
         TokenIssuer tokenIssuer,
+        KnownDevices knownDevices,
+        HttpContext httpContext,
         CancellationToken cancellationToken)
     {
         var user = await userManager.FindByIdAsync(request.UserId);
@@ -49,6 +51,7 @@ public static class AcceptInvitationEndpoint
 
         user.EmailConfirmed = true;
         await userManager.UpdateAsync(user);
+        knownDevices.Remember(user, httpContext);
         return TypedResults.Ok(await tokenIssuer.IssueAsync(user, cancellationToken));
     }
 }

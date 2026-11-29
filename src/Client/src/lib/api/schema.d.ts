@@ -2028,6 +2028,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account/product-news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * PUT_api_account_product_news
+         * @description PUT_api_account_product_news
+         */
+        put: operations["PUT_api_account_product_news"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account/sessions": {
         parameters: {
             query?: never;
@@ -2410,6 +2430,7 @@ export interface components {
             allowRegistration: boolean;
             externalProviders: components["schemas"]["ExternalProvider"][];
             gravatar: boolean;
+            productNews: boolean;
         };
         BillingSummary: {
             planId: string;
@@ -2492,7 +2513,8 @@ export interface components {
             requireTwoFactor: boolean;
         };
         DeleteAccountRequest: {
-            password: string;
+            password: null | string;
+            twoFactorCode?: null | string;
         };
         DeliverySummary: {
             /** Format: uuid */
@@ -2646,6 +2668,8 @@ export interface components {
             displayName: null | string;
             roles: string[];
             pictureUrl: null | string;
+            hasPassword: boolean;
+            twoFactorEnabled: boolean;
         };
         NotificationList: {
             notifications: components["schemas"]["NotificationSummary"][];
@@ -2740,6 +2764,11 @@ export interface components {
             /** Format: int64 */
             monthlyAmount: number | string;
         };
+        ProductNewsChoice: {
+            subscribed: boolean;
+            /** Format: date-time */
+            chosenAt: string;
+        };
         RecoveryCodesResponse: {
             recoveryCodes: string[];
         };
@@ -2765,6 +2794,8 @@ export interface components {
             password: string;
             /** Format: int32 */
             acceptedTermsVersion?: null | number | string;
+            /** @default false */
+            productNews: boolean;
         };
         RemindTodo: {
             /** Format: int32 */
@@ -2797,6 +2828,9 @@ export interface components {
             version: number | string;
             analytics: boolean;
             marketing: boolean;
+        };
+        SaveProductNewsRequest: {
+            subscribed: boolean;
         };
         SaveThemeRequest: {
             theme: string;
@@ -2910,6 +2944,8 @@ export interface components {
         UpdateProfileRequest: {
             email: string;
             displayName: null | string;
+            currentPassword?: null | string;
+            twoFactorCode?: null | string;
         };
         UpdateProfileResponse: {
             profile: components["schemas"]["MeResponse"];
@@ -2928,6 +2964,7 @@ export interface components {
             consent?: null | components["schemas"]["CookieConsent"];
             theme?: null | string;
             terms?: null | components["schemas"]["TermsAcceptance"];
+            productNews?: null | components["schemas"]["ProductNewsChoice"];
         };
         WebhookEventType: {
             type: string;
@@ -6531,6 +6568,30 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    PUT_api_account_product_news: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveProductNewsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductNewsChoice"];
                 };
             };
         };

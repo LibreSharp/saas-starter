@@ -67,6 +67,7 @@ public static class ExternalLoginEndpoints
         ExternalLoginService externalLogins,
         TokenIssuer tokenIssuer,
         TwoFactorTickets twoFactorTickets,
+        KnownDevices knownDevices,
         IConfiguration configuration,
         CancellationToken cancellationToken)
     {
@@ -105,10 +106,20 @@ public static class ExternalLoginEndpoints
         OutgoingMessages messages = result.LinkedToExistingAccount ? [Linked(result.User, provider, configuration, httpContext)] : [];
 
         // With two-factor on, the client asks for a code and sends it with this ticket to
-        // POST /api/auth/two-factor, as after a password.
+        // POST /api/auth/two-factor, as after a password (which checks the device).
         if (await userManager.GetTwoFactorEnabledAsync(result.User))
         {
             return (ToClient(configuration, httpContext, "external-login", ("twoFactorTicket", twoFactorTickets.Create(result.User))), messages);
+        }
+
+        // A new device gets an email (Identity/KnownDevices.cs), unless the account was just made.
+        if (result.Created)
+        {
+            knownDevices.Remember(result.User, httpContext);
+        }
+        else if (knownDevices.SignedIn(result.User, httpContext) is { } newDevice)
+        {
+            messages.Add(newDevice);
         }
 
         // A full page load, so no X-Refresh-Token-Cookie header: the token comes back here, and

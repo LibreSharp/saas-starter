@@ -36,7 +36,7 @@ public record RecoveryCodesResponse(IReadOnlyList<string> RecoveryCodes);
 // session left open can't turn it off. Each change is emailed to the user (SecurityNotices.cs).
 public static class TwoFactorEndpoints
 {
-    private const string WrongCode = "That code didn't work. Check the time on your phone is right, and try the newest code.";
+    private const string WrongCode = TwoFactor.WrongCodeMessage;
 
     [Authorize]
     [WolverineGet("/api/account/two-factor")]

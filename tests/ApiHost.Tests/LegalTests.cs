@@ -147,6 +147,7 @@ public class LegalTests(AppFixture fixture)
             services.GetRequiredService<IOptionsSnapshot<AccountOptions>>(),
             legal,
             services.GetRequiredService<IUserPreferencesStore>(),
+            services.GetRequiredService<KnownDevices>(),
             TimeProvider.System,
             services.GetRequiredService<IConfiguration>(),
             new DefaultHttpContext { RequestServices = services },

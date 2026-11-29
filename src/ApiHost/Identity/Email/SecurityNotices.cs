@@ -19,9 +19,11 @@ public enum SecurityChange
     RecoveryCodesReplaced,
     PasskeyAdded,
     SignInLinked,
+    NewSignIn,
 }
 
-// Detail: the passkey's name, the provider (Google, GitHub), or the new email address.
+// Detail: the passkey's name, the provider (Google, GitHub), the new email address, or the device
+// ("Chrome on Windows").
 // To: where to send it instead of the account's email (the old address, when the email changed).
 public record SendSecurityNotice(string UserId, SecurityChange Change, string ClientUrl, string? Detail = null, string? To = null);
 
@@ -45,9 +47,12 @@ public static class SecurityNoticeHandler
         }
 
         var (subject, what) = Describe(message.Change, message.Detail);
-        var ifNotYou = message.Change == SecurityChange.PasswordReset
-            ? "If you didn't do this, contact us straight away."
-            : $"If you didn't do this, reset your password straight away at {message.ClientUrl}/forgot-password, and contact us.";
+        var ifNotYou = message.Change switch
+        {
+            SecurityChange.PasswordReset => "If you didn't do this, contact us straight away.",
+            SecurityChange.NewSignIn => $"If this wasn't you, sign that device out straight away in Settings at {message.ClientUrl}/settings, change your password, and turn on two-factor authentication.",
+            _ => $"If you didn't do this, reset your password straight away at {message.ClientUrl}/forgot-password, and contact us.",
+        };
         await emailSender.SendAsync(new EmailMessage(to, subject, $"""
             {what}
 
@@ -68,6 +73,7 @@ public static class SecurityNoticeHandler
         SecurityChange.RecoveryCodesReplaced => ("You have new recovery codes", "New two-factor recovery codes were just made for your account. The old ones no longer work."),
         SecurityChange.PasskeyAdded => ("A passkey was added", $"A passkey ({detail}) was just added to your account. It can be used to log in."),
         SecurityChange.SignInLinked => ($"{detail} sign-in was added", $"Your {detail} account was just linked to your account. It can be used to log in."),
+        SecurityChange.NewSignIn => ("A new sign-in to your account", $"Your account was just signed in to from a device it hasn't been used on before: {detail}."),
         _ => throw new ArgumentOutOfRangeException(nameof(change), change, message: null),
     };
 }

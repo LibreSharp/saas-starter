@@ -4,7 +4,7 @@ import { api, restoreSession } from '../../lib/api/client'
 import { getTokens, isRestoring, setTokens, subscribeTokens } from '../../lib/api/authTokens'
 import { problemMessage } from '../../lib/api/problemDetails'
 import { authOptionsKey } from './authQueries'
-import { AuthContext, type LoginRefusal, type LoginResult } from './useAuth'
+import { AuthContext, type LoginRefusal, type LoginResult, type RegisterChoices } from './useAuth'
 
 const signedOut = () => null
 const notRestoring = () => false
@@ -45,8 +45,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { ok: true }
   }, [])
 
-  const register = useCallback(async (email: string, password: string, acceptedTermsVersion?: number) => {
-    const { error, response } = await api.POST('/api/auth/register', { body: { email, password, acceptedTermsVersion } })
+  const register = useCallback(async (email: string, password: string, choices: RegisterChoices = {}) => {
+    const { error, response } = await api.POST('/api/auth/register', { body: { email, password, acceptedTermsVersion: choices.acceptedTermsVersion, productNews: choices.productNews ?? false } })
     if (!response.ok) {
       return { ok: false as const, error: problemMessage(error, 'Registration failed') }
     }

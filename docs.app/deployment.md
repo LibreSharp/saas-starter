@@ -69,6 +69,8 @@ Set these with environment variables (or any ASP.NET Core configuration source):
 | `Accounts__AuthAttemptsPerMinute` | Sign-in and account attempts allowed per client address per minute |
 | `Accounts__RequireTwoFactorForAdmins` | `true` to let admins use the back office only with two-factor authentication (or passkeys only) on their account (default `false`, [more](accounts.md#two-factor-authentication)) |
 | `Accounts__TwoFactorIssuer` | The name authenticator apps show next to the account (default: the app's name) |
+| `Accounts__RejectBreachedPasswords` | `true` to refuse new passwords known from data breaches, checked with Have I Been Pwned without sending the password (default `false`, [more](accounts.md#breached-passwords)). The server must be able to reach `api.pwnedpasswords.com` |
+| `Accounts__AskForProductNews` | `false` if the app doesn't send product news: hides the "Send me product news" box at sign-up and in Settings (default `true`, [more](accounts.md#product-news)) |
 | `Pictures__UploadsPerMinute` | Picture, logo and attachment uploads allowed per user per minute (default 10) |
 | `Pictures__Gravatar` | `true` to show people's Gravatar when they haven't uploaded a picture (default `false`, [why](accounts.md#profile-pictures)) |
 | `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret` | Optional: turns on "Continue with Google" ([how-to](how-to/set-up-external-sign-in.md)) |

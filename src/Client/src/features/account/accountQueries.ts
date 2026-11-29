@@ -38,11 +38,12 @@ export function usePreferences() {
 }
 
 // Saves the display name straight away. A new email is only used once the link sent to it is
-// opened, so the result says where that link went (confirmationSentTo).
+// opened, so the result says where that link went (confirmationSentTo). Changing the email needs
+// the password and, with two-factor on, a code (me.hasPassword, me.twoFactorEnabled).
 export function useUpdateProfile() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (profile: { email: string; displayName: string | null }) => {
+    mutationFn: async (profile: { email: string; displayName: string | null; currentPassword?: string; twoFactorCode?: string }) => {
       const { data, error, response } = await api.PUT('/api/account/profile', { body: profile })
       if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not save your profile.'))
       return data
@@ -93,12 +94,28 @@ export function useChangePassword() {
   })
 }
 
+// Needs the password, if the account has one, and a code with two-factor on.
 export function useDeleteAccount() {
   return useMutation({
-    mutationFn: async (password: string) => {
-      const { error, response } = await api.POST('/api/account/delete', { body: { password } })
+    mutationFn: async (confirmation: { password?: string; twoFactorCode?: string }) => {
+      const { error, response } = await api.POST('/api/account/delete', {
+        body: { password: confirmation.password ?? null, twoFactorCode: confirmation.twoFactorCode ?? null },
+      })
       if (!response.ok) throw new Error(problemMessage(error, 'Could not delete your account.'))
     },
+  })
+}
+
+// Product news on or off (Settings → Preferences), when the app asks for it (authOptions.productNews).
+export function useSaveProductNews() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (subscribed: boolean) => {
+      const { data, error, response } = await api.PUT('/api/account/product-news', { body: { subscribed } })
+      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not save your choice.'))
+      return data
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: accountKeys.preferences }),
   })
 }
 

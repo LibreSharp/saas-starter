@@ -1,15 +1,18 @@
 import { useId } from 'react'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Section } from '../../components/Section'
 import { ThemeSelect } from '../../components/ThemeSelect'
 import { openConsentSettings, useConsent, type ConsentChoice } from '../consent/consent'
 import { useConsentOptions } from '../consent/consentQueries'
 import { LegalDocuments } from '../legal/LegalLinks'
 import { useLegalOptions } from '../legal/legalQueries'
-import { usePreferences } from './accountQueries'
+import { useAuthOptions } from '../auth/authQueries'
+import { usePreferences, useSaveProductNews } from './accountQueries'
 
-// Settings: the theme, the cookie choice and the accepted terms, which are also in the footer and
-// the terms prompt. Saving them to the account is PreferencesSync's job.
+// Settings: the theme, the cookie choice, product news and the accepted terms. The cookie choice and
+// terms are also in the footer and the terms prompt; saving them to the account is
+// PreferencesSync's job.
 export function PreferencesSection() {
   const themeId = useId()
   return (
@@ -24,6 +27,7 @@ export function PreferencesSection() {
           </div>
         </div>
         <CookiePreference />
+        <ProductNewsPreference />
         <TermsPreference />
       </div>
     </Section>
@@ -52,6 +56,36 @@ function CookiePreference() {
       <Button variant="outline" type="button" onClick={openConsentSettings}>
         Cookie settings
       </Button>
+    </div>
+  )
+}
+
+// Only when the app asks (Accounts:AskForProductNews). Unticked unless they said yes.
+function ProductNewsPreference() {
+  const id = useId()
+  const options = useAuthOptions()
+  const preferences = usePreferences()
+  const save = useSaveProductNews()
+  if (!options.data?.productNews || !preferences.data) return null
+  const choice = preferences.data.productNews
+  return (
+    <div className="text-sm">
+      <div className="flex items-start gap-2">
+        <Checkbox
+          id={id}
+          className="mt-0.5"
+          checked={choice?.subscribed ?? false}
+          disabled={save.isPending}
+          onCheckedChange={(value) => save.mutate(value === true)}
+        />
+        <label htmlFor={id}>
+          <span className="block">Send me product news</span>
+          <span className="text-muted-foreground">
+            New features and offers, by email. {choice && `Changed on ${new Date(choice.chosenAt).toLocaleDateString()}.`}
+          </span>
+        </label>
+      </div>
+      {save.error && <p role="alert" className="mt-2 text-destructive">{save.error.message}</p>}
     </div>
   )
 }

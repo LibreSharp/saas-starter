@@ -116,6 +116,6 @@ describe('Signing up with terms', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
     expect(await screen.findByText('Page /login')).toBeInTheDocument()
-    expect(sent).toEqual({ email: 'ada@example.com', password: 'P@ssword123!', acceptedTermsVersion: 2 })
+    expect(sent).toEqual({ email: 'ada@example.com', password: 'P@ssword123!', acceptedTermsVersion: 2, productNews: false })
   })
 })

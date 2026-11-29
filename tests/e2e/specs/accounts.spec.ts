@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { attachDownloadAndRemoveAFile, linkFromEmail, logIn, logOut, newEmail, openFromNav, password, register, signUp } from './helpers'
+import { attachDownloadAndRemoveAFile, emailSubjects, linkFromEmail, logIn, logOut, newEmail, openFromNav, password, register, signUp } from './helpers'
 
 // Accounts: registration with the real confirmation email, sessions, settings and lockout.
 
@@ -80,6 +80,37 @@ test('the display name changed in Settings shows in the header', async ({ page }
 
   await expect(page.getByText('Profile saved.')).toBeVisible()
   await expect(page.getByRole('banner').getByText('Ada Lovelace')).toBeVisible()
+})
+
+test('a sign-in from another browser is emailed, but not one from the browser that signed up', async ({ page, browser }) => {
+  const email = await signUp(page)
+  await logOut(page)
+  await logIn(page, email)
+  await expect(page.getByRole('heading', { name: 'Todos' })).toBeVisible()
+
+  const elsewhere = await browser.newPage()
+  await logIn(elsewhere, email)
+  await expect(elsewhere.getByRole('heading', { name: 'Todos' })).toBeVisible()
+
+  const newSignIns = async () => (await emailSubjects(email)).filter((subject) => subject === 'A new sign-in to your account').length
+  await expect.poll(newSignIns, { timeout: 20_000 }).toBe(1)
+  await elsewhere.close()
+})
+
+test('changing the email asks for the password', async ({ page }) => {
+  await signUp(page)
+  await openFromNav(page, 'Settings')
+  const profile = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Profile' }) })
+
+  const newAddress = newEmail('changed')
+  await profile.getByLabel('Email (you log in with this)').fill(newAddress)
+  await profile.getByLabel("Your password, to confirm it's you").fill('wrong-password')
+  await profile.getByRole('button', { name: 'Save profile' }).click()
+  await expect(profile.getByText('The password is incorrect.')).toBeVisible()
+
+  await profile.getByLabel("Your password, to confirm it's you").fill(password)
+  await profile.getByRole('button', { name: 'Save profile' }).click()
+  await expect(profile.getByText(`open the link we've sent to ${newAddress}`)).toBeVisible()
 })
 
 test('an uploaded profile picture is cropped, resized and shown in the header', async ({ page }) => {

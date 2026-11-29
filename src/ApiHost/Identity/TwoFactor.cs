@@ -20,6 +20,55 @@ public static class TwoFactor
 {
     public const int RecoveryCodeCount = 10;
 
+    public const string WrongCodeMessage = "That code didn't work. Check the time on your phone is right, and try the newest code.";
+
+    // Before a change that someone with only a stolen session (a browser left signed in, or a
+    // copied token) mustn't be able to make: a new email address, or deleting the account. It
+    // asks for the password, if the account has one, and a code if two-factor authentication is
+    // on. Wrong ones count towards the same lockout as at login, so they can't be guessed. Null
+    // when they match; otherwise the problem, under passwordField or TwoFactorCodeField.
+    public static async Task<Microsoft.AspNetCore.Http.HttpResults.ValidationProblem?> ConfirmItsYouAsync(
+        this UserManager<ApplicationUser> userManager, ApplicationUser user, string? password, string? twoFactorCode, string passwordField)
+    {
+        if (await userManager.IsLockedOutAsync(user))
+        {
+            return IdentityResultExtensions.ValidationProblem(passwordField, "Too many failed attempts. Try again later.");
+        }
+
+        if (await userManager.HasPasswordAsync(user))
+        {
+            if (string.IsNullOrEmpty(password))
+            {
+                return IdentityResultExtensions.ValidationProblem(passwordField, "Enter your password to confirm.");
+            }
+
+            if (!await userManager.CheckPasswordAsync(user, password))
+            {
+                await userManager.AccessFailedAsync(user);
+                return IdentityResultExtensions.ValidationProblem(passwordField, "The password is incorrect.");
+            }
+        }
+
+        if (await userManager.GetTwoFactorEnabledAsync(user))
+        {
+            if (string.IsNullOrWhiteSpace(twoFactorCode))
+            {
+                return IdentityResultExtensions.ValidationProblem(TwoFactorCodeField, "Enter the code from your authenticator app.");
+            }
+
+            if (!await userManager.VerifyTwoFactorCodeAsync(user, twoFactorCode))
+            {
+                await userManager.AccessFailedAsync(user);
+                return IdentityResultExtensions.ValidationProblem(TwoFactorCodeField, WrongCodeMessage);
+            }
+        }
+
+        await userManager.ResetAccessFailedCountAsync(user);
+        return null;
+    }
+
+    public const string TwoFactorCodeField = "TwoFactorCode";
+
     // A code from the authenticator app, or one of the recovery codes (which is then used up).
     // Spaces are ignored, and recovery codes may be typed in lower case.
     public static async Task<bool> VerifyTwoFactorCodeAsync(this UserManager<ApplicationUser> userManager, ApplicationUser user, string code)

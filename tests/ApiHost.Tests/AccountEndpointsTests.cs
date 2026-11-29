@@ -91,7 +91,7 @@ public class AccountEndpointsTests
         var newEmail = NewEmail();
         await _fixture.Host.ExecuteAndWaitAsync(() => _fixture.Host.Scenario(s =>
         {
-            s.Put.Json(new UpdateProfileRequest(newEmail, null)).ToUrl("/api/account/profile");
+            s.Put.Json(new UpdateProfileRequest(newEmail, null, Password)).ToUrl("/api/account/profile");
             s.WithBearerToken(tokens.AccessToken);
             s.StatusCodeShouldBeOk();
         }));

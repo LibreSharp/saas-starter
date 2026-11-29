@@ -45,6 +45,40 @@ function Result({ error, success }: { error: Error | null; success?: string | fa
   return null
 }
 
+// What changing the email or deleting the account asks for, so a stolen session alone can't: the
+// password if the account has one, and a code if two-factor authentication is on (the API's
+// TwoFactor.ConfirmItsYouAsync).
+function ConfirmItsYou({
+  hasPassword,
+  twoFactorEnabled,
+  password,
+  code,
+  onPassword,
+  onCode,
+}: {
+  hasPassword: boolean
+  twoFactorEnabled: boolean
+  password: string
+  code: string
+  onPassword: (value: string) => void
+  onCode: (value: string) => void
+}) {
+  return (
+    <>
+      {hasPassword && (
+        <Field label="Your password, to confirm it's you">
+          <Input type="password" required autoComplete="current-password" value={password} onChange={(e) => onPassword(e.target.value)} />
+        </Field>
+      )}
+      {twoFactorEnabled && (
+        <Field label="Code from your authenticator app (or a recovery code)">
+          <Input required autoComplete="one-time-code" value={code} onChange={(e) => onCode(e.target.value)} />
+        </Field>
+      )}
+    </>
+  )
+}
+
 function ProfileSection() {
   const me = useMe()
   const update = useUpdateProfile()
@@ -53,6 +87,8 @@ function ProfileSection() {
   const options = useAuthOptions()
   const [email, setEmail] = useState<string | null>(null)
   const [displayName, setDisplayName] = useState<string | null>(null)
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [twoFactorCode, setTwoFactorCode] = useState('')
 
   if (me.isPending) return <Section title="Profile"><p className="text-muted-foreground">Loading…</p></Section>
   if (me.isError) return <Section title="Profile"><Result error={me.error} /></Section>
@@ -60,11 +96,23 @@ function ProfileSection() {
   // Show what the user typed, or the saved values until they type.
   const emailValue = email ?? me.data.email
   const displayNameValue = displayName ?? me.data.displayName ?? ''
+  // As the API compares them.
+  const changingEmail = emailValue !== me.data.email
 
   function save(event: FormEvent) {
     event.preventDefault()
-    // Back to the saved email: a new one only applies once it's confirmed.
-    update.mutate({ email: emailValue, displayName: displayNameValue || null }, { onSuccess: () => setEmail(null) })
+    const confirmation = changingEmail ? { currentPassword: currentPassword || undefined, twoFactorCode: twoFactorCode || undefined } : {}
+    update.mutate(
+      { email: emailValue, displayName: displayNameValue || null, ...confirmation },
+      {
+        // Back to the saved email: a new one only applies once it's confirmed.
+        onSuccess: () => {
+          setEmail(null)
+          setCurrentPassword('')
+          setTwoFactorCode('')
+        },
+      },
+    )
   }
 
   const sentTo = update.data?.confirmationSentTo
@@ -90,6 +138,16 @@ function ProfileSection() {
         <Field label="Email (you log in with this)">
           <Input type="email" required value={emailValue} onChange={(e) => setEmail(e.target.value)} />
         </Field>
+        {changingEmail && (
+          <ConfirmItsYou
+            hasPassword={me.data.hasPassword}
+            twoFactorEnabled={me.data.twoFactorEnabled}
+            password={currentPassword}
+            code={twoFactorCode}
+            onPassword={setCurrentPassword}
+            onCode={setTwoFactorCode}
+          />
+        )}
         <Field label="Display name (optional)">
           <Input value={displayNameValue} maxLength={100} onChange={(e) => setDisplayName(e.target.value)} />
         </Field>
@@ -293,13 +351,24 @@ function SignInMethodsSection() {
 }
 
 function DeleteAccountSection() {
+  const me = useMe()
   const deleteAccount = useDeleteAccount()
   const navigate = useNavigate()
   const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
+  const [typedEmail, setTypedEmail] = useState('')
+  // Until the account has loaded, ask for the password, as most accounts have one.
+  const hasPassword = me.data?.hasPassword ?? true
+  const twoFactorEnabled = me.data?.twoFactorEnabled ?? false
+  // With nothing else to ask for (signing in only with Google, GitHub or a passkey), typing the
+  // email address makes sure it isn't deleted with one click.
+  const askForEmail = !hasPassword && !twoFactorEnabled
+  const emailMatches = !askForEmail || typedEmail.trim().toLowerCase() === me.data?.email.toLowerCase()
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    deleteAccount.mutate(password, {
+    if (!emailMatches) return
+    deleteAccount.mutate({ password: password || undefined, twoFactorCode: code || undefined }, {
       onSuccess: () => {
         // Leave the protected page before signing out, so the redirect goes home, not to /login.
         navigate('/', { replace: true, state: { notice: 'Your account has been deleted.' } satisfies HomeLocationState })
@@ -314,13 +383,23 @@ function DeleteAccountSection() {
         This permanently deletes your account and all your todos. It can't be undone.
       </p>
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Enter your password to confirm">
-          <Input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </Field>
+        <ConfirmItsYou
+          hasPassword={hasPassword}
+          twoFactorEnabled={twoFactorEnabled}
+          password={password}
+          code={code}
+          onPassword={setPassword}
+          onCode={setCode}
+        />
+        {askForEmail && (
+          <Field label="Type your email address to confirm">
+            <Input type="email" required autoComplete="off" value={typedEmail} onChange={(e) => setTypedEmail(e.target.value)} />
+          </Field>
+        )}
         <Result error={deleteAccount.error} />
         <Button variant="destructive"
           type="submit"
-          disabled={deleteAccount.isPending}
+          disabled={deleteAccount.isPending || !emailMatches}
         >
           Delete my account
         </Button>

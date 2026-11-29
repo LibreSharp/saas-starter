@@ -25,6 +25,8 @@ public class SaveThemeRequestValidator : AbstractValidator<SaveThemeRequest>
 
 public record AcceptTermsRequest(int Version);
 
+public record SaveProductNewsRequest(bool Subscribed);
+
 // The signed-in user's preferences (Identity/UserPreferences.cs). Give a new preference its own
 // PUT, as consent has, so each one is validated on its own and two pages saving different
 // preferences don't overwrite each other's.
@@ -95,5 +97,17 @@ public static class PreferenceEndpoints
         var accepted = new TermsAcceptance(request.Version, time.GetUtcNow());
         await store.UpdateAsync(user.GetUserId(), preferences => preferences.Terms = accepted, cancellationToken);
         return TypedResults.Ok(accepted);
+    }
+
+    // Product news on or off (Settings → Preferences), with when they chose, as a record of their
+    // consent.
+    [Authorize]
+    [WolverinePut("/api/account/product-news")]
+    public static async Task<Ok<ProductNewsChoice>> SaveProductNews(
+        SaveProductNewsRequest request, ClaimsPrincipal user, IUserPreferencesStore store, TimeProvider time, CancellationToken cancellationToken)
+    {
+        var choice = new ProductNewsChoice(request.Subscribed, time.GetUtcNow());
+        await store.UpdateAsync(user.GetUserId(), preferences => preferences.ProductNews = choice, cancellationToken);
+        return TypedResults.Ok(choice);
     }
 }

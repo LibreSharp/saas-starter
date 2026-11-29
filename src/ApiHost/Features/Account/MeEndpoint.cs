@@ -9,10 +9,14 @@ using Wolverine.Http;
 namespace ApiHost.Features.Account;
 
 // PictureUrl: the uploaded profile picture, or null (the client then shows the Gravatar or initials).
-public record MeResponse(string UserId, string Email, string? DisplayName, IReadOnlyList<string> Roles, string? PictureUrl)
+// HasPassword and TwoFactorEnabled: what Settings asks for before changing the email or deleting
+// the account (TwoFactor.ConfirmItsYouAsync).
+public record MeResponse(
+    string UserId, string Email, string? DisplayName, IReadOnlyList<string> Roles, string? PictureUrl, bool HasPassword, bool TwoFactorEnabled)
 {
     public static async Task<MeResponse> FromAsync(ApplicationUser user, UserManager<ApplicationUser> userManager)
-        => new(user.Id, user.Email ?? string.Empty, user.DisplayName, [.. await userManager.GetRolesAsync(user)], PictureFiles.Url(user.PictureKey));
+        => new(user.Id, user.Email ?? string.Empty, user.DisplayName, [.. await userManager.GetRolesAsync(user)], PictureFiles.Url(user.PictureKey),
+            await userManager.HasPasswordAsync(user), await userManager.GetTwoFactorEnabledAsync(user));
 }
 
 public static class MeEndpoint

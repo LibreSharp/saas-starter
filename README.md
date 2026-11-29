@@ -223,7 +223,8 @@ dotnet new saas-starter -n MyApp --Persistence efcore --Auth identity
   Wolverine handler, so they go through the durable outbox and are retried. In Development,
   [Mailpit](https://github.com/axllent/mailpit) catches them.
 - **Account settings:** display name, email (after confirming the new one), password, passkeys,
-  linked Google/GitHub accounts, and account deletion (which deletes the user's data through an
+  linked Google/GitHub accounts, a product news opt-in (also at sign-up, unticked), and account
+  deletion (which deletes the user's data through an
   `AccountDeleted` message each feature handles).
 - **Profile pictures:** upload one in Settings (cropped and resized in the browser, so the server
   needs no image library), else their initials (or their Gravatar, if you turn it on);
@@ -245,6 +246,10 @@ dotnet new saas-starter -n MyApp --Persistence efcore --Auth identity
 - **Two-factor authentication** with an authenticator app (Identity's TOTP support): a QR code in
   Settings, recovery codes, a code step after the password or Google/GitHub, an admin action for
   lost phones, and a setting that requires it for back office admins.
+- **Account security:** emails when sign-in details change or a new device signs in; Settings →
+  Sessions to sign out other devices; the password (and a code, with two-factor) asked again
+  before changing the email or deleting the account; and, if turned on, refusing passwords known
+  from data breaches (Have I Been Pwned, without sending the password).
 - **Account lockout** with Identity's lockout, which also stops refresh tokens.
 
 ### Organisations (`--Auth saas`)

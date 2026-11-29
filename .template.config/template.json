@@ -210,6 +210,8 @@
             "tests/ApiHost.Tests/AccountLockoutTests.cs",
             "tests/ApiHost.Tests/TwoFactorTests.cs",
             "tests/ApiHost.Tests/SessionTests.cs",
+            "tests/ApiHost.Tests/AccountProtectionTests.cs",
+            "tests/ApiHost.Tests/FakePwnedPasswords.cs",
             "tests/ApiHost.Tests/AdminEndpointsTests.cs",
             "tests/ApiHost.Tests/ExternalLoginTests.cs",
             "tests/ApiHost.Tests/EndpointSecurityTests.cs",

@@ -31,6 +31,13 @@ export async function linkFromEmail(to: string, page: string): Promise<string> {
   return link!
 }
 
+// The subjects of every email sent to this address so far, from Mailpit.
+export async function emailSubjects(to: string): Promise<string[]> {
+  const search = await fetch(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`)
+  const { messages } = (await search.json()) as { messages: { Subject: string }[] }
+  return messages.map((message) => message.Subject)
+}
+
 export async function register(page: Page, email: string) {
   await page.goto('/register')
   await page.getByPlaceholder('Email').fill(email)

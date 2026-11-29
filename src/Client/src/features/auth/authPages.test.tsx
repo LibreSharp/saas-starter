@@ -43,6 +43,28 @@ describe('RegisterPage', () => {
     expect(router.state.location.state).toMatchObject({ notice: expect.stringContaining('confirmation link to ada@example.com') })
   })
 
+  it('asks about product news with an unticked box, when the app asks', async () => {
+    let sent: unknown
+    server.use(
+      authOptionsHandler({ productNews: true }),
+      http.post('*/api/auth/register', async ({ request }) => {
+        sent = await request.json()
+        return new HttpResponse(null, { status: 201 })
+      }),
+    )
+    renderWithAuth([{ path: '/register', element: <RegisterPage /> }, ...elsewhere], '/register')
+
+    const news = await screen.findByRole('checkbox', { name: /Send me product news/ })
+    expect(news).not.toBeChecked()
+    await userEvent.type(screen.getByPlaceholderText('Email'), 'ada@example.com')
+    await userEvent.type(screen.getByPlaceholderText('Password'), 'P@ssword123!')
+    await userEvent.click(news)
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+    expect(await screen.findByText('Page /login')).toBeInTheDocument()
+    expect(sent).toMatchObject({ email: 'ada@example.com', productNews: true })
+  })
+
   it('says registration is closed when it is', async () => {
     server.use(authOptionsHandler({ allowRegistration: false }))
     renderWithAuth([{ path: '/register', element: <RegisterPage /> }], '/register')

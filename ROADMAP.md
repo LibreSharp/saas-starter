@@ -327,7 +327,7 @@ from that real use rather than designed in advance.
 - [ ] **Interactive cropping** of pictures (choosing which part to keep), if users ask: today the
       centre square is used.
 - [x] **Logos in the back office's organisation lists** (v0.8.0), and on its organisation page.
-- [ ] **Marketing email opt-in** (accounts): an unticked "Send me product news" checkbox at
+- [x] **Marketing email opt-in** (v0.8.0): an unticked "Send me product news" checkbox at
       sign-up, separate from accepting the terms; an on/off switch in Settings → Preferences;
       the choice and when it was made kept in `UserPreferences`, so it's in the data export.
 
@@ -429,6 +429,14 @@ For people who sign in with a password or Google/GitHub; passkeys are already tw
       first); members without it lose access at once (a `tfa` claim, so no extra query), the
       switcher marks the organisation, and the members list shows who has it. Migration
       `AddOrganisationTwoFactor`.
+- [x] **An email for sign-ins from new devices:** a device is known by an encrypted cookie set at
+      sign-in and registration (not by its User-Agent, which many computers share).
+- [x] **Confirming it's you:** changing the email or deleting the account needs the password and,
+      with two-factor on, a code; wrong ones count towards the lockout. Accounts without a password
+      type their email to delete.
+- [x] **Breached passwords refused** (`Accounts:RejectBreachedPasswords`, off by default): Have I
+      Been Pwned's range API, sending only five characters of the SHA-1 hash, with padding; accepted
+      if the service doesn't answer.
 - [x] **Tests:** API tests that work codes out as an app does (setup, sign-in, recovery codes,
       lockout, tickets, turning it off, the admin action and requirement, the data export);
       client tests for the code step, Settings and the back office.

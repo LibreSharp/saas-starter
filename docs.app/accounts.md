@@ -46,12 +46,15 @@ and `features/admin/`. For how each part protects users, see
 - **Confirmation.** Registering emails a link to `/confirm-email`, and login is refused (with a
   "send it again" button) until it's opened.
 - **Email changes.** A new email in Settings is only used once the link sent to it is opened.
+  Asking for one needs the password too, and a code with two-factor on (see
+  [Confirming it's you](#confirming-its-you)).
 - **Password reset.** `/forgot-password` emails a link to `/reset-password`. Resetting also
   confirms the email and lifts a lockout from failed logins.
 - **Security emails.** People are told when their password is changed or reset, their email
   changes (sent to the old address), two-factor authentication is turned on or off (also by an
-  admin), they get new recovery codes, or a passkey or a Google/GitHub sign-in is added. Each
-  says what to do if it wasn't them. They're always sent: they aren't notifications people can
+  admin), they get new recovery codes, a passkey or a Google/GitHub sign-in is added, or someone
+  signs in from a new device (see [New sign-ins](#new-sign-ins)). Each says what to do if it
+  wasn't them. They're always sent: they aren't notifications people can
   turn off. The wording is in `Identity/Email/SecurityNotices.cs`; send one for a new kind of
   change by adding to `SecurityChange` and returning a `SendSecurityNotice`.
 - **How they're sent.** Endpoints don't send email themselves: they return a message
@@ -67,8 +70,32 @@ and `features/admin/`. For how each part protects users, see
 At `/settings`, users choose a profile picture, change their display name and email, change their password (which signs
 out their other sessions), add, rename and remove passkeys, turn
 [two-factor authentication](#two-factor-authentication) on and off, link and unlink Google/GitHub, see
-and sign out their [sessions](#sessions), and delete their account (password required). Settings
-won't remove the last way a user can sign in.
+and sign out their [sessions](#sessions), choose whether they get product news, and delete their
+account. Settings won't remove the last way a user can sign in.
+
+### Confirming it's you
+
+Changing the email address and deleting the account ask again who it is, so someone using a
+browser left signed in, or a stolen access token, can't take the account over or delete it:
+whoever controls the email can reset the password. They need the password (if the account has
+one) and, with two-factor on, a code or recovery code (`TwoFactor.ConfirmItsYouAsync`). Wrong ones
+count towards the [lockout](#lockout). `GET /api/auth/me` says what to ask for (`hasPassword`,
+`twoFactorEnabled`). An account with neither (Google, GitHub or passkeys only) is asked to type its
+email address before deleting, so it isn't deleted with one click.
+
+### New sign-ins
+
+When someone signs in on a device that hasn't signed in to the account before, they get an email:
+"A new sign-in to your account: Chrome on Windows", with what to do if it wasn't them
+(`Identity/KnownDevices.cs`). A device is known when it has the `known_device` cookie naming the
+account: HttpOnly, encrypted, sent only to `/api/auth`, kept for a year, and set at every sign-in
+and at registration (so the first sign-in after signing up isn't reported). The User-Agent alone
+isn't used, as every computer with the same browser version sends the same one. Apps that don't
+keep cookies get the email each time they sign in, which is rarely, as refresh tokens keep them
+signed in.
+
+Accepting an invitation and signing up with Google or GitHub don't send one. The email says the
+browser and system but not where, as the IP address isn't kept.
 
 ### Sessions
 
@@ -100,12 +127,13 @@ handles it to delete that data (see `Features/Todos/DeleteTodosOfDeletedAccountH
 
 Each user has one preferences record (`Identity/UserPreferences.cs`), separate from their account:
 signing in and refreshing tokens don't load it, and it can grow without widening the users table.
-It holds their cookie choices ([analytics](analytics.md)), their theme, and which version of the
-[terms and privacy policy](#terms-and-privacy-policy) they accepted. It's the place for other
+It holds their cookie choices ([analytics](analytics.md)), their theme, which version of the
+[terms and privacy policy](#terms-and-privacy-policy) they accepted, and whether they want
+[product news](#product-news). It's the place for other
 preferences you add, such as a language or time zone.
 
 **Settings → Preferences** shows them: the theme, the cookie choice with a **Cookie settings**
-button (when analytics is on), and when the terms were accepted (when they're set). Add new
+button (when analytics is on), product news, and when the terms were accepted (when they're set). Add new
 preferences there (`features/account/PreferencesSection.tsx`).
 
 The theme (System, Light or Dark, in the footer and Settings) works for everyone: the browser remembers it,
@@ -127,6 +155,19 @@ browser's is saved.
 
 Settings that belong to one feature stay with that feature, such as which notifications are
 emailed (`Notifications/`).
+
+### Product news
+
+Sign-up has an unticked **Send me product news** box, separate from accepting the terms, and
+**Settings → Preferences** a box to change it later. The choice and when it was made are kept in
+the preferences (`ProductNews`: `subscribed` and `chosenAt`), so there's a record of consent and
+it's in "Download your data". People who signed up with Google or GitHub, or were invited, haven't
+been asked (`ProductNews` is null), which counts as no.
+
+The template doesn't send product news itself: send it with your newsletter tool, only to people
+with `ProductNews.Subscribed` true, and include an unsubscribe link that turns it off
+(`PUT /api/account/product-news`). Set `Accounts:AskForProductNews=false` if the app doesn't send
+any.
 
 ## Terms and privacy policy
 
@@ -240,7 +281,8 @@ A feature that stores organisation data registers an `IOrganisationDataSource`, 
 
 ## Lockout
 
-Repeated wrong passwords lock the account for a while (ASP.NET Core Identity's lockout,
+Repeated wrong passwords (or two-factor codes, at sign-in or when [confirming it's
+you](#confirming-its-you)) lock the account for a while (ASP.NET Core Identity's lockout,
 configured in `ConfigureIdentity` in `Identity/IdentityJwtSetup.cs`). While locked, login is
 refused without checking the password, refresh tokens stop working, and resetting the password
 lifts the lock. An admin can also lock an account until they unlock it.
@@ -314,6 +356,8 @@ digits every 30 seconds), used without cookies (`Identity/TwoFactor.cs`).
   two-factor**, recorded in the audit log). Check it's really them first, through some other
   channel.
 - **The name in the authenticator app** is `Accounts:TwoFactorIssuer` (the app's name by default).
+- **Changing the email or deleting the account needs a code** as well as the password (see
+  [Confirming it's you](#confirming-its-you)).
 - **Stored by Identity:** the authenticator key and the unused recovery codes are kept with the user
   (with EF Core, in `AspNetUserTokens`; with Marten, on the user document). They're secrets, so
   "Download your data" says only whether two-factor is on.
@@ -323,6 +367,18 @@ counts for admins whose account is protected: two-factor authentication is on, o
 with passkeys. Other admins' tokens leave the role out, so the API refuses their back office
 requests, and `/admin` asks them to set it up in Settings first. Turn it on in production once your
 admins have set it up.
+
+## Breached passwords
+
+With `Accounts:RejectBreachedPasswords=true`, a new password (at sign-up, changing or resetting it,
+or accepting an invitation) is refused if it's known from a data breach, as NIST SP 800-63B
+advises: those are the passwords attackers try first. It's checked with Have I Been Pwned's
+[Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords), which is free and needs no
+key, without sending the password: only the first five characters of its SHA-1 hash go to the
+service, which answers with every breached hash that starts with them (padded, so the answer's
+size gives nothing away), and the match is made on the server (`Identity/BreachedPasswords.cs`).
+If the service doesn't answer within three seconds, the password is accepted and a warning logged.
+It's off by default because it calls an outside service.
 
 <!--#if (Saas) -->
 ## Organisations

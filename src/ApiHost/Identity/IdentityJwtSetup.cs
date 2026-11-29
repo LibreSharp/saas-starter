@@ -115,6 +115,12 @@ public static class IdentityJwtSetup
         // Two-factor authentication's sign-in tickets (Identity/TwoFactor.cs).
         services.AddSingleton<TwoFactorTickets>();
 
+        // "A new sign-in to your account" emails (Identity/KnownDevices.cs).
+        services.AddScoped<KnownDevices>();
+
+        // Refusing passwords known from data breaches, if turned on (Identity/BreachedPasswords.cs).
+        services.AddBreachedPasswordCheck(configuration);
+
         // "Download your data" (DataExport/); each feature adds its section.
         services.AddDataExport();
 

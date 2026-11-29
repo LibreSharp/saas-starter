@@ -3,7 +3,6 @@ using ApiHost.Identity;
 using ApiHost.Organisations;
 #endif
 using System.Security.Claims;
-using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -13,20 +12,14 @@ using Wolverine.Http;
 
 namespace ApiHost.Features.Account;
 
-public record DeleteAccountRequest(string Password);
-
-public class DeleteAccountRequestValidator : AbstractValidator<DeleteAccountRequest>
-{
-    public DeleteAccountRequestValidator()
-    {
-        RuleFor(x => x.Password).NotEmpty();
-    }
-}
+// Password: needed when the account has one. TwoFactorCode: needed when two-factor
+// authentication is on (TwoFactor.ConfirmItsYouAsync).
+public record DeleteAccountRequest(string? Password, string? TwoFactorCode = null);
 
 public static class DeleteAccountEndpoint
 {
-    // Permanently deletes the account. The password is required again, so a stolen access
-    // token alone can't delete it. The user's data in other features is deleted by their
+    // Permanently deletes the account. The password (and a code, with two-factor on) is required
+    // again, so a stolen access token alone can't delete it. The user's data in other features is deleted by their
     // AccountDeleted handlers.
     [Authorize]
     [EnableRateLimiting(AuthRateLimiting.Policy)]
@@ -47,9 +40,9 @@ public static class DeleteAccountEndpoint
             return (TypedResults.Unauthorized(), []);
         }
 
-        if (!await userManager.CheckPasswordAsync(user, request.Password))
+        if (await userManager.ConfirmItsYouAsync(user, request.Password, request.TwoFactorCode, nameof(DeleteAccountRequest.Password)) is { } notConfirmed)
         {
-            return (IdentityResultExtensions.ValidationProblem("Password", "The password is incorrect."), []);
+            return (notConfirmed, []);
         }
 
 #if (Saas)

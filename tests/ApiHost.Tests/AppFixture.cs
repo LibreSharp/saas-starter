@@ -69,6 +69,12 @@ public class AppFixture : IAsyncLifetime
             // tested; nothing ever contacts Google. GitHub stays off.
             builder.UseSetting("Authentication:Google:ClientId", "test-client-id");
             builder.UseSetting("Authentication:Google:ClientSecret", "test-client-secret");
+
+            // Breached passwords are refused, checked with a fake of the outside service
+            // (AccountProtectionTests).
+            builder.UseSetting("Accounts:RejectBreachedPasswords", "true");
+            builder.ConfigureServices(services => services.AddHttpClient<BreachedPasswordValidator>()
+                .ConfigurePrimaryHttpMessageHandler(PwnedPasswords.CreateHandler));
 #endif
 #if (Saas)
             // Few enough pending invitations to reach the limit in a test (OrganisationTests).
@@ -102,6 +108,8 @@ public class AppFixture : IAsyncLifetime
 #endif
 #if (Identity)
     public CapturedEmails Emails { get; } = new();
+
+    public FakePwnedPasswords PwnedPasswords { get; } = new();
 
     // Registers a user and confirms their email with the link from the confirmation email, as a
     // person would, so they can log in.

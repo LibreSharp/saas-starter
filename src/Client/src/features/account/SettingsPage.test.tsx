@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -51,20 +51,50 @@ describe('SettingsPage', () => {
     })
 
     it('explains that a new email needs confirming, and keeps showing the current one', async () => {
+      let saved: unknown
       server.use(
-        http.put('*/api/account/profile', () =>
-          HttpResponse.json({ profile: { userId: 'user-1', email: 'ada@example.com', displayName: 'Ada', roles: [] }, confirmationSentTo: 'new@example.com' }),
-        ),
+        http.put('*/api/account/profile', async ({ request }) => {
+          saved = await request.json()
+          return HttpResponse.json({ profile: { userId: 'user-1', email: 'ada@example.com', displayName: 'Ada', roles: [] }, confirmationSentTo: 'new@example.com' })
+        }),
       )
       renderSettings()
 
       const email = await screen.findByLabelText('Email (you log in with this)')
+      const profile = within(email.closest('section')!)
+      expect(profile.queryByLabelText("Your password, to confirm it's you")).not.toBeInTheDocument()
       await userEvent.clear(email)
       await userEvent.type(email, 'new@example.com')
+      // A new email needs the password too.
+      await userEvent.type(profile.getByLabelText("Your password, to confirm it's you"), 'P@ssword123!')
       await userEvent.click(screen.getByRole('button', { name: 'Save profile' }))
 
       expect(await screen.findByText(/open the link we've sent to new@example.com/)).toBeInTheDocument()
       expect(email).toHaveValue('ada@example.com')
+      expect(saved).toEqual({ email: 'new@example.com', displayName: 'Ada', currentPassword: 'P@ssword123!' })
+    })
+
+    it('asks for a code too when two-factor authentication is on', async () => {
+      let saved: unknown
+      server.use(
+        meHandler({ email: 'ada@example.com', displayName: 'Ada', twoFactorEnabled: true }),
+        http.put('*/api/account/profile', async ({ request }) => {
+          saved = await request.json()
+          return HttpResponse.json({ profile: { userId: 'user-1', email: 'ada@example.com', displayName: 'Ada', roles: [] }, confirmationSentTo: 'new@example.com' })
+        }),
+      )
+      renderSettings()
+
+      const email = await screen.findByLabelText('Email (you log in with this)')
+      const profile = within(email.closest('section')!)
+      await userEvent.clear(email)
+      await userEvent.type(email, 'new@example.com')
+      await userEvent.type(profile.getByLabelText("Your password, to confirm it's you"), 'P@ssword123!')
+      await userEvent.type(profile.getByLabelText('Code from your authenticator app (or a recovery code)'), '123456')
+      await userEvent.click(screen.getByRole('button', { name: 'Save profile' }))
+
+      await screen.findByText(/open the link we've sent/)
+      expect(saved).toEqual({ email: 'new@example.com', displayName: 'Ada', currentPassword: 'P@ssword123!', twoFactorCode: '123456' })
     })
   })
 
@@ -105,12 +135,48 @@ describe('SettingsPage', () => {
       server.use(http.post('*/api/account/delete', () => new HttpResponse(null, { status: 204 })))
       const { router } = renderSettings()
 
-      await userEvent.type(await screen.findByLabelText('Enter your password to confirm'), 'P@ssword123!')
+      await userEvent.type(await screen.findByLabelText("Your password, to confirm it's you"), 'P@ssword123!')
       await userEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
 
       expect(await screen.findByText('Home page')).toBeInTheDocument()
       expect(router.state.location.state).toEqual({ notice: 'Your account has been deleted.' })
       expect(getTokens()).toBeNull()
+    })
+
+    it('asks for a code too when two-factor authentication is on', async () => {
+      let sent: unknown
+      server.use(
+        meHandler({ twoFactorEnabled: true }),
+        http.post('*/api/account/delete', async ({ request }) => {
+          sent = await request.json()
+          return new HttpResponse(null, { status: 204 })
+        }),
+      )
+      renderSettings()
+
+      const section = (await screen.findByRole('heading', { name: 'Delete account' })).closest('section')!
+      await userEvent.type(within(section).getByLabelText("Your password, to confirm it's you"), 'P@ssword123!')
+      await userEvent.type(within(section).getByLabelText('Code from your authenticator app (or a recovery code)'), '123456')
+      await userEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
+
+      expect(await screen.findByText('Home page')).toBeInTheDocument()
+      expect(sent).toEqual({ password: 'P@ssword123!', twoFactorCode: '123456' })
+    })
+
+    it('asks an account without a password to type its email instead', async () => {
+      server.use(
+        meHandler({ hasPassword: false }),
+        http.post('*/api/account/delete', () => new HttpResponse(null, { status: 204 })),
+      )
+      renderSettings()
+
+      const typed = await screen.findByLabelText('Type your email address to confirm')
+      const button = screen.getByRole('button', { name: 'Delete my account' })
+      expect(button).toBeDisabled()
+      await userEvent.type(typed, 'ada@example.com')
+      await userEvent.click(button)
+
+      expect(await screen.findByText('Home page')).toBeInTheDocument()
     })
 
     it('needs the right password', async () => {
@@ -119,7 +185,7 @@ describe('SettingsPage', () => {
       )
       renderSettings()
 
-      await userEvent.type(await screen.findByLabelText('Enter your password to confirm'), 'wrong')
+      await userEvent.type(await screen.findByLabelText("Your password, to confirm it's you"), 'wrong')
       await userEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
 
       expect(await screen.findByText('The password is incorrect.')).toBeInTheDocument()

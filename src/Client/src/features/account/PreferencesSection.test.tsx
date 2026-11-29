@@ -1,11 +1,11 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { resetThemeForTests } from '../../lib/theme'
 import { server } from '../../test/server'
 import { chooseConsent, resetConsentForTests, useConsent } from '../consent/consent'
-import { renderWithAuth, signIn } from '../auth/testing'
+import { authOptionsHandler, renderWithAuth, signIn } from '../auth/testing'
 import { PreferencesSection } from './PreferencesSection'
 
 function Editing() {
@@ -50,6 +50,28 @@ describe('Preferences in Settings', () => {
     await screen.findByRole('combobox', { name: 'Theme' })
     expect(screen.queryByText('Cookies')).not.toBeInTheDocument()
     expect(screen.queryByText('Terms')).not.toBeInTheDocument()
+  })
+
+  it('turns product news on and off, when the app asks about it', async () => {
+    let saved: unknown
+    let preferences = { productNews: { subscribed: false, chosenAt: '2026-11-01T00:00:00Z' } }
+    server.use(
+      authOptionsHandler({ productNews: true }),
+      http.get('*/api/account/preferences', () => HttpResponse.json(preferences)),
+      http.put('*/api/account/product-news', async ({ request }) => {
+        saved = await request.json()
+        preferences = { productNews: { subscribed: true, chosenAt: '2026-11-29T00:00:00Z' } }
+        return HttpResponse.json(preferences.productNews)
+      }),
+    )
+    renderSection()
+
+    const news = await screen.findByRole('checkbox', { name: /Send me product news/ })
+    expect(news).not.toBeChecked()
+    await userEvent.click(news)
+
+    expect(saved).toEqual({ subscribed: true })
+    await waitFor(() => expect(news).toBeChecked())
   })
 
   it('describes the cookie choice and opens the cookie settings', async () => {

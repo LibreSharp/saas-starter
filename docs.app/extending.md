@@ -45,6 +45,7 @@ diff). The release notes in the template's repository list what changed and what
 | To add | Where |
 |---|---|
 | A user preference (language, time zone, ...) | A property on `UserPreferences` (`Identity/UserPreferences.cs`) and an endpoint that changes it; no migration ([preferences](accounts.md#preferences)) |
+| A change that should ask who it is again | `userManager.ConfirmItsYouAsync(...)` with the password and code from the request (`Identity/TwoFactor.cs`; [confirming it's you](accounts.md#confirming-its-you)) |
 | A notification | Publish `SendNotification(...)`; a new kind in `NotificationCategories` ([notifications](accounts.md#notifications)) |
 | An account email | A message and a handler like those in `Identity/Email/AccountEmails.cs` |
 | A security email | A value in `SecurityChange`, and return a `SendSecurityNotice` (`Identity/Email/SecurityNotices.cs`) |

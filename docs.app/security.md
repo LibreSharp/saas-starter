@@ -124,8 +124,14 @@ What the app does to protect its users and data, and what's left to you when you
   request.
 <!--#endif -->
 - **Security emails** tell people when their password, email, two-factor authentication,
-  passkeys or linked Google/GitHub sign-ins change, so a change they didn't make doesn't go
-  unnoticed. A changed email is reported to the old address.
+  passkeys or linked Google/GitHub sign-ins change, or someone signs in from a device the account
+  hasn't used before, so a change they didn't make doesn't go unnoticed. A changed email is
+  reported to the old address.
+- **Changing the email or deleting the account asks again** for the password and, with
+  two-factor on, a code, so a session left open or a stolen access token isn't enough to take the
+  account over. Wrong answers count towards the lockout.
+- **Breached passwords can be refused** (`Accounts:RejectBreachedPasswords`), checked with Have I
+  Been Pwned without sending the password or its whole hash.
 - Settings won't remove a user's last way to sign in.
 <!--#endif -->
 

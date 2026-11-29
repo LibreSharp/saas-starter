@@ -302,6 +302,36 @@ public class TwoFactorTests
     }
 
     [Fact]
+    public async Task changing_the_email_needs_a_code_as_well_as_the_password()
+    {
+        var (_, token, key, codes) = await UserWithTwoFactorAsync();
+
+        Task<IScenarioResult> ChangeAsync(string? code, HttpStatusCode expected) => _fixture.Host.Scenario(s =>
+        {
+            s.Put.Json(new UpdateProfileRequest(NewEmail(), null, Password, code)).ToUrl("/api/account/profile");
+            s.WithBearerToken(token);
+            s.StatusCodeShouldBe(expected);
+        });
+
+        Assert.True((await ChangeAsync(null, HttpStatusCode.BadRequest)).ReadAsJson<Microsoft.AspNetCore.Mvc.ValidationProblemDetails>()!.Errors.ContainsKey(TwoFactor.TwoFactorCodeField));
+        await ChangeAsync(WrongCode(key), HttpStatusCode.BadRequest);
+        await ChangeAsync(Code(key), HttpStatusCode.OK);
+        // A recovery code works too.
+        await ChangeAsync(codes[0], HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task deleting_the_account_needs_a_code_as_well_as_the_password()
+    {
+        var (email, token, key, _) = await UserWithTwoFactorAsync();
+
+        await PostAsync(token, "/api/account/delete", new DeleteAccountRequest(Password), HttpStatusCode.BadRequest);
+        await PostAsync(token, "/api/account/delete", new DeleteAccountRequest(Password, WrongCode(key)), HttpStatusCode.BadRequest);
+        await PostAsync(token, "/api/account/delete", new DeleteAccountRequest(Password, Code(key)), HttpStatusCode.NoContent);
+        await LoginAsync(email, HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task turning_it_on_and_off_is_emailed()
     {
         var email = NewEmail();
@@ -318,7 +348,8 @@ public class TwoFactorTests
 
         Assert.Equal(
             ["Two-factor authentication is on", "You have new recovery codes", "Two-factor authentication was turned off"],
-            _fixture.Emails.SentTo(email).Select(m => m.Subject).Where(s => !s.StartsWith("Confirm", StringComparison.Ordinal)),
+            _fixture.Emails.SentTo(email).Select(m => m.Subject)
+                .Where(s => !s.StartsWith("Confirm", StringComparison.Ordinal) && s != "A new sign-in to your account"),
             StringComparer.Ordinal);
     }
 

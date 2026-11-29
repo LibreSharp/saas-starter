@@ -21,6 +21,16 @@ public class AccountOptions
     // The name an authenticator app shows next to the account (two-factor authentication).
     public string TwoFactorIssuer { get; set; } = "ApiHost";
 
+    // When true, new passwords that are known from data breaches are refused, checked with Have I
+    // Been Pwned without sending the password (Identity/BreachedPasswords.cs). Off by default, as it
+    // calls an outside service.
+    public bool RejectBreachedPasswords { get; set; }
+
+    // When true, sign-up has an unticked "Send me product news" box, and Settings → Preferences a
+    // switch for it; the choice is kept in UserPreferences.ProductNews. Turn it off if the app
+    // doesn't send product news.
+    public bool AskForProductNews { get; set; } = true;
+
     public bool IsAdminEmail(string? email)
         => email is not null && AdminEmails.Contains(email, StringComparer.OrdinalIgnoreCase);
 }

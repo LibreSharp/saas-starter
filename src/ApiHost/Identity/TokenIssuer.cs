@@ -85,7 +85,7 @@ public class TokenIssuer(
             ExpiresAtUtc = refreshTokenExpiresAtUtc,
             SessionId = sessionId,
             SessionStartedAtUtc = session is null ? DateTimeOffset.UtcNow : session.SessionStart(),
-            UserAgent = session is null ? UserAgentOf(httpContext) : session.UserAgent,
+            UserAgent = session is null ? KnownDevices.UserAgentOf(httpContext) : session.UserAgent,
 #if (Saas)
             OrganisationId = organisation,
 #endif
@@ -99,11 +99,5 @@ public class TokenIssuer(
         }
 
         return new LoginResponse(accessToken, refreshTokenPlaintext, expiresAtUtc);
-    }
-
-    private static string? UserAgentOf(HttpContext? httpContext)
-    {
-        var userAgent = httpContext?.Request.Headers.UserAgent.ToString();
-        return string.IsNullOrWhiteSpace(userAgent) ? null : userAgent[..Math.Min(userAgent.Length, RefreshToken.MaxUserAgentLength)];
     }
 }

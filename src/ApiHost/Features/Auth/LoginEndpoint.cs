@@ -3,6 +3,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
+using Wolverine;
 using Wolverine.Http;
 
 namespace ApiHost.Features.Auth;
@@ -13,18 +14,38 @@ public static class LoginEndpoint
 {
     [EnableRateLimiting(AuthRateLimiting.Policy)]
     [WolverinePost("/api/auth/login")]
-    public static async Task<Results<Ok<LoginResponse>, UnauthorizedHttpResult, ProblemHttpResult>> Post(
+    public static async Task<(Results<Ok<LoginResponse>, UnauthorizedHttpResult, ProblemHttpResult>, OutgoingMessages)> Post(
         LoginRequest request,
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
         TokenIssuer tokenIssuer,
         TwoFactorTickets twoFactorTickets,
+        KnownDevices knownDevices,
+        HttpContext httpContext,
         CancellationToken cancellationToken)
+    {
+        var (user, refused) = await CheckPasswordAsync(request, userManager, signInManager, twoFactorTickets);
+        if (user is null)
+        {
+            return (refused!, []);
+        }
+
+        // An email if this device hasn't signed in to the account before (Identity/KnownDevices.cs).
+        var newDevice = knownDevices.SignedIn(user, httpContext);
+        return (TypedResults.Ok(await tokenIssuer.IssueAsync(user, cancellationToken)), newDevice is null ? [] : [newDevice]);
+    }
+
+    // The user, when the password is right and nothing more is needed; otherwise why not.
+    private static async Task<(ApplicationUser? User, Results<Ok<LoginResponse>, UnauthorizedHttpResult, ProblemHttpResult>? Refused)> CheckPasswordAsync(
+        LoginRequest request,
+        UserManager<ApplicationUser> userManager,
+        SignInManager<ApplicationUser> signInManager,
+        TwoFactorTickets twoFactorTickets)
     {
         var user = await userManager.FindByEmailAsync(request.Email);
         if (user is null)
         {
-            return TypedResults.Unauthorized();
+            return (null, TypedResults.Unauthorized());
         }
 
         // Identity's sign-in checks, without its cookie: the email must be confirmed
@@ -35,19 +56,16 @@ public static class LoginEndpoint
         {
             // With two-factor on, the password alone isn't enough: a code is needed too, sent with
             // this ticket to POST /api/auth/two-factor (Identity/TwoFactor.cs).
-            if (await userManager.GetTwoFactorEnabledAsync(user))
-            {
-                return LoginProblems.TwoFactorRequired(twoFactorTickets.Create(user));
-            }
-
-            return TypedResults.Ok(await tokenIssuer.IssueAsync(user, cancellationToken));
+            return await userManager.GetTwoFactorEnabledAsync(user)
+                ? (null, LoginProblems.TwoFactorRequired(twoFactorTickets.Create(user)))
+                : (user, null);
         }
 
         // While locked out, no password is checked and anyone is told so (Identity's behaviour;
         // registration reveals which emails have accounts anyway).
         if (result.IsLockedOut)
         {
-            return LoginProblems.LockedOut(user);
+            return (null, LoginProblems.LockedOut(user));
         }
 
         // An unconfirmed email is refused before the password is checked. Say so only to someone
@@ -56,18 +74,18 @@ public static class LoginEndpoint
         {
             if (await userManager.IsLockedOutAsync(user))
             {
-                return LoginProblems.LockedOut(user);
+                return (null, LoginProblems.LockedOut(user));
             }
 
             if (await userManager.CheckPasswordAsync(user, request.Password))
             {
-                return LoginProblems.EmailNotConfirmed();
+                return (null, LoginProblems.EmailNotConfirmed());
             }
 
             await userManager.AccessFailedAsync(user);
         }
 
-        return TypedResults.Unauthorized();
+        return (null, TypedResults.Unauthorized());
     }
 }
 

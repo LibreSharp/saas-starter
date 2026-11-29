@@ -14,16 +14,29 @@ export function renderWithAuth(routes: RouteObject[], url = '/') {
   return renderRoutes(routes, url, { wrapper: AuthProvider })
 }
 
-export function meHandler(me: Partial<{ userId: string; email: string; displayName: string | null; roles: string[]; pictureUrl: string | null }> = {}) {
+type Me = { userId: string; email: string; displayName: string | null; roles: string[]; pictureUrl: string | null; hasPassword: boolean; twoFactorEnabled: boolean }
+
+export function meHandler(me: Partial<Me> = {}) {
   return http.get('*/api/auth/me', () =>
-    HttpResponse.json({ userId: 'user-1', email: 'ada@example.com', displayName: null, roles: [], pictureUrl: null, ...me }),
+    HttpResponse.json({
+      userId: 'user-1',
+      email: 'ada@example.com',
+      displayName: null,
+      roles: [],
+      pictureUrl: null,
+      hasPassword: true,
+      twoFactorEnabled: false,
+      ...me,
+    }),
   )
 }
 
 // Gravatar is off unless a test turns it on, so no test depends on gravatar.com.
-export function authOptionsHandler(options: Partial<{ allowRegistration: boolean; externalProviders: { name: string; displayName: string }[]; gravatar: boolean }> = {}) {
+export function authOptionsHandler(
+  options: Partial<{ allowRegistration: boolean; externalProviders: { name: string; displayName: string }[]; gravatar: boolean; productNews: boolean }> = {},
+) {
   return http.get('*/api/auth/options', () =>
-    HttpResponse.json({ allowRegistration: true, externalProviders: [], gravatar: false, ...options }),
+    HttpResponse.json({ allowRegistration: true, externalProviders: [], gravatar: false, productNews: false, ...options }),
   )
 }
 

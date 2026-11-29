@@ -23,9 +23,17 @@ public class UserPreferences
     // The version of the terms and privacy policy they accepted (Legal/LegalOptions.cs), and when;
     // null if they haven't accepted any.
     public TermsAcceptance? Terms { get; set; }
+
+    // Whether they want emails about the product (news, new features, offers), and when they
+    // chose: an unticked box at sign-up, and a switch in Settings (Accounts:AskForProductNews).
+    // Null if they were never asked (they signed up with Google or GitHub, or were invited), which
+    // counts as no. Send product news only to people with Subscribed true.
+    public ProductNewsChoice? ProductNews { get; set; }
 }
 
 public record TermsAcceptance(int Version, DateTimeOffset AcceptedAt);
+
+public record ProductNewsChoice(bool Subscribed, DateTimeOffset ChosenAt);
 
 public static class Themes
 {

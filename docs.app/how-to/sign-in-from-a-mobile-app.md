@@ -29,6 +29,15 @@ Send the access token with every request (`Authorization: Bearer eyJ...`). It ex
 `Jwt:AccessTokenLifetimeMinutes` (15 by default). Keep the refresh token in secure storage, never
 in plain preferences or files.
 
+- **Two-factor authentication:** for an account with it on, login answers 403 with
+  `"reason": "TwoFactorRequired"` and a `twoFactorTicket`. Ask for the code from the authenticator
+  app (or a recovery code), and send both within five minutes:
+  `POST /api/auth/two-factor` with `{ "ticket": "...", "code": "123456" }`, which returns the
+  tokens. A wrong code answers 401, and counts towards the lockout.
+- **"A new sign-in to your account":** signing in sets a `known_device` cookie, and a sign-in
+  without it is emailed to the user as a new device. Keep the cookies the API sets (a cookie
+  container on the HTTP client) so the user isn't emailed each time the app signs in.
+
 ## Refreshing
 
 When a request gets a 401, or shortly before `expiresAtUtc`, exchange the refresh token for new

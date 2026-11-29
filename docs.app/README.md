@@ -18,6 +18,8 @@ How ApiHost works, how to change it, and how to run it in production. Start with
 <!--#endif -->
 - [File storage](file-storage.md): uploads to local disk, any S3-compatible store or Azure Blob
   Storage, with signed URLs.
+- [Analytics and cookie consent](analytics.md): Google Tag Manager behind a consent banner, and
+  adding Google Analytics, Datadog or Rollbar.
 - [Security](security.md): what the app does to protect users and data, and what's left to you.
 - [Testing](testing.md): the test suites, how to run them, and how to add tests.
 - [Observability](observability.md): health checks, traces, metrics and logs.

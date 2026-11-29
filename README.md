@@ -50,6 +50,13 @@ Updating the template only affects projects you create afterwards.
 To try unreleased changes, install from a clone of this repository instead:
 `dotnet new install ./` (run `dotnet new uninstall ./` to remove it).
 
+### Changes in 0.7.0
+
+- **Cookie consent for analytics:** set a Google Tag Manager container and the app asks each
+  visitor which cookies they accept, then loads Tag Manager only once they accept some. Google
+  Analytics, Datadog and Rollbar are added as tags, with no vendor code in the app. With
+  accounts, the choice is saved with the account too. EF Core with accounts: a new migration.
+
 ### Changes in 0.6.0
 
 - **File storage** in every app: one `IFileStorage` interface for local disk, any S3-compatible

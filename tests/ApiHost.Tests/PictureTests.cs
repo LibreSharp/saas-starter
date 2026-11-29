@@ -310,6 +310,7 @@ public class PictureTests(AppFixture fixture)
         var services = new ServiceCollection()
             .AddSingleton(fixture.Host.Services.GetRequiredService<IFileStorage>())
             .AddSingleton(Options.Create(new PictureOptions { Gravatar = true }))
+            .AddSingleton(Options.Create(new ApiHost.Analytics.AnalyticsOptions()))
             .BuildServiceProvider();
 
         Assert.Contains(PictureFiles.GravatarOrigin, ContentSources.For(services).Images, StringComparer.Ordinal);

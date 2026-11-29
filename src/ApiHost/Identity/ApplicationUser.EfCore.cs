@@ -14,4 +14,14 @@ public class ApplicationUser : IdentityUser
     // The uploaded profile picture's key in file storage (Pictures/PictureFiles.cs), if any.
     [MaxLength(200)]
     public string? PictureKey { get; set; }
+
+    // The cookie choices (Analytics/AnalyticsOptions.cs) they last made while signed in, so the
+    // banner doesn't ask again on another device; null until then (Features/Account/ConsentEndpoint.cs).
+    public int? ConsentVersion { get; set; }
+
+    public bool ConsentAnalytics { get; set; }
+
+    public bool ConsentMarketing { get; set; }
+
+    public DateTimeOffset? ConsentGivenAt { get; set; }
 }

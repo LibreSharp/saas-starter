@@ -125,6 +125,11 @@ suppressing them, unless `.editorconfig` explains why a rule is off.
   handler with `IMessageContext.PublishAsync`; never call `IFileStorage` there, and don't return
   the message. Mark endpoints that store uploads with a per-user rate limit. See
   `docs/file-storage.md`.
+- **Analytics and cookies:** don't add an analytics, tracking or chat script to the page directly.
+  Tools go in Google Tag Manager (`Analytics:GoogleTagManagerId`), which the client loads only
+  after consent (`src/Client/src/features/consent`); a tool that must be in the client's code
+  checks `readConsent(version)` first. Allow a tool's origins with `Analytics:ConnectOrigins` and
+  `Analytics:ScriptOrigins`, not by editing the Content-Security-Policy. See `docs/analytics.md`.
 <!--#if (Identity) -->
 - **Pictures:** show a person with `UserAvatar` (uploaded picture, Gravatar if `Pictures:Gravatar` is on, initials) and an
   organisation with `OrganisationAvatar`; responses carry `PictureUrl`/`LogoUrl` from

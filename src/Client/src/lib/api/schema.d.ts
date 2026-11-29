@@ -792,6 +792,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/consent/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GET_api_consent_options
+         * @description GET_api_consent_options
+         */
+        get: operations["GET_api_consent_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/billing": {
         parameters: {
             query?: never;
@@ -1636,6 +1656,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * PUT_api_account_consent
+         * @description PUT_api_account_consent
+         */
+        put: operations["PUT_api_account_consent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account/delete": {
         parameters: {
             query?: never;
@@ -2102,6 +2142,19 @@ export interface components {
             userId: string;
             token: string;
         };
+        ConsentOptionsResponse: {
+            googleTagManagerId: null | string;
+            /** Format: int32 */
+            version: number | string;
+        };
+        CookieConsent: {
+            /** Format: int32 */
+            version: number | string;
+            analytics: boolean;
+            marketing: boolean;
+            /** Format: date-time */
+            givenAt: string;
+        };
         CreateApiKeyRequest: {
             name: string;
             scope: string;
@@ -2278,6 +2331,7 @@ export interface components {
             displayName: null | string;
             roles: string[];
             pictureUrl: null | string;
+            consent: null | components["schemas"]["CookieConsent"];
         };
         NotificationList: {
             notifications: components["schemas"]["NotificationSummary"][];
@@ -2414,6 +2468,12 @@ export interface components {
             currency: string;
             /** Format: int64 */
             monthlyAmount: number | string;
+        };
+        SaveConsentRequest: {
+            /** Format: int32 */
+            version: number | string;
+            analytics: boolean;
+            marketing: boolean;
         };
         SaveWebhookRequest: {
             url: string;
@@ -4018,6 +4078,33 @@ export interface operations {
             };
         };
     };
+    GET_api_consent_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentOptionsResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     GET_api_billing: {
         parameters: {
             query?: never;
@@ -5377,6 +5464,46 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
+            };
+        };
+    };
+    PUT_api_account_consent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveConsentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookieConsent"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

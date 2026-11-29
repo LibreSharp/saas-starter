@@ -78,6 +78,7 @@ src/ApiHost/
 <!--#endif -->
   Realtime/AppHub.cs      SignalR hub that pushes messages to browsers
   Storage/                File storage (IFileStorage): local disk, S3-compatible or Azure Blob
+  Analytics/              Google Tag Manager settings, for the client's cookie banner
 <!--#if (IsMarten) -->
   Data/Marten/            Marten setup: event store, projections, indexes
 <!--#else -->
@@ -132,6 +133,7 @@ The [docs](docs/README.md) folder explains how the app works and how to change i
 <!--#endif -->
 - [File storage](docs/file-storage.md): uploads to local disk, any S3-compatible store (AWS, R2,
   B2, Google Cloud Storage, self-hosted) or Azure Blob Storage.
+- [Analytics and cookie consent](docs/analytics.md): Google Tag Manager behind a consent banner.
 - [Security](docs/security.md): every protection the app has, and a checklist for deploying.
 - [Testing](docs/testing.md), [Observability](docs/observability.md) and
   [Deployment](docs/deployment.md) (with all the production settings).

@@ -313,7 +313,7 @@ public class LocalFileStorageTests(AppFixture fixture) : FileStorageContract
     [Fact]
     public void the_content_security_policy_lets_the_browser_reach_a_storage_origin()
     {
-        var policy = SecurityHeaders.ContentSecurityPolicy(new ContentSources(["https://files.example.com"], ["https://files.example.com"]), []);
+        var policy = SecurityHeaders.ContentSecurityPolicy(new ContentSources([], ["https://files.example.com"], ["https://files.example.com"]), []);
 
         Assert.Contains("img-src 'self' data: https://files.example.com;", policy);
         Assert.Contains("connect-src 'self' https://files.example.com;", policy);

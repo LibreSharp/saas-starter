@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { cn } from '@/lib/utils'
+import { CookieConsent, CookieSettingsLink } from '../features/consent/CookieConsent'
 import { appName, PageMeta } from './PageMeta'
 
 // A link in the header's navigation; highlighted on its current page.
@@ -18,7 +19,8 @@ export function NavItem({ to, children }: { to: string; children: ReactNode }) {
 }
 
 // The frame around every page: a header with the app name, navigation and (optionally) account
-// actions, the current route's page in <Outlet />, and a footer.
+// actions, the current route's page in <Outlet />, a footer, and the cookie banner when the app
+// uses analytics (features/consent).
 export function Layout({ nav, actions }: { nav?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-muted/40">
@@ -36,10 +38,12 @@ export function Layout({ nav, actions }: { nav?: ReactNode; actions?: ReactNode 
         <Outlet />
       </main>
       <footer className="border-t bg-background">
-        <div className="mx-auto max-w-3xl px-6 py-4 text-sm text-muted-foreground">
-          {appName} · Built with Wolverine and React
+        <div className="mx-auto flex max-w-3xl flex-wrap justify-between gap-2 px-6 py-4 text-sm text-muted-foreground">
+          <span>{appName} · Built with Wolverine and React</span>
+          <CookieSettingsLink />
         </div>
       </footer>
+      <CookieConsent />
     </div>
   )
 }

@@ -1,7 +1,8 @@
+using ApiHost.Analytics;
 using ApiHost.Storage;
+using Microsoft.Extensions.Options;
 #if (Identity)
 using ApiHost.Pictures;
-using Microsoft.Extensions.Options;
 #endif
 
 namespace ApiHost.Security;
@@ -10,12 +11,13 @@ public static class SecurityHeaders
 {
     // Browser security headers on every response. The Content-Security-Policy only lets the page
     // load scripts, styles, images and connections (API calls, the SignalR WebSocket) from this
-    // app's own origin, which blocks most injected-script attacks. If you add a third-party
-    // script, font or analytics service, add its origin to the matching directive.
+    // app's own origin, which blocks most injected-script attacks. Tags in Google Tag Manager get
+    // their origins from Analytics:ConnectOrigins and Analytics:ScriptOrigins (docs/analytics.md);
+    // for another third-party script or font, add its origin to the matching directive.
     // (In Development the page comes from the Vite dev server, so these don't affect it.)
     //
-    // sources: other origins the page may load pictures from or connect to (file storage, and
-    // Gravatar); see ContentSources.For.
+    // sources: other origins the page may load scripts or pictures from or connect to (file
+    // storage, Google Tag Manager and its tags, and Gravatar); see ContentSources.For.
     //
     // scriptHashes: inline scripts to allow (by the base64 SHA-256 hash of their text), and no
     // others. The React app's HTML starts itself with a few inline scripts that the build writes,
@@ -24,7 +26,8 @@ public static class SecurityHeaders
     {
         var images = string.Concat(sources.Images.Select(origin => $" {origin}"));
         var connections = string.Concat(sources.Connections.Select(origin => $" {origin}"));
-        var scripts = string.Concat(scriptHashes.Select(hash => $" 'sha256-{hash}'"));
+        var scripts = string.Concat(sources.Scripts.Select(origin => $" {origin}"))
+                      + string.Concat(scriptHashes.Select(hash => $" 'sha256-{hash}'"));
         return $"default-src 'self'; script-src 'self'{scripts}; style-src 'self'; img-src 'self' data:{images}; " +
                $"font-src 'self'; connect-src 'self'{connections}; object-src 'none'; base-uri 'self'; " +
                "form-action 'self'; frame-ancestors 'none'";
@@ -51,14 +54,17 @@ public static class SecurityHeaders
 }
 
 // Origins outside the app that the page may use: where file storage's signed URLs point (S3 or
-// Azure; local disk is the app itself), so the browser may upload to it and show pictures from it,
-// and Gravatar's pictures when Pictures:Gravatar is on.
-public record ContentSources(IReadOnlyList<string> Images, IReadOnlyList<string> Connections)
+// Azure; local disk is the app itself), so the browser may upload to it and show pictures from it;
+// Google Tag Manager and the origins its tags use, when Analytics:GoogleTagManagerId is set; and
+// Gravatar's pictures when Pictures:Gravatar is on.
+public record ContentSources(IReadOnlyList<string> Scripts, IReadOnlyList<string> Images, IReadOnlyList<string> Connections)
 {
     public static ContentSources For(IServiceProvider services)
     {
         var storage = services.GetRequiredService<IFileStorage>().Origin;
-        List<string> images = storage is null ? [] : [storage];
+        var analytics = services.GetRequiredService<IOptions<AnalyticsOptions>>().Value;
+        List<string> scripts = [.. analytics.Scripts];
+        List<string> images = storage is null ? [.. analytics.Connections] : [storage, .. analytics.Connections];
         List<string> connections = [.. images];
 #if (Identity)
         if (services.GetRequiredService<IOptions<PictureOptions>>().Value.Gravatar)
@@ -66,6 +72,6 @@ public record ContentSources(IReadOnlyList<string> Images, IReadOnlyList<string>
             images.Add(PictureFiles.GravatarOrigin);
         }
 #endif
-        return new ContentSources(images, connections);
+        return new ContentSources(scripts, images, connections);
     }
 }

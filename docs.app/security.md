@@ -135,9 +135,13 @@ default. You still need a privacy policy saying what personal data you keep and 
 It sets no cookies and loads nothing from another site (the fonts are served by the app).
 <!--#endif -->
 
-If you add analytics, a chat widget or ads, ask for consent before loading them, and let people
-change their mind later. Prefer analytics that need no consent (counting page views on the server,
-or a cookieless tool such as Plausible) over adding a banner.
+**Turning on analytics adds a banner.** Setting `Analytics:GoogleTagManagerId` makes the app ask
+each visitor which optional cookies they accept, and load Tag Manager only once they've accepted
+some. The choice is kept in a `cookie_consent` cookie, which is itself strictly necessary
+([analytics and cookie consent](analytics.md)). If you add a chat widget, ads or another tool
+outside Tag Manager, check consent before loading it in the same way. Prefer analytics that need
+no consent (counting page views on the server, or a cookieless tool such as Plausible) when they
+do the job.
 
 ## When you deploy
 

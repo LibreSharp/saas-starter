@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129060132_SaasSnapshot";
+    public override string LastMigrationId => "20261129080313_AddCookieConsent";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -304,6 +304,18 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("ConcurrencyStamp")
                     .IsConcurrencyToken()
                     .HasColumnType("text");
+
+                b.Property<bool>("ConsentAnalytics")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTimeOffset?>("ConsentGivenAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("ConsentMarketing")
+                    .HasColumnType("boolean");
+
+                b.Property<int?>("ConsentVersion")
+                    .HasColumnType("integer");
 
                 b.Property<string>("DisplayName")
                     .HasMaxLength(100)

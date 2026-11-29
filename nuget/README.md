@@ -95,6 +95,12 @@ and read the app's emails in Mailpit at http://localhost:8025.
 
 Every option combination is built, tested and published in CI on each change.
 
+## Changes in 0.7.0
+
+- **Cookie consent for analytics:** set a Google Tag Manager container and visitors are asked
+  which cookies they accept before it loads, with Consent Mode and, with accounts, the choice
+  saved to the account. No vendor code: Google Analytics, Datadog and Rollbar are added as tags.
+
 ## Changes in 0.6.0
 
 - **File storage** in every app: local disk, any S3-compatible store or Azure Blob Storage, behind

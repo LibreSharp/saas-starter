@@ -400,22 +400,123 @@ from that real use rather than designed in advance.
 ### v0.7.0: consent for analytics and error tracking
 
 Most apps add Google Analytics, Datadog or Rollbar. The app stores nothing that needs consent,
-so it shows no banner, but those tools need consent, or at least the CSP has to allow them.
+so it shows no banner until one of those is added.
 
-- [ ] **`lib/consent.ts`:** the categories `analytics` and `marketing`; the choice is kept in
-      `localStorage` with a version, so changing the categories asks again;
-      `onConsent(category, load)` loads a tool only once consent is given, and on later visits.
-- [ ] **A banner** with Accept all, Reject all (equally prominent) and Choose, shown only when the
-      app has registered a tool, so a new app still shows none; a **Cookie settings** link in the
-      footer to change the choice later.
-- [ ] **CSP from configuration:** `Security:ScriptSources` and `Security:ConnectSources`, so
-      allowing a tool's origins needs no code change.
-- [ ] **How-to "Add analytics or error tracking":** Google Analytics with Consent Mode v2,
-      Datadog RUM with `trackingConsent` until consent, and Rollbar or Sentry (errors only, no
-      consent usually needed). Each gives its CSP origins and category. No vendor SDK in the
-      template.
-- [ ] **Tests:** unit tests for the banner and the consent logic; a browser test that accepting
-      or rejecting is remembered across a reload.
+- [x] **Google Tag Manager as the one switch** (`Analytics:GoogleTagManagerId`): no vendor SDK in
+      the template. Tools are tags, and Tag Manager loads only after consent.
+- [x] **A banner** with Accept all, Reject all (equally prominent) and Choose (Necessary,
+      Analytics, Marketing), shown only when a container is set, so a new app still shows none;
+      **Cookie settings** in the footer to change the choice later.
+- [x] **The choice in a first-party cookie** with the policy's version
+      (`Analytics:ConsentVersion`), so changing the policy asks again; passed to Tag Manager with
+      Consent Mode v2.
+- [x] **Saved with the account** (with accounts), so other devices don't ask again and there's a
+      record of what each person agreed to; in `/api/auth/me` and the data export.
+- [x] **CSP from configuration:** `Analytics:ConnectOrigins` and `Analytics:ScriptOrigins`,
+      checked at startup, kept apart so broad data origins never allow scripts.
+- [x] **`docs/analytics.md`:** Google Analytics 4 with Consent Mode, Datadog RUM and Rollbar, their
+      CSP origins and categories, what the CSP blocks in Tag Manager, and why server-side
+      telemetry needs no consent.
+- [x] **Tests:** API tests for the settings, the CSP and saving the choice; unit tests for the
+      banner, Tag Manager and syncing with the account.
+
+### Wanted by apps planned on the template (reviewed November 2026)
+
+A review of about a dozen SaaS apps planned on this template, for what several of them need that
+the template doesn't have yet. The apps: a directory builder, a job board, property listing sites,
+a club and community platform, a car enthusiast network, a lean CRM, an AI inbox and an AI lead
+responder for small businesses, team tools (one-to-ones, retrospectives, OKRs), an exam practice
+engine and a family planner. Several launch in Thailand first.
+
+The rule under "Later building blocks" still holds: each item goes in when the first real app
+needs it, and is taken from that app. This list is the likely order, most-needed first.
+
+Needed by six or more of the apps:
+
+- [ ] **AI, metered per organisation:** a chat client behind Microsoft.Extensions.AI's
+      `IChatClient` (MIT), so the provider (OpenAI, Anthropic, Azure OpenAI, a local Ollama) is
+      configuration; AI credits counted by the existing usage counters and plan limits; an
+      organisation's own provider key kept in its encrypted secrets; and one small worked example.
+      Most of the apps draft, extract, summarise, translate or match with an LLM.
+- [ ] **A review queue:** one place where items wait for a person: drafts an AI wrote, new
+      listings or posts awaiting moderation, requests to join, and content someone reported (a
+      "Report" action any feature can add). Approve or reject with a reason; each decision is a
+      durable message the feature handles; a count shows in the header. It serves human approval
+      of AI actions, moderation and approval workflows alike.
+- [ ] **Payments organisations take from their own customers:** one-off payments (Stripe Checkout
+      in payment mode, with receipts) and Stripe Connect, so an organisation is paid directly and
+      the platform keeps a fee, which can fall as the organisation's plan rises. Tickets,
+      memberships, paid listings, job posts and orders all need it; billing today only charges
+      organisations for their plan.
+- [ ] **Translations on the server too** (with react-i18next under "Frontend quality"): each
+      user's language and time zone in Settings; emails and notifications sent in the recipient's
+      language; dates and scheduled messages in their time zone. The Thai apps need Thai and
+      English from the first day.
+- [ ] **Search:** PostgreSQL full-text search with a worked example (Marten's full-text index;
+      Npgsql's `tsvector` support with EF Core), and a command menu (Ctrl+K) in the app shell for
+      finding records and pages. Later, pgvector (PostgreSQL licence) for semantic search, for
+      matching and AI retrieval.
+- [ ] **CSV import and export:** upload a file, map its columns with a preview, import in a durable
+      background job with progress over SignalR, then a report of rows added, updated and skipped,
+      with duplicates matched on a chosen field and an undo. Export from any table. CRMs,
+      directories, job boards, property feeds and member lists all start from a spreadsheet.
+- [ ] **Web push and an installable app:** a web app manifest and service worker, so phones can
+      install the app without an app store, and web push as a notification channel next to in-app
+      and email, chosen per notification type in Settings. The mobile-first apps (members,
+      candidates, families) need this before a native app.
+
+Needed by three to five of the apps:
+
+- [ ] **Who did it, on every write:** the organisation audit log (under "Later building blocks")
+      records each change's actor (a person, an API key, or an AI agent through MCP) with a
+      before-and-after summary, plus a log of every MCP tool call. Apps that agents work in must
+      show what the AI did and why.
+- [ ] **OAuth 2.1 for the MCP endpoint,** with dynamic client registration, so Claude and ChatGPT
+      connectors work without pasting an API key.
+- [ ] **A second payment provider,** proving the payments interface: Opn Payments (formerly Omise)
+      with PromptPay QR for Thailand, or Paddle as a merchant of record that handles sales tax and
+      VAT. Check first which Stripe features, especially Connect, a Thai business can use.
+- [ ] **More notification channels behind one interface:** SMS and LINE messages, and daily or
+      weekly digests instead of one email per notification (new leads, job matches, saved-search
+      alerts).
+- [ ] **More external sign-in providers,** set up like Google and GitHub: Microsoft, Apple,
+      Facebook and LINE (most Thai users have LINE). Microsoft's handlers (MIT) and
+      AspNet.Security.OAuth.Providers (Apache-2.0) cover them all.
+- [ ] **Permissions and custom roles per organisation:** named permissions checked by endpoints and
+      the UI, with Owner, Admin and Member as the defaults, and owners able to add roles of their
+      own (treasurer, event manager, recruiter, agent).
+- [ ] **Teams inside an organisation:** groups of members (a branch, an office, a team) that data
+      and permissions can be limited to. Club federations, multi-branch businesses, brokerages and
+      team tools need it.
+- [ ] **Recurring jobs:** a documented pattern for work that runs every hour or day (expiring
+      listings, renewal reminders, digests, feed pulls, link checks), run once however many
+      instances there are, with each job's last and next run in the back office. Today the
+      template has one-off scheduled messages.
+- [ ] **Two-factor authentication with an authenticator app** (TOTP, built into ASP.NET Core
+      Identity) and recovery codes, for people without passkeys, and a setting that requires it
+      for back office admins.
+- [ ] **Sign in as a user** from the back office, for support: time-limited, shown on screen, and
+      recorded in the audit log, which now exists.
+- [ ] **A getting-started checklist** for new organisations: steps that features register (add a
+      logo, invite a member, connect payments), shown until they're done.
+- [ ] **Several pictures per record:** an ordered gallery with thumbnails, resized in the browser
+      as profile pictures are. Listings, properties, club galleries and car builds need it.
+- [ ] **Versioned terms and privacy policy:** acceptance recorded with its version at sign-up and
+      asked for again when either changes, like the consent banner. Apps holding personal data
+      under the PDPA and GDPR need that record.
+- [ ] **A public API reference in production** (opt-in, with Scalar), for apps whose customers use
+      API keys.
+
+Not for the template, though several of the apps share them:
+
+- **Listings with custom fields, reviews, maps and location search, saved-search alerts, and a
+  custom domain per site:** these belong in a separate site kit built on the template (see
+  "Extension points" below).
+- **Social features:** profiles, follows, feeds, forums, groups, and events with ticketing. The
+  community apps share these, so they could become a second kit of the same kind.
+- **CRM pipelines, booking and calendar sync, newsletters, web crawling and PDF documents:** these
+  are specific to one or two apps. For PDFs, note that QuestPDF is free only below a revenue
+  limit; PDFsharp is MIT.
 
 ### Extension points for libraries built on the template
 

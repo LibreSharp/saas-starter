@@ -12,6 +12,7 @@ using Wolverine.FluentValidation;
 using Wolverine.Http;
 using Wolverine.Http.FluentValidation;
 using Wolverine.SignalR;
+using ApiHost.Analytics;
 using ApiHost.ClientApp;
 using ApiHost.Errors;
 using ApiHost.Features.Todos;
@@ -42,6 +43,10 @@ builder.Services.AddFileStorage(builder.Configuration);
 // Files attached to Todos, uploaded with signed URLs (Features/Todos/TodoAttachments.cs).
 builder.Services.Configure<AttachmentOptions>(builder.Configuration.GetSection(AttachmentOptions.SectionName));
 builder.Services.AddSingleton<AttachmentUploadTokens>();
+
+// Google Tag Manager and cookie consent, off unless Analytics:GoogleTagManagerId is set
+// (docs/analytics.md).
+builder.Services.AddAnalytics(builder.Configuration);
 
 #if (IsMarten)
 builder.Services.AddMartenPersistence(builder.Configuration);

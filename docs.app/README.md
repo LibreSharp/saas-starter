@@ -8,7 +8,7 @@ How ApiHost works, how to change it, and how to run it in production. Start with
 - [Architecture](architecture.md): how the example feature works, pattern by pattern.
 <!--#if (Identity) -->
 - [Accounts](accounts.md): sign-in, emails, settings, lockout, roles and the admin page,
-  Google/GitHub and passkeys.
+  Google/GitHub, passkeys and two-factor authentication.
 <!--#endif -->
 <!--#if (Saas) -->
 - [Plans, trials and limits](billing.md): the plan catalogue, the reverse trial, feature flags,

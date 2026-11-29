@@ -39,6 +39,7 @@ public static class AuditActions
     public const string SetRoles = "user.roles";
     public const string EndSessions = "user.end-sessions";
     public const string ResendConfirmation = "user.resend-confirmation";
+    public const string TurnOffTwoFactor = "user.turn-off-two-factor";
     public const string GrantPlan = "organisation.grant-plan";
     public const string Suspend = "organisation.suspend";
     public const string Unsuspend = "organisation.unsuspend";

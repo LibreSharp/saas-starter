@@ -25,8 +25,12 @@ public class EndpointSecurityTests
         "POST /api/auth/accept-invitation",
         "POST /api/auth/passkey/options",
         "POST /api/auth/passkey/login",
+        "POST /api/auth/two-factor",
         "GET /api/auth/external/{provider}",
         "POST /api/account/password",
+        "POST /api/account/two-factor/enable",
+        "POST /api/account/two-factor/disable",
+        "POST /api/account/two-factor/recovery-codes",
         "POST /api/account/delete",
         "POST /api/account/passkeys",
     ];
@@ -47,6 +51,7 @@ public class EndpointSecurityTests
         "GET /api/auth/options",
         "POST /api/auth/passkey/options",
         "POST /api/auth/passkey/login",
+        "POST /api/auth/two-factor",
         "GET /api/auth/external/{provider}",
         "GET /api/auth/external/callback",
     ];

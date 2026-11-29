@@ -1,9 +1,10 @@
 import { createContext, useContext } from 'react'
 
-// Why the API refused a login with 403 (see LoginProblems in the API).
-export type LoginRefusal = 'EmailNotConfirmed' | 'LockedOut'
+// Why the API refused a login with 403 (see LoginProblems in the API). TwoFactorRequired: the
+// password was right, and a code is needed too (with twoFactorTicket; see TwoFactorForm).
+export type LoginRefusal = 'EmailNotConfirmed' | 'LockedOut' | 'TwoFactorRequired' | 'TwoFactorExpired'
 
-export type LoginResult = { ok: true } | { ok: false; error: string; reason?: LoginRefusal }
+export type LoginResult = { ok: true } | { ok: false; error: string; reason?: LoginRefusal; twoFactorTicket?: string }
 
 export interface AuthContextValue {
   isAuthenticated: boolean

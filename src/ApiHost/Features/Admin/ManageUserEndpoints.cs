@@ -201,6 +201,30 @@ public static class ManageUserEndpoints
         return TypedResults.NoContent();
     }
 
+    // For someone who lost both their authenticator app and their recovery codes: turns two-factor
+    // authentication off, so they can sign in with their password (or Google/GitHub) and set it up
+    // again. Check it's really them first, through some other channel.
+    [Authorize(Roles = AppRoles.Admin)]
+    [WolverinePost("/api/admin/users/{id}/turn-off-two-factor")]
+    public static async Task<Results<NoContent, NotFound, ValidationProblem>> TurnOffTwoFactor(
+        string id, ClaimsPrincipal principal, UserManager<ApplicationUser> userManager, IAuditLog auditLog, CancellationToken cancellationToken)
+    {
+        var user = await userManager.FindByIdAsync(id);
+        if (user is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var result = await userManager.TurnOffTwoFactorAsync(user);
+        if (!result.Succeeded)
+        {
+            return result.ToValidationProblem();
+        }
+
+        await auditLog.RecordAsync(principal, AuditActions.TurnOffTwoFactor, "User", user.Id, user.Email, cancellationToken);
+        return TypedResults.NoContent();
+    }
+
     // Emails a new confirmation link to someone who hasn't confirmed their email yet.
     [Authorize(Roles = AppRoles.Admin)]
     [WolverinePost("/api/admin/users/{id}/resend-confirmation")]

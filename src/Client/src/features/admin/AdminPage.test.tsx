@@ -15,6 +15,7 @@ type User = {
   roles: string[]
   lockedUntil: string | null
   lockedByAdmin: boolean
+  twoFactorEnabled: boolean
 }
 
 const user = (overrides: Partial<User>): User => ({
@@ -26,6 +27,7 @@ const user = (overrides: Partial<User>): User => ({
   roles: [],
   lockedUntil: null,
   lockedByAdmin: false,
+  twoFactorEnabled: false,
   ...overrides,
 })
 
@@ -103,6 +105,29 @@ describe('AdminPage', () => {
     await userEvent.click(within(await row('locked@example.com')).getByRole('button', { name: 'Unlock' }))
 
     await waitFor(() => expect(calls).toEqual(['lock u1', 'unlock u3']))
+  })
+
+  it('turns off two-factor authentication for someone who lost their phone', async () => {
+    users = [user({ id: 'u1', email: 'ada@example.com', twoFactorEnabled: true }), user({ id: 'u2', email: 'bob@example.com' })]
+    let turnedOff: string | null = null
+    server.use(
+      http.post('*/api/admin/users/:id/turn-off-two-factor', ({ params }) => {
+        turnedOff = params.id as string
+        users = users.map((u) => (u.id === params.id ? { ...u, twoFactorEnabled: false } : u))
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    renderWithAuth([{ path: '/admin', element: <AdminPage /> }], '/admin')
+
+    const ada = await row('ada@example.com')
+    expect(within(ada).getByText('2FA')).toBeInTheDocument()
+    expect(within(await row('bob@example.com')).queryByRole('button', { name: 'Turn off two-factor' })).not.toBeInTheDocument()
+
+    await userEvent.click(within(ada).getByRole('button', { name: 'Turn off two-factor' }))
+
+    expect(await within(ada).findByText('Two-factor authentication turned off.')).toBeInTheDocument()
+    expect(turnedOff).toBe('u1')
+    await waitFor(() => expect(within(ada).queryByText('2FA')).not.toBeInTheDocument())
   })
 
   it('changes roles, and shows why a change was refused', async () => {

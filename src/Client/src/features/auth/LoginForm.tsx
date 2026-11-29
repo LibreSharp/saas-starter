@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { api } from '../../lib/api/client'
 import { setTokens } from '../../lib/api/authTokens'
 import { isCancelled, loginWithPasskey, passkeysSupported } from '../../lib/passkeys'
+import { TwoFactorForm } from './TwoFactorForm'
 import { useAuth, type LoginRefusal } from './useAuth'
 
 // The demo login the API creates in Development (see .env.development). Both values are
@@ -20,6 +21,8 @@ export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
   const [refusal, setRefusal] = useState<LoginRefusal | null>(null)
   const [resent, setResent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  // Set when the password was right and two-factor authentication asks for a code next.
+  const [twoFactorTicket, setTwoFactorTicket] = useState<string | null>(null)
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -32,6 +35,10 @@ export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
     setSubmitting(false)
 
     if (!result.ok) {
+      if (result.reason === 'TwoFactorRequired' && result.twoFactorTicket) {
+        setTwoFactorTicket(result.twoFactorTicket)
+        return
+      }
       setError(result.error)
       setRefusal(result.reason ?? null)
       return
@@ -49,6 +56,19 @@ export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
     } catch (e) {
       if (!isCancelled(e)) setError(e instanceof Error ? e.message : 'Passkey login failed')
     }
+  }
+
+  if (twoFactorTicket) {
+    return (
+      <TwoFactorForm
+        ticket={twoFactorTicket}
+        onSuccess={() => onSuccess?.()}
+        onRestart={() => {
+          setTwoFactorTicket(null)
+          setPassword('')
+        }}
+      />
+    )
   }
 
   return (

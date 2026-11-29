@@ -20,6 +20,12 @@ public class ApplicationUser : IdentityUser, IClaimsUser
 
     // Passkeys registered for this account; see ApplicationUserStore.
     public IList<StoredPasskey> Passkeys { get; set; } = new List<StoredPasskey>();
+
+    // Two-factor authentication (Identity/TwoFactor.cs): the authenticator app's secret key, and
+    // the recovery codes not used yet; see ApplicationUserStore.
+    public string? AuthenticatorKey { get; set; }
+
+    public IList<string> RecoveryCodes { get; set; } = new List<string>();
 }
 
 public record StoredLogin(string LoginProvider, string ProviderKey, string? ProviderDisplayName);

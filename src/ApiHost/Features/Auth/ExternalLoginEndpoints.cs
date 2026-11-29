@@ -17,7 +17,8 @@ namespace ApiHost.Features.Auth;
 //    cookie, and redirects to the client's /external-login page with a refresh token in the URL
 //    fragment, which browsers never send to a server. The client swaps it straight away at
 //    /api/auth/refresh, so the token in the URL is used once (refresh tokens rotate, and reuse is
-//    detected).
+//    detected). With two-factor authentication on, it sends a ticket instead, and the client
+//    asks for a code (Identity/TwoFactor.cs).
 public static class ExternalLoginEndpoints
 {
     public const string CallbackPath = "/api/auth/external/callback";
@@ -63,6 +64,7 @@ public static class ExternalLoginEndpoints
         UserManager<ApplicationUser> userManager,
         ExternalLoginService externalLogins,
         TokenIssuer tokenIssuer,
+        TwoFactorTickets twoFactorTickets,
         IConfiguration configuration,
         CancellationToken cancellationToken)
     {
@@ -92,6 +94,13 @@ public static class ExternalLoginEndpoints
         if (result.User is null)
         {
             return ToClient(configuration, httpContext, "external-login", ("error", result.Error!));
+        }
+
+        // With two-factor on, the client asks for a code and sends it with this ticket to
+        // POST /api/auth/two-factor, as after a password.
+        if (await userManager.GetTwoFactorEnabledAsync(result.User))
+        {
+            return ToClient(configuration, httpContext, "external-login", ("twoFactorTicket", twoFactorTickets.Create(result.User)));
         }
 
         // A full page load, so no X-Refresh-Token-Cookie header: the token comes back here, and

@@ -58,7 +58,7 @@ and read the app's emails in Mailpit at http://localhost:8025.
   refresh tokens; email confirmation, password reset and invitations sent through the outbox
   (MailKit, with Mailpit in development); account settings; lockout; roles and a back office
   (users, an audit log, and failed messages to replay); sign-in with Google and GitHub;
-  passkeys; and profile pictures (with initials, or Gravatar if turned on) and organisation logos.
+  passkeys; two-factor authentication with an authenticator app; and profile pictures (with initials, or Gravatar if turned on) and organisation logos.
 - **Organisations** (`--Auth saas`): multi-tenancy with Wolverine, so each organisation's data is
   kept apart in the data layer; every account gets its own organisation, and users create more,
   switch between them, and invite others by email; Owner, Admin and Member roles.

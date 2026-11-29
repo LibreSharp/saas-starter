@@ -65,6 +65,14 @@ export function useEndSessions() {
   return useAdminMutation((id: string) => api.POST('/api/admin/users/{id}/end-sessions', { params: { path: { id } } }), 'Could not end the sessions.')
 }
 
+// For someone who lost their authenticator app and their recovery codes; check it's them first.
+export function useTurnOffTwoFactor() {
+  return useAdminMutation(
+    (id: string) => api.POST('/api/admin/users/{id}/turn-off-two-factor', { params: { path: { id } } }),
+    'Could not turn off two-factor authentication.',
+  )
+}
+
 export function useResendConfirmation() {
   return useAdminMutation(
     (id: string) => api.POST('/api/admin/users/{id}/resend-confirmation', { params: { path: { id } } }),

@@ -180,6 +180,25 @@ describe('ExternalLoginPage', () => {
     expect(window.location.hash).toBe('')
   })
 
+  it('asks for a code when the account has two-factor authentication on', async () => {
+    let sent: unknown = null
+    server.use(
+      http.post('*/api/auth/two-factor', async ({ request }) => {
+        sent = await request.json()
+        return HttpResponse.json(testTokens)
+      }),
+    )
+    window.history.replaceState(null, '', '/external-login#twoFactorTicket=ticket-1')
+    renderWithAuth([{ path: '/external-login', element: <ExternalLoginPage /> }, ...elsewhere], '/external-login')
+
+    await userEvent.type(await screen.findByLabelText('Authentication code'), '123456')
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+    expect(await screen.findByText('Page /todos')).toBeInTheDocument()
+    expect(sent).toEqual({ ticket: 'ticket-1', code: '123456' })
+    expect(getTokens()).toEqual(testTokens)
+  })
+
   it('shows the error the API sent back', async () => {
     window.history.replaceState(null, '', '/external-login#error=Registration%20is%20closed.')
     renderWithAuth([{ path: '/external-login', element: <ExternalLoginPage /> }], '/external-login')

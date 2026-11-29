@@ -106,6 +106,8 @@ public class AccountPersonalData(UserManager<ApplicationUser> users) : IPersonal
             Roles = await users.GetRolesAsync(user),
             LinkedSignIns = (await users.GetLoginsAsync(user)).Select(l => l.LoginProvider),
             Passkeys = passkeys.Select(p => new { Name = p.Name ?? "Passkey", p.CreatedAt }),
+            // Whether it's on; never the authenticator key or recovery codes, which are secrets.
+            TwoFactorEnabled = await users.GetTwoFactorEnabledAsync(user),
             user.LockoutEnd,
         };
     }

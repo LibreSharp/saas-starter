@@ -242,6 +242,9 @@ dotnet new saas-starter -n MyApp --Persistence efcore --Auth identity
 - **Sign-in with Google and GitHub**, each turned on by setting its client ID and secret.
 - **Passkeys** with ASP.NET Core Identity's own WebAuthn support: add them in Settings, then log
   in without a password.
+- **Two-factor authentication** with an authenticator app (Identity's TOTP support): a QR code in
+  Settings, recovery codes, a code step after the password or Google/GitHub, an admin action for
+  lost phones, and a setting that requires it for back office admins.
 - **Account lockout** with Identity's lockout, which also stops refresh tokens.
 
 ### Organisations (`--Auth saas`)
@@ -335,7 +338,7 @@ With `--IncludeTests true` (the default):
 - **End-to-end tests** with [Playwright](https://playwright.dev/) (Apache-2.0) in the installed
   Chrome, against the running app: Todos with live updates, the pre-rendered pages and search
   engine files and, with accounts, sign-up with the real confirmation email (read from Mailpit),
-  settings, password reset, lockout, the admin page and invitations, passkeys with Chrome's
+  settings, password reset, lockout, two-factor authentication, the admin page and invitations, passkeys with Chrome's
   virtual authenticator, and (with `saas`) a teammate joining from an invitation email and an
   admin giving an organisation a plan in the back office. CI runs
   them against each published combination.
@@ -348,8 +351,9 @@ With `--IncludeTests true` (the default):
 - With accounts: registration and email confirmation (following the links in captured
   emails), login, token rotation and reuse detection, account settings, password reset, lockout,
   rate limiting, roles and the admin endpoints (with the audit log and failed messages),
-  invitations, Google/GitHub sign-in rules, and passkeys (with a software authenticator, so
-  Identity's real WebAuthn checks run).
+  invitations, Google/GitHub sign-in rules, two-factor authentication (with codes worked out as an
+  authenticator app does), and passkeys (with a software authenticator, so Identity's real
+  WebAuthn checks run).
 - With `saas`: organisations kept apart, switching, roles and the always-an-owner rule (including
   changes at the same moment), removal taking effect at once, invitations and their limits,
   deleting an organisation's data, and organisation-wide realtime updates; trials, features and
@@ -377,8 +381,6 @@ With `--IncludeTests true` (the default):
   tokens. If you actually need a *separate* service to verify tokens without sharing that
   secret, upgrade to asymmetric signing (RS256) with a `/.well-known/jwks.json` endpoint —
   not included here to keep the default lean.
-- **No two-factor codes:** passkeys are the stronger alternative offered; TOTP authenticator
-  codes aren't included.
 - **Passkeys belong to one domain:** they're created for the site's host name, so moving the app
   to another domain means users add new passkeys.
 - **Role changes apply at the next token refresh** (within the access token's lifetime), and an

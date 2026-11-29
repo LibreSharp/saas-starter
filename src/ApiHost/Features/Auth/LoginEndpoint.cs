@@ -18,6 +18,7 @@ public static class LoginEndpoint
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
         TokenIssuer tokenIssuer,
+        TwoFactorTickets twoFactorTickets,
         CancellationToken cancellationToken)
     {
         var user = await userManager.FindByEmailAsync(request.Email);
@@ -32,6 +33,13 @@ public static class LoginEndpoint
         var result = await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
         if (result.Succeeded)
         {
+            // With two-factor on, the password alone isn't enough: a code is needed too, sent with
+            // this ticket to POST /api/auth/two-factor (Identity/TwoFactor.cs).
+            if (await userManager.GetTwoFactorEnabledAsync(user))
+            {
+                return LoginProblems.TwoFactorRequired(twoFactorTickets.Create(user));
+            }
+
             return TypedResults.Ok(await tokenIssuer.IssueAsync(user, cancellationToken));
         }
 
@@ -67,6 +75,15 @@ public static class LoginEndpoint
 public static class LoginProblems
 {
     public const string ReasonKey = "reason";
+    public const string TwoFactorTicketKey = "twoFactorTicket";
+
+    // The password was right; now a code from the authenticator app (or a recovery code).
+    public static ProblemHttpResult TwoFactorRequired(string ticket) => Refused(
+        "TwoFactorRequired", "Enter the code from your authenticator app.", (TwoFactorTicketKey, ticket));
+
+    // The ticket from the first step expired (after five minutes) or no longer applies.
+    public static ProblemHttpResult TwoFactorExpired() => Refused(
+        "TwoFactorExpired", "That took too long, or your account changed. Please log in again.");
 
     public static ProblemHttpResult EmailNotConfirmed() => Refused(
         "EmailNotConfirmed", "Confirm your email address first: open the link in the email we sent you.");
@@ -83,8 +100,14 @@ public static class LoginProblems
             $"Too many failed attempts: this account is locked. Try again in {minutes} minute{(minutes == 1 ? "" : "s")}, or reset your password."));
     }
 
-    private static ProblemHttpResult Refused(string reason, string title) => TypedResults.Problem(
-        statusCode: StatusCodes.Status403Forbidden,
-        title: title,
-        extensions: new Dictionary<string, object?>(StringComparer.Ordinal) { [ReasonKey] = reason });
+    private static ProblemHttpResult Refused(string reason, string title, params (string Key, object? Value)[] more)
+    {
+        var extensions = new Dictionary<string, object?>(StringComparer.Ordinal) { [ReasonKey] = reason };
+        foreach (var (key, value) in more)
+        {
+            extensions[key] = value;
+        }
+
+        return TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: title, extensions: extensions);
+    }
 }

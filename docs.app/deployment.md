@@ -67,6 +67,8 @@ Set these with environment variables (or any ASP.NET Core configuration source):
 | `Accounts__AdminEmails__0` | Your email: that account becomes an admin once its email is confirmed (more: `__1`, `__2`, ...) |
 | `Accounts__AllowRegistration` | `false` to allow only invited people to create accounts (default `true`) |
 | `Accounts__AuthAttemptsPerMinute` | Sign-in and account attempts allowed per client address per minute |
+| `Accounts__RequireTwoFactorForAdmins` | `true` to let admins use the back office only with two-factor authentication (or passkeys only) on their account (default `false`, [more](accounts.md#two-factor-authentication)) |
+| `Accounts__TwoFactorIssuer` | The name authenticator apps show next to the account (default: the app's name) |
 | `Pictures__UploadsPerMinute` | Picture, logo and attachment uploads allowed per user per minute (default 10) |
 | `Pictures__Gravatar` | `true` to show people's Gravatar when they haven't uploaded a picture (default `false`, [why](accounts.md#profile-pictures)) |
 | `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret` | Optional: turns on "Continue with Google" ([how-to](how-to/set-up-external-sign-in.md)) |

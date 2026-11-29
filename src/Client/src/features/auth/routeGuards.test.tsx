@@ -1,4 +1,5 @@
 import { act, screen } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { setRestoring } from '../../lib/api/authTokens'
 import { server } from '../../test/server'
@@ -50,11 +51,23 @@ describe('route guards', () => {
     expect(await screen.findByText('Todos page')).toBeInTheDocument()
   })
 
+  const twoFactor = (neededForBackOffice: boolean) =>
+    http.get('*/api/account/two-factor', () => HttpResponse.json({ enabled: false, recoveryCodesLeft: 0, neededForBackOffice }))
+
   it('shows the admin page only to admins', async () => {
     signIn()
-    server.use(meHandler({ roles: ['Admin'] }))
+    server.use(meHandler({ roles: ['Admin'] }), twoFactor(false))
     renderWithAuth(routes, '/admin')
     expect(await screen.findByText('Admin page')).toBeInTheDocument()
+  })
+
+  it('asks admins to set up two-factor authentication first when the app requires it', async () => {
+    signIn()
+    server.use(meHandler({ roles: ['Admin'] }), twoFactor(true))
+    renderWithAuth(routes, '/admin')
+    expect(await screen.findByRole('heading', { name: 'Set up two-factor authentication' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to Settings' })).toHaveAttribute('href', '/settings')
+    expect(screen.queryByText('Admin page')).not.toBeInTheDocument()
   })
 
   it('shows not found to everyone else', async () => {

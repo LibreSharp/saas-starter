@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from '../../lib/api/client'
+import { api, refreshTokens } from '../../lib/api/client'
 import { setTokens } from '../../lib/api/authTokens'
 import { problemMessage } from '../../lib/api/problemDetails'
 import { addPasskey, passkeysSupported } from '../../lib/passkeys'
@@ -9,6 +9,7 @@ export const accountKeys = {
   externalLogins: ['external-logins'] as const,
   passkeys: ['passkeys'] as const,
   preferences: ['preferences'] as const,
+  twoFactor: ['two-factor'] as const,
 }
 
 // The signed-in user's profile (id, email, display name).
@@ -175,5 +176,63 @@ export function useRemovePasskey() {
       if (!response.ok) throw new Error(problemMessage(error, 'Could not remove the passkey.'))
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: accountKeys.passkeys }),
+  })
+}
+
+// Two-factor authentication (Identity/TwoFactor.cs in the API): whether it's on, how many
+// recovery codes are left, and whether the back office is waiting for it (an admin, with
+// Accounts:RequireTwoFactorForAdmins on).
+export function useTwoFactor() {
+  return useQuery({
+    queryKey: accountKeys.twoFactor,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/account/two-factor')
+      if (!response.ok || !data) throw new Error('Could not load your two-factor settings.')
+      // The API describes integers as number or string; it sends numbers.
+      return { enabled: data.enabled, recoveryCodesLeft: Number(data.recoveryCodesLeft), neededForBackOffice: data.neededForBackOffice }
+    },
+  })
+}
+
+// A new key for the authenticator app, as text and as the otpauth:// address for the QR code.
+export function useStartTwoFactorSetup() {
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error, response } = await api.POST('/api/account/two-factor/setup')
+      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not start the setup.'))
+      return data
+    },
+  })
+}
+
+// enable: a code from the app finishes the setup. recovery-codes: new ones for old. Both return
+// the recovery codes, shown once.
+export function useTwoFactorCodes(action: 'enable' | 'recovery-codes') {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (code: string) => {
+      const { data, error, response } = await api.POST(`/api/account/two-factor/${action}`, { body: { code } })
+      if (!response.ok || !data) throw new Error(problemMessage(error, "That code didn't work."))
+      return data.recoveryCodes
+    },
+    onSettled: async () => {
+      // Turning it on can give an admin back the Admin role, in the next tokens.
+      if (action === 'enable') await refreshTokens()
+      await queryClient.invalidateQueries({ queryKey: accountKeys.twoFactor })
+    },
+  })
+}
+
+export function useDisableTwoFactor() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (code: string) => {
+      const { error, response } = await api.POST('/api/account/two-factor/disable', { body: { code } })
+      if (!response.ok) throw new Error(problemMessage(error, "That code didn't work."))
+    },
+    onSettled: async () => {
+      await refreshTokens()
+      await queryClient.invalidateQueries({ queryKey: accountKeys.twoFactor })
+    },
   })
 }

@@ -112,6 +112,9 @@ public static class IdentityJwtSetup
         // Notifications in the header, emailed unless turned off (Notifications/).
         services.AddNotifications(configuration);
 
+        // Two-factor authentication's sign-in tickets (Identity/TwoFactor.cs).
+        services.AddSingleton<TwoFactorTickets>();
+
         // "Download your data" (DataExport/); each feature adds its section.
         services.AddDataExport();
 

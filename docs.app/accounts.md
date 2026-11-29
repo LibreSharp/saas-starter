@@ -3,7 +3,8 @@
 Accounts use ASP.NET Core Identity, with the app's own JSON Web Tokens instead of cookies. The
 endpoints are features, like the Todos: `src/ApiHost/Features/Auth/` (signing in and
 registering), `Features/Account/` (the signed-in user's own account) and `Features/Admin/`. What
-they share (users, tokens, roles, lockout, emails, providers and passkey set-up) is in
+they share (users, tokens, roles, lockout, emails, providers, passkey set-up and two-factor
+authentication) is in
 `src/ApiHost/Identity/`. The pages match: `src/Client/src/features/auth/`, `features/account/`
 and `features/admin/`. For how each part protects users, see
 [Security](security.md).
@@ -29,7 +30,9 @@ and `features/admin/`. For how each part protects users, see
   `Jwt:RefreshTokenReuseGraceSeconds` (30 by default), so two tabs refreshing at the same moment,
   or an app retrying a refresh whose response it lost, aren't mistaken for theft. Reusing one after
   that signs the user out everywhere.
-- **Ways to sign in:** email and password, a passkey, or Google/GitHub when configured.
+- **Ways to sign in:** email and password, a passkey, or Google/GitHub when configured. With
+  [two-factor authentication](#two-factor-authentication) on, a password or Google/GitHub sign-in
+  also needs a code.
 <!--#if (Saas) -->
 - **Data belongs to organisations.** Each user works in one organisation at a time (see
   [Organisations](#organisations)), and sees only its data.
@@ -56,7 +59,8 @@ and `features/admin/`. For how each part protects users, see
 ## Settings
 
 At `/settings`, users choose a profile picture, change their display name and email, change their password (which signs
-out their other sessions), add, rename and remove passkeys, link and unlink Google/GitHub, and
+out their other sessions), add, rename and remove passkeys, turn
+[two-factor authentication](#two-factor-authentication) on and off, link and unlink Google/GitHub, and
 delete their account (password required). Settings won't remove the last way a user can sign in.
 
 Deleting an account publishes an `AccountDeleted` message; each feature that stores user data
@@ -231,7 +235,8 @@ The back office (`/admin`, Admin role only) has these sections:
 - **Users:** search users, change their roles, lock and unlock accounts (an admin lock ends the
   user's sessions), end a user's sessions (sign them out everywhere: their refresh tokens are
   revoked, and each session ends when its access token expires), resend the confirmation email,
-  and invite people. An invitation creates the account and emails a link to choose a password,
+  turn off two-factor authentication for someone who lost their phone and recovery codes, and
+  invite people. An invitation creates the account and emails a link to choose a password,
   valid for a week.
 <!--#if (Saas) -->
   Each user's organisations are listed too.
@@ -266,6 +271,37 @@ the client for a few minutes (`Identity/Passkeys/PasskeySetup.cs`).
 Passkeys belong to the site's host name: a passkey created on one domain doesn't work on another,
 so moving the app to a new domain means users add new passkeys. In development, passkeys work on
 `localhost`.
+
+## Two-factor authentication
+
+Users turn it on in **Settings → Two-factor authentication**: they scan a QR code with an
+authenticator app (Google Authenticator, Microsoft Authenticator, 1Password and others), and enter
+one code from it to prove it worked. They then get ten recovery codes to save, each usable once,
+for when they lose their phone. This is ASP.NET Core Identity's authenticator support (TOTP, six
+digits every 30 seconds), used without cookies (`Identity/TwoFactor.cs`).
+
+- **Signing in:** with it on, the right password (or a Google/GitHub sign-in) returns a 403 with
+  `reason: "TwoFactorRequired"` and a `twoFactorTicket` instead of tokens. The client asks for a
+  code and sends it with the ticket to `POST /api/auth/two-factor`. The ticket lasts five minutes
+  and stops working if the password changes or two-factor is turned off.
+- **Passkeys don't ask for a code:** a passkey is already two factors (the device, and the
+  fingerprint, face or PIN that unlocks it).
+- **Wrong codes count towards the lockout**, the same as wrong passwords.
+- **Changing it needs a code:** turning it off or getting new recovery codes needs a current code
+  (or a recovery code), so someone using a session left open can't turn it off.
+- **Lost phone and recovery codes:** an admin can turn it off from the back office (**Turn off
+  two-factor**, recorded in the audit log). Check it's really them first, through some other
+  channel.
+- **The name in the authenticator app** is `Accounts:TwoFactorIssuer` (the app's name by default).
+- **Stored by Identity:** the authenticator key and the unused recovery codes are kept with the user
+  (with EF Core, in `AspNetUserTokens`; with Marten, on the user document). They're secrets, so
+  "Download your data" says only whether two-factor is on.
+
+**Requiring it for admins:** with `Accounts:RequireTwoFactorForAdmins=true`, the Admin role only
+counts for admins whose account is protected: two-factor authentication is on, or they sign in only
+with passkeys. Other admins' tokens leave the role out, so the API refuses their back office
+requests, and `/admin` asks them to set it up in Settings first. Turn it on in production once your
+admins have set it up.
 
 <!--#if (Saas) -->
 ## Organisations

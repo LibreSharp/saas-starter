@@ -17,6 +17,10 @@ namespace ApiHost.Identity.Marten;
 //   role names in the user document's RoleClaims, where Marten.AspNetIdentity puts them.
 // - IUserLoginStore: external sign-in (Google, GitHub), kept in the user document's Logins.
 // - IUserPasskeyStore: passkeys, kept in the user document's Passkeys.
+// - IUserTwoFactorStore, IUserAuthenticatorKeyStore, IUserTwoFactorRecoveryCodeStore: two-factor
+//   authentication, kept in the user document's TwoFactorEnabled, AuthenticatorKey and
+//   RecoveryCodes. Marten.AspNetIdentity declares these too; they're implemented again here
+//   (explicitly) so it's clear where the data is.
 //
 // Marten.AspNetIdentity has no nullable annotations, so its FindBy...Async methods don't match
 // Identity's (which may return null); the warning is about annotations only.
@@ -27,7 +31,10 @@ public class ApplicationUserStore
       IUserLockoutStore<ApplicationUser>,
       IUserRoleStore<ApplicationUser>,
       IUserLoginStore<ApplicationUser>,
-      IUserPasskeyStore<ApplicationUser>
+      IUserPasskeyStore<ApplicationUser>,
+      IUserTwoFactorStore<ApplicationUser>,
+      IUserAuthenticatorKeyStore<ApplicationUser>,
+      IUserTwoFactorRecoveryCodeStore<ApplicationUser>
 {
     // The base class keeps its own reference privately.
     private readonly IDocumentStore _documentStore;
@@ -188,6 +195,37 @@ public class ApplicationUserStore
 
         return Task.CompletedTask;
     }
+
+    Task IUserTwoFactorStore<ApplicationUser>.SetTwoFactorEnabledAsync(ApplicationUser user, bool enabled, CancellationToken cancellationToken)
+    {
+        user.TwoFactorEnabled = enabled;
+        return Task.CompletedTask;
+    }
+
+    Task<bool> IUserTwoFactorStore<ApplicationUser>.GetTwoFactorEnabledAsync(ApplicationUser user, CancellationToken cancellationToken)
+        => Task.FromResult(user.TwoFactorEnabled);
+
+    Task IUserAuthenticatorKeyStore<ApplicationUser>.SetAuthenticatorKeyAsync(ApplicationUser user, string key, CancellationToken cancellationToken)
+    {
+        user.AuthenticatorKey = key;
+        return Task.CompletedTask;
+    }
+
+    Task<string?> IUserAuthenticatorKeyStore<ApplicationUser>.GetAuthenticatorKeyAsync(ApplicationUser user, CancellationToken cancellationToken)
+        => Task.FromResult(user.AuthenticatorKey);
+
+    Task IUserTwoFactorRecoveryCodeStore<ApplicationUser>.ReplaceCodesAsync(ApplicationUser user, IEnumerable<string> recoveryCodes, CancellationToken cancellationToken)
+    {
+        user.RecoveryCodes = [.. recoveryCodes];
+        return Task.CompletedTask;
+    }
+
+    // Each code works once.
+    Task<bool> IUserTwoFactorRecoveryCodeStore<ApplicationUser>.RedeemCodeAsync(ApplicationUser user, string code, CancellationToken cancellationToken)
+        => Task.FromResult(user.RecoveryCodes.Remove(code));
+
+    Task<int> IUserTwoFactorRecoveryCodeStore<ApplicationUser>.CountCodesAsync(ApplicationUser user, CancellationToken cancellationToken)
+        => Task.FromResult(user.RecoveryCodes.Count);
 
     private static UserPasskeyInfo ToPasskeyInfo(StoredPasskey p)
         => new(WebEncoders.Base64UrlDecode(p.CredentialId), p.PublicKey, p.CreatedAt, p.SignCount, p.Transports ?? [],

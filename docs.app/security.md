@@ -112,6 +112,11 @@ What the app does to protect its users and data, and what's left to you when you
 - **Passkeys** use ASP.NET Core Identity's WebAuthn support, which checks the challenge, the site's
   origin, the signature and the passkey's counter. The ceremony state the browser holds is
   encrypted, expires after a few minutes, and is tied to the user when adding a passkey.
+- **Two-factor authentication** (an authenticator app's codes, through Identity) asks for a code
+  after the password or Google/GitHub. The step between is a ticket, encrypted, valid for five
+  minutes and tied to the user's security stamp; wrong codes count towards the lockout. Turning it
+  off needs a current code. `Accounts:RequireTwoFactorForAdmins` keeps the Admin role out of the
+  tokens of admins without it.
 - Settings won't remove a user's last way to sign in.
 <!--#endif -->
 

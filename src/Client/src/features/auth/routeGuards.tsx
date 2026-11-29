@@ -1,6 +1,6 @@
-import { Navigate, Outlet, useLocation } from 'react-router'
+import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import { NotFound } from '../../components/NotFound'
-import { useMe } from '../account/accountQueries'
+import { useMe, useTwoFactor } from '../account/accountQueries'
 import { useAuth } from './useAuth'
 
 // What the login page remembers: where to go after logging in, and a message to show (for
@@ -40,5 +40,26 @@ export function RequireAdmin() {
   const me = useMe()
   if (me.isPending) return null
   if (!me.data?.roles.includes('Admin')) return <NotFound />
+  return <RequireAdminTwoFactor />
+}
+
+// With Accounts:RequireTwoFactorForAdmins on, the API leaves the Admin role out of the tokens of
+// admins without two-factor authentication, so the back office asks them to set it up first.
+function RequireAdminTwoFactor() {
+  const twoFactor = useTwoFactor()
+  if (twoFactor.isPending) return null
+  if (twoFactor.data?.neededForBackOffice) {
+    return (
+      <div className="mx-auto max-w-xl space-y-3 px-6 py-10">
+        <h1 className="text-2xl font-semibold">Set up two-factor authentication</h1>
+        <p className="text-muted-foreground">
+          The back office needs two-factor authentication on your account. Set it up in Settings, then come back here.
+        </p>
+        <Link to="/settings" className="text-primary hover:underline">
+          Go to Settings
+        </Link>
+      </div>
+    )
+  }
   return <Outlet />
 }

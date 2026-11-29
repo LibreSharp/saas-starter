@@ -3,9 +3,11 @@ import { Link, useNavigate } from 'react-router'
 import { api } from '../../lib/api/client'
 import { setTokens } from '../../lib/api/authTokens'
 import { AuthCard } from './AuthCard'
+import { TwoFactorForm } from './TwoFactorForm'
 
 // Where the API sends the browser back after signing in with Google or GitHub:
-// /external-login#refreshToken=... or /external-login#error=...
+// /external-login#refreshToken=... or /external-login#error=..., or #twoFactorTicket=... when the
+// account has two-factor authentication on, to ask for a code.
 // The refresh token is swapped straight away for new tokens, which also makes the one in the URL
 // useless (refresh tokens rotate). A ref makes sure that happens once, even when React runs
 // effects twice in development.
@@ -14,8 +16,9 @@ export function ExternalLoginPage() {
   // Read the fragment during the first render (not in the effect, which clears it).
   const [fragment] = useState(() => new URLSearchParams(window.location.hash.slice(1)))
   const refreshToken = fragment.get('refreshToken')
+  const twoFactorTicket = fragment.get('twoFactorTicket')
   const [error, setError] = useState<string | null>(() =>
-    refreshToken ? null : (fragment.get('error') ?? "Signing in didn't work. Please try again."),
+    refreshToken || twoFactorTicket ? null : (fragment.get('error') ?? "Signing in didn't work. Please try again."),
   )
   const started = useRef(false)
 
@@ -35,6 +38,18 @@ export function ExternalLoginPage() {
       navigate('/todos', { replace: true })
     })
   }, [navigate, refreshToken])
+
+  if (twoFactorTicket) {
+    return (
+      <AuthCard title="Two-factor authentication">
+        <TwoFactorForm
+          ticket={twoFactorTicket}
+          onSuccess={() => navigate('/todos', { replace: true })}
+          onRestart={() => navigate('/login', { replace: true })}
+        />
+      </AuthCard>
+    )
+  }
 
   return (
     <AuthCard title="Signing in">

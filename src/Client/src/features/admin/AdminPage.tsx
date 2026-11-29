@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import type { components } from '../../lib/api/schema'
 import { useMe } from '../account/accountQueries'
 import { UserAvatar } from '../account/UserAvatar'
-import { useAdminUsers, useEndSessions, useInviteUser, useLockUser, useResendConfirmation, useSetRoles } from './adminQueries'
+import { useAdminUsers, useEndSessions, useInviteUser, useLockUser, useResendConfirmation, useSetRoles, useTurnOffTwoFactor } from './adminQueries'
 import { Pager } from './Pager'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -113,8 +113,9 @@ function UserRow({
   const setRoles = useSetRoles()
   const endSessions = useEndSessions()
   const resend = useResendConfirmation()
+  const turnOffTwoFactor = useTurnOffTwoFactor()
   const locked = user.lockedUntil !== null
-  const error = lock.error ?? setRoles.error ?? endSessions.error ?? resend.error
+  const error = lock.error ?? setRoles.error ?? endSessions.error ?? resend.error ?? turnOffTwoFactor.error
 
   return (
     <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-4">
@@ -125,6 +126,7 @@ function UserRow({
         {error && <p role="alert" className="text-sm text-destructive">{error.message}</p>}
         {endSessions.isSuccess && <p role="status" className="text-sm text-muted-foreground">Signed out everywhere.</p>}
         {resend.isSuccess && <p role="status" className="text-sm text-muted-foreground">Confirmation email sent.</p>}
+        {turnOffTwoFactor.isSuccess && <p role="status" className="text-sm text-muted-foreground">Two-factor authentication turned off.</p>}
         {details?.(user)}
         <div className="mt-1 flex gap-3">
           <Button variant="link" size="sm" className="h-auto px-0" disabled={endSessions.isPending} onClick={() => endSessions.mutate(user.id)}>
@@ -135,9 +137,24 @@ function UserRow({
               Resend confirmation
             </Button>
           )}
+          {user.twoFactorEnabled && (
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto px-0"
+              disabled={turnOffTwoFactor.isPending}
+              title="For someone who lost their phone and their recovery codes. Check it's really them first."
+              onClick={() => turnOffTwoFactor.mutate(user.id)}
+            >
+              Turn off two-factor
+            </Button>
+          )}
         </div>
       </div>
-      <Status user={user} />
+      <div className="flex gap-1">
+        <Status user={user} />
+        {user.twoFactorEnabled && <Badge variant="outline" title="Two-factor authentication is on">2FA</Badge>}
+      </div>
       <RoleCheckboxes
         allRoles={allRoles}
         selected={user.roles}

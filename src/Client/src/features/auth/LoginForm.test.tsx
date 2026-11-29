@@ -112,4 +112,63 @@ describe('LoginForm', () => {
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+
+  describe('with two-factor authentication on', () => {
+    const askForCode = () =>
+      http.post('*/api/auth/login', () =>
+        HttpResponse.json(
+          { title: 'Enter the code from your authenticator app.', status: 403, reason: 'TwoFactorRequired', twoFactorTicket: 'ticket-1' },
+          { status: 403 },
+        ),
+      )
+
+    it('asks for a code after the password, and signs in with it', async () => {
+      let sent: unknown = null
+      server.use(
+        askForCode(),
+        http.post('*/api/auth/two-factor', async ({ request }) => {
+          sent = await request.json()
+          return HttpResponse.json(testTokens)
+        }),
+      )
+      const { onSuccess } = renderLogin()
+
+      await submit()
+      await userEvent.type(await screen.findByLabelText('Authentication code'), '123456')
+      await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+      expect(sent).toEqual({ ticket: 'ticket-1', code: '123456' })
+      expect(onSuccess).toHaveBeenCalled()
+      expect(getTokens()).toEqual(testTokens)
+    })
+
+    it('takes a recovery code instead, and says when a code is wrong', async () => {
+      server.use(askForCode(), http.post('*/api/auth/two-factor', () => new HttpResponse(null, { status: 401 })))
+      renderLogin()
+
+      await submit()
+      await userEvent.click(await screen.findByRole('button', { name: 'Use a recovery code instead' }))
+      await userEvent.type(screen.getByLabelText('Recovery code'), 'ABCDE-12345')
+      await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent("That recovery code didn't work")
+    })
+
+    it('starts again when the ticket has expired', async () => {
+      server.use(
+        askForCode(),
+        http.post('*/api/auth/two-factor', () =>
+          HttpResponse.json({ title: 'That took too long. Please log in again.', status: 403, reason: 'TwoFactorExpired' }, { status: 403 }),
+        ),
+      )
+      renderLogin()
+
+      await submit()
+      await userEvent.type(await screen.findByLabelText('Authentication code'), '123456')
+      await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Log in again' }))
+
+      expect(screen.getByPlaceholderText('Password')).toHaveValue('')
+    })
+  })
 })

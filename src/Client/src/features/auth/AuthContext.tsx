@@ -38,8 +38,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!data) {
       if (response.status === 401) return { ok: false, error: 'Invalid email or password' }
       // 403: the password was right, but the account can't log in yet; the API says why.
-      const reason = (error as { reason?: LoginRefusal } | undefined)?.reason
-      return { ok: false, error: problemMessage(error, 'Login failed'), reason }
+      const { reason, twoFactorTicket } = (error ?? {}) as { reason?: LoginRefusal; twoFactorTicket?: string }
+      return { ok: false, error: problemMessage(error, 'Login failed'), reason, twoFactorTicket }
     }
     setTokens(data)
     return { ok: true }

@@ -68,8 +68,8 @@ src/ApiHost/
 <!--#endif -->
   Features/Todos/         The example feature: endpoints, messages, handler, model
 <!--#if (Identity) -->
-  Features/Auth/          Log in (password, Google/GitHub, passkey), register, confirm email, reset password
-  Features/Account/       The signed-in user: profile, password, sign-in methods, passkeys, delete account
+  Features/Auth/          Log in (password, Google/GitHub, passkey, two-factor code), register, confirm email, reset password
+  Features/Account/       The signed-in user: profile, password, sign-in methods, passkeys, two-factor, delete account
   Features/Admin/         Admin endpoints: users, roles, locks and invitations
 <!--#endif -->
 <!--#if (Saas) -->
@@ -85,7 +85,7 @@ src/ApiHost/
   Data/EfCore/            AppDbContext, migrations, and migrate-on-startup
 <!--#endif -->
 <!--#if (Identity) -->
-  Identity/               Users, JWT and refresh tokens, roles, lockout, rate limits (used by the features)
+  Identity/               Users, JWT and refresh tokens, roles, lockout, two-factor, rate limits (used by the features)
   Identity/Email/         Account emails: messages, their handler, and the SMTP sender (MailKit)
   Identity/External/      Google and GitHub set-up, and linking a provider's account to a user
   Identity/Passkeys/      Passkey set-up (Identity's WebAuthn support)
@@ -124,7 +124,7 @@ The [docs](docs/README.md) folder explains how the app works and how to change i
 - [Architecture](docs/architecture.md): the patterns the Todo example shows, and how to copy them.
 <!--#if (Identity) -->
 - [Accounts](docs/accounts.md): sign-in, emails, settings, lockout, roles and the admin page,
-  Google/GitHub and passkeys.
+  Google/GitHub, passkeys and two-factor authentication.
 <!--#if (Saas) -->
   Organisations, their members and invitations are there too.
 - [Integrations](docs/integrations.md): API keys, the MCP endpoint for AI assistants, webhooks and

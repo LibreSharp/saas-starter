@@ -45,6 +45,11 @@ public class TokenIssuer(
         await userManager.MakeAdminIfConfiguredAsync(user, accountOptions.Value);
 
         var roles = await userManager.GetRolesAsync(user);
+        if (await userManager.AdminNeedsTwoFactorAsync(user, roles, accountOptions.Value))
+        {
+            roles = [.. roles.Where(role => role != AppRoles.Admin)];
+        }
+
 #if (Saas)
         var organisation = await organisations.ChooseAsync(user, organisationId ?? replacing?.OrganisationId, cancellationToken);
         var (accessToken, expiresAtUtc) = tokenService.CreateAccessToken(user, roles, organisation);

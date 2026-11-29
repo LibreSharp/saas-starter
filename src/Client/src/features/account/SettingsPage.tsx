@@ -21,6 +21,7 @@ import {
 } from './accountQueries'
 import { PicturePicker } from './PicturePicker'
 import { PreferencesSection } from './PreferencesSection'
+import { TwoFactorSection } from './TwoFactorSection'
 import { UserAvatar } from './UserAvatar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -334,6 +335,7 @@ export function SettingsPage() {
       <ProfileSection />
       <PasswordSection />
       <PasskeysSection />
+      <TwoFactorSection />
       <SignInMethodsSection />
       <EmailPreferencesSection />
       <PreferencesSection />

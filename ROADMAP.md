@@ -327,6 +327,10 @@ from that real use rather than designed in advance.
 - [ ] **Interactive cropping** of pictures (choosing which part to keep), if users ask: today the
       centre square is used.
 - [ ] **Logos in the back office's organisation lists.**
+- [ ] **Two-factor required for an organisation's members** (`saas`): an owner's setting, like
+      `Accounts:RequireTwoFactorForAdmins` for the back office.
+- [ ] **An email when two-factor authentication is turned on or off**, and when an admin turns it
+      off, so people notice a change they didn't make.
 - [ ] **Marketing email opt-in** (accounts): an unticked "Send me product news" checkbox at
       sign-up, separate from accepting the terms; an on/off switch in Settings → Preferences;
       the choice and when it was made kept in `UserPreferences`, so it's in the data export.
@@ -399,6 +403,29 @@ from that real use rather than designed in advance.
       `sessionStorage`; review found that a duplicated tab tripped reuse detection and signed the
       user out everywhere, and that injected scripts could read it. It was replaced before
       release.)
+
+### v0.8.0: two-factor authentication
+
+For people who sign in with a password or Google/GitHub; passkeys are already two factors.
+
+- [x] **An authenticator app** (TOTP, ASP.NET Core Identity's own support): set up in Settings
+      with a QR code (drawn in the browser by `uqr`, MIT, no dependencies) or the key as text,
+      confirmed with one code.
+- [x] **Ten recovery codes**, each usable once, shown once with Copy and Download; new ones on
+      request; a warning when three or fewer are left.
+- [x] **A code step at sign-in** after the password or Google/GitHub: an encrypted ticket valid
+      for five minutes and tied to the security stamp, then `POST /api/auth/two-factor` with a
+      code or a recovery code. Wrong codes count towards the lockout.
+- [x] **Turning it off or new recovery codes need a current code.**
+- [x] **The back office:** a 2FA badge on each user, and **Turn off two-factor** for someone who
+      lost their phone and their codes, in the audit log.
+- [x] **`Accounts:RequireTwoFactorForAdmins`:** admins without it (or passkeys only) get no Admin
+      role in their tokens, and `/admin` sends them to Settings.
+- [x] **Marten's user store** keeps the key and the recovery codes on the user document; EF Core
+      uses Identity's `AspNetUserTokens`, so no migration.
+- [x] **Tests:** API tests that work codes out as an app does (setup, sign-in, recovery codes,
+      lockout, tickets, turning it off, the admin action and requirement, the data export);
+      client tests for the code step, Settings and the back office.
 
 ### v0.7.0: consent, terms and preferences (released 29 November 2026)
 
@@ -506,9 +533,6 @@ Needed by three to five of the apps:
       listings, renewal reminders, digests, feed pulls, link checks), run once however many
       instances there are, with each job's last and next run in the back office. Today the
       template has one-off scheduled messages.
-- [ ] **Two-factor authentication with an authenticator app** (TOTP, built into ASP.NET Core
-      Identity) and recovery codes, for people without passkeys, and a setting that requires it
-      for back office admins.
 - [ ] **Sign in as a user** from the back office, for support: time-limited, shown on screen, and
       recorded in the audit log, which now exists.
 - [ ] **A getting-started checklist** for new organisations: steps that features register (add a

@@ -29,6 +29,8 @@ How ApiHost works, how to change it, and how to run it in production. Start with
 ## How-to guides
 
 - [Add a feature](how-to/add-a-feature.md)
+- [Where to add things](extending.md): the places an app or a library plugs in, so its code
+  survives updates from the template
 <!--#if (Aspire) -->
 - [Run everything with Aspire](how-to/run-with-aspire.md)
 <!--#endif -->

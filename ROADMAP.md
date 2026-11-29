@@ -574,8 +574,9 @@ websites. These changes let a library plug in without forking the template:
       take paths of their own, with their own status codes.
 - [ ] **One entitlement interface** (from v0.4.1) that a library can add its own features and
       limits to.
-- [ ] **Documented seams:** a page in the generated app's `docs/` on where an app or library adds
-      endpoints, messages, admin pages and settings, so its additions survive template updates.
+- [x] **Documented seams** (v0.8.0): `docs/extending.md` in the generated app, on where an app or
+      library adds endpoints, messages, data, settings, Settings sections, admin pages and pages,
+      so its additions survive template updates.
 
 ### Frontend quality (any time)
 

@@ -53,15 +53,62 @@ billing records but no payment provider (see the
 
 ## Next
 
-### v0.9.0: documentation
+### v1.0.0: stable (proposed)
+
+1.0 is a promise rather than a feature: an app built on the template can keep taking new
+versions without being rewritten. So it's about what's hard to change once apps depend on it:
+the seams libraries plug into, the major dependency upgrades, and an upgrade path that's tested,
+not just documented. New building blocks keep coming after 1.0, from the backlog.
+
+Proposed, to be confirmed one by one:
+
+- [ ] **A real app in production on the template,** upgraded through at least two releases with
+      `upgrade-patch.sh`. The principle that items come from real use applies to 1.0 too: it's
+      the evidence that the upgrade path works outside this repository.
+- [ ] **What "stable" means, written down** (`docs/versioning.md`): semantic versioning for the
+      template; what counts as a breaking change (setting names, endpoints and their bodies,
+      message names, the folders and types the docs tell apps to use, database migrations); and
+      that a breaking change comes in a major version, or a minor one with an upgrade guide and
+      the old way kept working for one version where that's possible.
+- [ ] **The upgrade path tested in CI:** for each release, generate the app at the previous
+      version from nuget.org, apply the patch to the new one with `upgrade-patch.sh`, then build
+      and run the tests. With EF Core, also run the old version's migrations against a database
+      and then the new ones, so an upgraded app's data is checked too, not just its code.
+- [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track"), with each handler of a message
+      in its own chain (`MultipleHandlerBehavior.Separated`), so a feature's clean-up of a
+      deleted account or organisation commits and retries on its own. Moving after 1.0 would be
+      a breaking change for every app.
+- [ ] **xUnit v3 and Alba 9,** for the same reason: the test project's shape is part of what
+      apps copy.
+- [ ] **The extension points** (under "Backlog"): swappable tenant resolution, room for other
+      public pages, and one entitlement interface. Libraries built on the template depend on
+      these, so they belong in the stable surface rather than changing it later.
+- [ ] **Translations,** in the client (react-i18next) and the server (emails and notifications in
+      the recipient's language and time zone), under "Wanted by apps". Moving every string of
+      the UI into resource files after 1.0 would make one huge patch for every app; done before,
+      apps start that way.
+- [ ] **A security review before the promise:** `docs.app/security.md` mapped to OWASP ASVS level
+      2, with each requirement met, out of scope, or left to the app; vulnerable packages checked
+      in CI (`dotnet list package --vulnerable`, `npm audit`); and a `SECURITY.md` saying how to
+      report a vulnerability.
+- [ ] **Accessibility:** WCAG 2.2 AA on every page, checked by axe in the end-to-end tests, and
+      keyboard use of the header, menus, dialogs and forms.
+- [ ] **Housekeeping:** the `LibreSharp.` package ID prefix reserved on nuget.org, and
+      `dotnet new search saas-starter` finding the template.
+
+Not for 1.0: a native mobile app (see "Decisions"), and the building blocks under "Wanted by
+apps" other than translations. They don't change what apps already have, so they can come in
+1.x as real apps need them.
+
+## Released
+
+Newest first. Every item in a released version is done; what is still to do is under "Backlog".
+
+### v0.9.0: documentation (released 30 November 2026)
 
 The generated app's docs, online and in more depth, and a way to upgrade an app. An app can't take
 a newer template with `git pull`, so upgrading needs to be documented as carefully as the
 features.
-
-Done, ready to release: the release notes are `docs/releases/v0.9.0.md` and the upgrade guide
-`website/pages/upgrading/v0.9.0.md`, tried by applying the 0.8.0 to 0.9.0 patch to an app with
-changes of its own.
 
 - [x] **A documentation site** ([libresharp.github.io/saas-starter](https://libresharp.github.io/saas-starter/),
       VitePress on GitHub Pages, `website/`), built from the generated app's docs so there's one
@@ -110,10 +157,6 @@ changes of its own.
 Not doing: making the app's own docs leaner. They cover only the options the app was created
 with, coding assistants read them in the repository, and the site is built from them; trimming
 them would mean keeping two copies in step.
-
-## Released
-
-Newest first. Every item in a released version is done; what is still to do is under "Backlog".
 
 ### v0.8.0: two-factor authentication and account security (released 29 November 2026)
 
@@ -667,6 +710,7 @@ websites. These changes let a library plug in without forking the template:
       Server-rendered pages that an app adds (for example, Razor components) must be able to
       take paths of their own, with their own status codes.
 - [ ] **One entitlement interface** (from v0.4.1) that a library can add its own features and
+      limits to.
 
 ### Frontend quality (any time)
 

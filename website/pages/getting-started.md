@@ -3,7 +3,8 @@
 The template is on nuget.org as
 [LibreSharp.Templates.SaasStarter](https://www.nuget.org/packages/LibreSharp.Templates.SaasStarter).
 It creates a complete app that you then own: there's no runtime package to update, and the code
-is yours to change.
+is yours to change. [Why this template](./why.md) says what it includes, compared with paid
+starter kits.
 
 ## What you need
 

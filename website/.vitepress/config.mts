@@ -27,6 +27,7 @@ export default withMermaid(defineConfig({
   },
   themeConfig: {
     nav: [
+      { text: 'Why', link: '/why' },
       { text: 'Get started', link: '/getting-started' },
       { text: 'Features', link: '/features' },
       { text: 'Guide', link: '/guide/' },

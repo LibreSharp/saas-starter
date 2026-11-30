@@ -43,6 +43,9 @@ A generated app with `--Auth saas` (the default), in light and dark mode:
 - **Yours to change.** The code is generated into your repository, with docs that explain each
   pattern and a guide for [upgrading](https://libresharp.github.io/saas-starter/latest/upgrading/)
   when the template moves on.
+
+[Why this template](https://libresharp.github.io/saas-starter/latest/why) goes through what paid
+starter kits sell, and where each is in this one.
 - **Tested in every shape.** CI builds, tests and runs all 12 option combinations against a real
   PostgreSQL on every change, with end-to-end tests in a real browser.
 

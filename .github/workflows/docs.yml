@@ -1,0 +1,82 @@
+# Publishes the documentation site (website/) to GitHub Pages, one copy per released version:
+# https://libresharp.github.io/saas-starter/<tag>/, and latest/ for the newest. Runs when a
+# version is tagged, or by hand for any tag (to publish an older version's docs, or again after
+# fixing the site). The site is built with this branch's website/ and that tag's docs, so upgrade
+# guides written later appear on older versions too. The pages live on the gh-pages branch.
+name: Docs
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The tag whose docs to publish, such as v0.8.0
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: docs
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: builder
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.VERSION }}
+          path: source
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: builder/website/package-lock.json
+
+      - name: Check out the published site
+        run: |
+          if git ls-remote --exit-code --heads "https://github.com/${{ github.repository }}" gh-pages > /dev/null; then
+            git clone --quiet --depth 1 --branch gh-pages "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" site
+          else
+            git init --quiet --initial-branch gh-pages site
+            git -C site remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          fi
+
+      - name: Build the docs for ${{ env.VERSION }}
+        working-directory: builder/website
+        run: |
+          npm ci
+          npm test
+          node scripts/prepare.mjs --source "$GITHUB_WORKSPACE/source" --version "$VERSION"
+          DOCS_BASE="/saas-starter/$VERSION/" DOCS_OUT_DIR="$RUNNER_TEMP/versioned" npx vitepress build
+          rm -rf "$GITHUB_WORKSPACE/site/$VERSION"
+          cp -r "$RUNNER_TEMP/versioned" "$GITHUB_WORKSPACE/site/$VERSION"
+
+      - name: Update latest/ if this is the newest version
+        working-directory: builder/website
+        run: |
+          newest=$(node scripts/versions.mjs "$GITHUB_WORKSPACE/site")
+          if [ "$newest" = "$VERSION" ]; then
+            DOCS_BASE="/saas-starter/latest/" DOCS_OUT_DIR="$RUNNER_TEMP/latest" npx vitepress build
+            rm -rf "$GITHUB_WORKSPACE/site/latest"
+            cp -r "$RUNNER_TEMP/latest" "$GITHUB_WORKSPACE/site/latest"
+          fi
+
+      - name: Publish
+        working-directory: site
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet -m "Docs for $VERSION"
+          git push --quiet origin gh-pages

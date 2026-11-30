@@ -7,6 +7,10 @@ Tailwind CSS + [shadcn/ui](https://ui.shadcn.com/)) frontend, built as a single 
 ASP.NET Core host. `--Auth identity` or `--Auth none` give smaller apps without organisations or
 accounts.
 
+**Documentation:** [libresharp.github.io/saas-starter](https://libresharp.github.io/saas-starter/):
+getting started, the guides for every option, and [upgrading an app](https://libresharp.github.io/saas-starter/latest/upgrading/)
+to a newer version of the template.
+
 It was called the LibreSharp WolverineFx + React template (`LibreSharp.Templates.WolverineFxReact`,
 `dotnet new wolverine-react`) up to 0.4.0.
 
@@ -373,7 +377,9 @@ With `--IncludeTests true` (the default):
   security, testing, observability and deployment pages, plus how-to guides: add a feature,
   put Cloudflare in front, change the database schema, send email through your provider, set up
   Google/GitHub sign-in, add a role, make someone an admin, and change the JWT signing key. Each
-  app gets only the pages that match its options.
+  app gets only the pages that match its options. The same docs are
+  [online](https://libresharp.github.io/saas-starter/), with every option shown and a copy for
+  each version.
 - **Help for AI coding assistants:** `AGENTS.md` (with `CLAUDE.md` importing it) describes the
   app's conventions and the rules that are easy to miss.
 - **Housekeeping:** central package management (`Directory.Packages.props`), the free Meziantou
@@ -396,6 +402,7 @@ With `--IncludeTests true` (the default):
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): how the template is laid out, conditional code,
   testing a change, regenerating the client's API types, and EF Core migrations.
 - [docs/releasing.md](docs/releasing.md): publishing a version to nuget.org.
+- [website/](website/): the documentation site, built from the generated app's docs.
 - [docs/decisions.md](docs/decisions.md): why things are the way they are.
 
 The nuget.org page shows `nuget/README.md`; this README is for working on the template.

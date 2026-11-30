@@ -16,6 +16,14 @@ Before tagging:
 - `docs/releases/<tag>.md` (such as `docs/releases/v0.4.0.md`) holds the release notes, with any
   breaking changes first: the GitHub release uses it. Without one, GitHub generates notes from
   pull requests, which say little when commits go straight to `main`.
+- `website/pages/upgrading/<tag>.md` is the upgrade guide: the settings to decide on, the
+  migrations, and the changes that matter to code built on the template. Try the patch it
+  describes: `website/pages/public/upgrade-patch.sh <previous> <new> MyApp [options]` once the
+  new version is on nuget.org, or compare generated apps before that. Link it from
+  `website/pages/upgrading/index.md`.
+
+Pushing the tag also runs `.github/workflows/docs.yml`, which publishes that version's docs to
+<https://libresharp.github.io/saas-starter/> (as `/<tag>/` and, for the newest, `latest/`).
 
 ## One-time setup
 
@@ -25,6 +33,8 @@ So the workflow can publish without a stored API key (nuget.org Trusted Publishi
    policy for owner `LibreSharp`, repository `saas-starter`, workflow file `release.yml`.
 2. In this GitHub repository, add the **variable** (not secret) `NUGET_USER`, set to that
    nuget.org account's username.
+3. For the docs site: after `docs.yml` first runs (it creates the `gh-pages` branch), set
+   **Settings → Pages** to deploy from the `gh-pages` branch, folder `/ (root)`.
 
 ## After releasing
 

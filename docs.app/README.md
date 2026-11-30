@@ -1,7 +1,9 @@
 # Documentation
 
 How ApiHost works, how to change it, and how to run it in production. Start with the main
-[README](../README.md) to run it locally.
+[README](../README.md) to run it locally. These guides cover the options this app was created
+with; the [online documentation](https://libresharp.github.io/saas-starter/latest/) covers every
+option, and how to upgrade to newer versions of the template.
 
 ## Guides
 

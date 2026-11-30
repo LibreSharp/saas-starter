@@ -1,0 +1,6 @@
+/* Labels naming the options a part of a page is for sit inline with list items and table cells. */
+.vp-doc li > .VPBadge:first-child,
+.vp-doc td > .VPBadge:first-child {
+  margin-left: 0;
+  margin-right: 4px;
+}

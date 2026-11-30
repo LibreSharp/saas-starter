@@ -44,6 +44,29 @@ jobs:
           dotnet new saas-starter -n MyApp -o "$RUNNER_TEMP/out/folder-aspire" $args --debug:custom-hive "$RUNNER_TEMP/hive-folder"
           diff -r "$RUNNER_TEMP/out/package-aspire" "$RUNNER_TEMP/out/folder-aspire"
 
+  # The documentation site (website/, published by docs.yml when a version is tagged): the
+  # conversion of the template's conditional docs is tested, and the site must build, which also
+  # fails on a link between pages that leads nowhere.
+  docs-site:
+    name: Documentation site builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
   # --Aspire only adds the AppHost project (development only), so build it for every Persistence
   # and Auth choice rather than rerunning the whole matrix's tests with it.
   aspire:

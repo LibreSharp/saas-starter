@@ -142,6 +142,7 @@ Every option combination is built, tested and published in CI on each change.
 
 ## Links
 
-- Source, issues and full documentation: https://github.com/LibreSharp/saas-starter
+- Documentation, and upgrading an app to a newer version: https://libresharp.github.io/saas-starter/
+- Source and issues: https://github.com/LibreSharp/saas-starter
 - Roadmap: https://github.com/LibreSharp/saas-starter/blob/main/ROADMAP.md
 - LibreSharp: https://libresharp.github.io

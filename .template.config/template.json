@@ -130,6 +130,7 @@
         ".template.config/**",
         "ROADMAP.md",
         "docs/**",
+        "website/**",
         "scripts/**",
         "nuget/**",
         "README.md",

@@ -15,6 +15,7 @@ options, and renames `ApiHost` to the project's name.
 | `src/`, `tests/`, `deploy/`, `docker-compose.yml`, `Directory.Packages.props`, ... | The generated app's files |
 | `README.app.md`, `AGENTS.app.md`, `CLAUDE.app.md`, `dependabot.app.yml`, `docs.app/` | Become `README.md`, `AGENTS.md`, `CLAUDE.md`, `.github/dependabot.yml` and `docs/` in the app |
 | `README.md`, `ROADMAP.md`, `docs/`, `scripts/`, `nuget/`, `.github/` | This repository's own files, never copied into apps |
+| `website/` | The documentation site, [libresharp.github.io/saas-starter](https://libresharp.github.io/saas-starter/): the app's docs with every option shown, upgrade guides and release notes. See [The documentation site](#the-documentation-site) |
 | `LibreSharp.Templates.SaasStarter.csproj` | Packs the template for nuget.org. It lists what goes in the package: **add new top-level files or folders of the app there**, or apps created from nuget.org won't have them (CI's "package" job catches this) |
 
 ## Options and conditional code
@@ -115,9 +116,32 @@ The EF Core option has two migration folders, chosen by `Identity`:
   adding one, and add the version to `Directory.Packages.props` (NuGet) or the right
   `package.json`.
 
+## The documentation site
+
+`website/` is a [VitePress](https://vitepress.dev/) site built from the generated app's docs
+(`docs.app/`, `README.app.md`, `deploy/README.md`), the release notes (`docs/releases/`) and its
+own pages (`website/pages/`: the home page, getting started and the upgrade guides).
+`scripts/prepare.mjs` turns the template's `<!--#if -->` blocks into labels, so one page covers
+every option: list items and table rows get a badge, code blocks become tabs, and other text goes
+in a titled box. A new template symbol in the docs needs adding to `scripts/conditionals.mjs`
+(the tests fail until it is).
+
+```bash
+cd website
+npm install
+npm run dev      # http://localhost:5173, from this checkout's docs
+npm test         # the conversion's tests
+npm run build    # what CI checks; it fails on links between pages that lead nowhere
+```
+
+`.github/workflows/docs.yml` publishes it to GitHub Pages when a version is tagged: a copy per
+version (`/v0.8.0/`) and `latest/`. Run it by hand with a tag to publish an older version's docs
+again, for example after adding an upgrade guide.
+
 ## Pull requests
 
 - One topic per pull request, with tests for new behaviour.
-- Update the generated app's docs (`README.app.md`, `docs.app/`, `AGENTS.app.md`) and, for
+- Update the generated app's docs (`README.app.md`, `docs.app/`, `AGENTS.app.md`), which are also
+  the online docs, and, for
   features, this repository's `README.md` and `ROADMAP.md`.
 - CI must pass for every combination.

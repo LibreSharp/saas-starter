@@ -19,9 +19,10 @@ whole feature, see [Add a feature](how-to/add-a-feature.md).
 - **When a template file must change** (a new tab in the back office, a new section in Settings), keep
   the change to one line that points at your code, so it's easy to see and carry over.
 
-To take a newer version of the template, generate a fresh app with the same options and the same
-name, and compare it with yours (for example, copy it over a branch of your repository and review the
-diff). The release notes in the template's repository list what changed and what to check.
+To take a newer version of the template, make a patch from the old version to the new one, generated
+with your app's name and options, and apply it with `git apply -3`, which merges it with your changes.
+[Upgrading an app](https://libresharp.github.io/saas-starter/latest/upgrading/) has a script that
+makes the patch, and a guide for each version on what changed and what to check.
 
 ## The API
 

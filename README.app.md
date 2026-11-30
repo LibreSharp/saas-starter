@@ -173,6 +173,8 @@ The [docs](docs/README.md) folder explains how the app works and how to change i
 
 This project was created from the
 [LibreSharp SaaS Starter](https://github.com/LibreSharp/saas-starter)
-(`dotnet new saas-starter`). See that repository for its documentation, roadmap and issues.
-Newer template versions (`dotnet new update`) affect new projects only, not this one. You can
-delete this section.
+(`dotnet new saas-starter`). Its [documentation](https://libresharp.github.io/saas-starter/latest/)
+has these guides for every option, and how to
+[upgrade this app](https://libresharp.github.io/saas-starter/latest/upgrading/) to a newer version:
+newer template versions (`dotnet new update`) affect new projects only, not this one. See the
+repository for the roadmap and issues. You can delete this section.

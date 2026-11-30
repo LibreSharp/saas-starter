@@ -53,46 +53,57 @@ billing records but no payment provider (see the
 
 ## Next
 
-### v1.0.0: stable (proposed)
+The road to 1.0. The big, breaking changes ship in 0.x releases first, each with its upgrade
+guide, so any problems they cause can still be fixed with another 0.x release. 1.0 then changes
+almost nothing: it's the promise, made once those releases have shown that the upgrade path works.
 
-1.0 is a promise rather than a feature: an app built on the template can keep taking new
-versions without being rewritten. So it's about what's hard to change once apps depend on it:
-the seams libraries plug into, the major dependency upgrades, and an upgrade path that's tested,
-not just documented. New building blocks keep coming after 1.0, from the backlog.
+### v0.10.0: foundations
 
-Proposed, to be confirmed one by one:
+The changes that would break every app if they came after 1.0.
 
-- [ ] **A real app in production on the template,** upgraded through at least two releases with
-      `upgrade-patch.sh`. The principle that items come from real use applies to 1.0 too: it's
-      the evidence that the upgrade path works outside this repository.
+- [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track"), with each handler of a message
+      in its own chain (`MultipleHandlerBehavior.Separated`), so a feature's clean-up of a
+      deleted account or organisation commits and retries on its own. Check the deletion tests,
+      and say in the upgrade guide what changes for an app's own handlers.
+- [ ] **xUnit v3 and Alba 9:** the test project's shape is part of what apps copy.
+- [ ] **The extension points** (under "Backlog"): swappable tenant resolution, room for other
+      public pages, and one entitlement interface. Libraries built on the template depend on
+      these, so they belong in the stable surface rather than changing it later.
+- [ ] **The upgrade path tested in CI:** for each release, generate the app at the previous
+      version from nuget.org, apply the patch to the new one with `upgrade-patch.sh`, then build
+      and run the tests. With EF Core, also run the old version's migrations against a database
+      and then the new ones, so an upgraded app's data is checked too, not just its code. In
+      place before v0.11.0, so that upgrade is checked automatically.
+
+### v0.11.0: ready for everyone
+
+What apps outside English-speaking countries, and apps that must pass a review, need from the
+start. If translations turn out large, they become v0.12.0 on their own.
+
+- [ ] **Translations,** in the client (react-i18next) and the server (emails and notifications in
+      the recipient's language and time zone), under "Wanted by apps". Moving every string of
+      the UI into resource files after 1.0 would make one huge patch for every app; done before,
+      apps start that way.
+- [ ] **A security review:** `docs.app/security.md` mapped to OWASP ASVS level 2, with each
+      requirement met, out of scope, or left to the app; vulnerable packages checked in CI
+      (`dotnet list package --vulnerable`, `npm audit`); and a `SECURITY.md` saying how to report
+      a vulnerability.
+- [ ] **Accessibility:** WCAG 2.2 AA on every page, checked by axe in the end-to-end tests, and
+      keyboard use of the header, menus, dialogs and forms.
+
+### v1.0.0: stable
+
+A promise rather than a feature: an app built on the template can keep taking new versions
+without being rewritten. Nothing new goes in; fixes only.
+
+- [ ] **A real app in production on the template,** upgraded from v0.9.0 through v0.11.0 (or
+      later) with `upgrade-patch.sh` and the guides. The principle that items come from real use
+      applies to 1.0 too: it's the evidence that the upgrade path works outside this repository.
 - [ ] **What "stable" means, written down** (`docs/versioning.md`): semantic versioning for the
       template; what counts as a breaking change (setting names, endpoints and their bodies,
       message names, the folders and types the docs tell apps to use, database migrations); and
       that a breaking change comes in a major version, or a minor one with an upgrade guide and
       the old way kept working for one version where that's possible.
-- [ ] **The upgrade path tested in CI:** for each release, generate the app at the previous
-      version from nuget.org, apply the patch to the new one with `upgrade-patch.sh`, then build
-      and run the tests. With EF Core, also run the old version's migrations against a database
-      and then the new ones, so an upgraded app's data is checked too, not just its code.
-- [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track"), with each handler of a message
-      in its own chain (`MultipleHandlerBehavior.Separated`), so a feature's clean-up of a
-      deleted account or organisation commits and retries on its own. Moving after 1.0 would be
-      a breaking change for every app.
-- [ ] **xUnit v3 and Alba 9,** for the same reason: the test project's shape is part of what
-      apps copy.
-- [ ] **The extension points** (under "Backlog"): swappable tenant resolution, room for other
-      public pages, and one entitlement interface. Libraries built on the template depend on
-      these, so they belong in the stable surface rather than changing it later.
-- [ ] **Translations,** in the client (react-i18next) and the server (emails and notifications in
-      the recipient's language and time zone), under "Wanted by apps". Moving every string of
-      the UI into resource files after 1.0 would make one huge patch for every app; done before,
-      apps start that way.
-- [ ] **A security review before the promise:** `docs.app/security.md` mapped to OWASP ASVS level
-      2, with each requirement met, out of scope, or left to the app; vulnerable packages checked
-      in CI (`dotnet list package --vulnerable`, `npm audit`); and a `SECURITY.md` saying how to
-      report a vulnerability.
-- [ ] **Accessibility:** WCAG 2.2 AA on every page, checked by axe in the end-to-end tests, and
-      keyboard use of the header, menus, dialogs and forms.
 - [ ] **Housekeeping:** the `LibreSharp.` package ID prefix reserved on nuget.org, and
       `dotnet new search saas-starter` finding the template.
 

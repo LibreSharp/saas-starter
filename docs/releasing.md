@@ -11,7 +11,8 @@ git tag v0.3.0 && git push origin v0.3.0     # a tag with a hyphen (v0.4.0-beta.
 Before tagging:
 
 - The roadmap's items for the version are done, and `ROADMAP.md` says so.
-- `README.md` and `nuget/README.md` describe what the version adds (nuget.org shows the latter).
+- `README.md` and `nuget/README.md` describe what the template offers, including what the version
+  adds (nuget.org shows the latter). What changed goes in the release notes, not in either README.
 - CI is green on `main`.
 - `docs/releases/<tag>.md` (such as `docs/releases/v0.4.0.md`) holds the release notes, with any
   breaking changes first: the GitHub release uses it. Without one, GitHub generates notes from

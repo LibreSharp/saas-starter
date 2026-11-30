@@ -97,52 +97,10 @@ and read the app's emails in Mailpit at http://localhost:8025.
 
 Every option combination is built, tested and published in CI on each change.
 
-## Changes in 0.7.0
-
-- **Terms and privacy policy** accepted at sign-up and again when they change, and a **light and
-  dark theme switch**.
-- **Cookie consent for analytics:** set a Google Tag Manager container and visitors are asked
-  which cookies they accept before it loads, with Consent Mode and, with accounts, the choice
-  saved in the user's preferences. No vendor code: Google Analytics, Datadog and Rollbar are added as tags.
-
-## Changes in 0.6.0
-
-- **File storage** in every app: local disk, any S3-compatible store or Azure Blob Storage, behind
-  one `IFileStorage` interface, with **file attachments on Todos** as the example.
-- **Profile pictures** (uploaded, else initials, or Gravatar if turned on) and **organisation logos**.
-- **`--Aspire true`**: an Aspire AppHost for development. Reloads and tabs stay signed in
-  (an HttpOnly refresh cookie), and mobile apps use the same API.
-
-## Changes in 0.5.0
-
-- **Integrations** with `--Auth saas`: API keys, an MCP endpoint for AI assistants, outgoing and
-  incoming webhooks, and encrypted secrets.
-- **Notifications** and **Download your data** with accounts. The realtime connection is now
-  shared by the whole page (`lib/realtime.ts`). EF Core: new migrations.
-
-## Changes in 0.4.1
-
-- **Renamed from `LibreSharp.Templates.WolverineFxReact`:** create projects with
-  `dotnet new saas-starter`, and `--Auth` now defaults to `saas` (`--Auth none` for the previous
-  default). Uninstall the old package with
-  `dotnet new uninstall LibreSharp.Templates.WolverineFxReact`.
-- **Billing and a back office** with `--Auth saas`: plans, a reverse trial, limits, Stripe
-  subscriptions, and admin pages for organisations, feature flags, an audit log and failed
-  messages.
-- **shadcn/ui and dark mode** on every page. With accounts, the admin page is now a back office
-  with sections, and the user menu is a dropdown.
-
-## Changes in 0.4.0
-
-- **`--Identity` is replaced by `--Auth`:** `--Auth identity` for `--Identity true`, `--Auth none`
-  for `--Identity false`, and the new `--Auth saas` for organisations.
-- **With accounts, production needs `App__ClientUrl`,** the app's public address (such as
-  `https://app.example.com`): email links are built from it, and the app won't start without it
-  outside Development. The production `docker-compose` sets it from `DOMAIN`.
-
 ## Links
 
 - Documentation, and upgrading an app to a newer version: https://libresharp.github.io/saas-starter/
 - Source and issues: https://github.com/LibreSharp/saas-starter
+- What's new in each version: https://libresharp.github.io/saas-starter/latest/releases/
 - Roadmap: https://github.com/LibreSharp/saas-starter/blob/main/ROADMAP.md
 - LibreSharp: https://libresharp.github.io

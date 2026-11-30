@@ -49,74 +49,11 @@ dotnet new install LibreSharp.Templates.SaasStarter
 | See the template's options | `dotnet new saas-starter --help` |
 | Uninstall | `dotnet new uninstall LibreSharp.Templates.SaasStarter` |
 
-Updating the template only affects projects you create afterwards.
+Updating the template only affects projects you create afterwards. To bring an existing app up
+to a newer version, see [Upgrading an app](https://libresharp.github.io/saas-starter/latest/upgrading/).
 
 To try unreleased changes, install from a clone of this repository instead:
 `dotnet new install ./` (run `dotnet new uninstall ./` to remove it).
-
-### Changes in 0.7.0
-
-- **Terms and privacy policy** (`Legal__TermsUrl`, `Legal__PrivacyUrl`): linked in the footer,
-  accepted at sign-up with the version on record, and asked for again when the version goes up.
-- **A light and dark theme switch** in the footer, remembered by the browser and, with accounts,
-  saved in the user's preferences.
-- **Cookie consent for analytics:** set a Google Tag Manager container and the app asks each
-  visitor which cookies they accept, then loads Tag Manager only once they accept some. Google
-  Analytics, Datadog and Rollbar are added as tags, with no vendor code in the app. With
-  accounts, the choice is saved in a new per-user preferences record, stored as JSON so new
-  preferences need no migration. EF Core with accounts: a new migration.
-
-### Changes in 0.6.0
-
-- **File storage** in every app: one `IFileStorage` interface for local disk, any S3-compatible
-  store or Azure Blob Storage, chosen in configuration. The production `docker-compose` keeps local
-  files in a volume.
-- **File attachments on Todos**, uploaded straight to storage with signed URLs. EF Core: a new
-  migration.
-- **Profile pictures** with accounts (uploaded, else initials, or Gravatar if turned on) and **organisation
-  logos** with `saas`. EF Core: new migrations.
-- **`--Aspire true`** adds an Aspire AppHost that starts everything for development with one
-  command. Staying signed in across reloads and tabs, with the browser's refresh token in an
-  HttpOnly cookie; mobile apps use the same API with the token in the body.
-
-### Changes in 0.5.0
-
-- **Integrations** with `--Auth saas`: API keys per organisation, an MCP endpoint so AI
-  assistants can use the app, outgoing webhooks (signed, retried and logged), encrypted secrets
-  per organisation, and receiving Standard Webhooks.
-- **Notifications** with accounts: a list under a bell in the header, pushed live and emailed,
-  with email choices in Settings and one-click unsubscribe. **Download your data** in Settings,
-  and organisation data for owners.
-- **The realtime connection is shared** by the whole page (`lib/realtime.ts`, `useRealtime`)
-  instead of belonging to the Todos page. EF Core: new migrations add notifications (with
-  accounts) and integrations (`saas`).
-
-### Changes in 0.4.1
-
-- **The template is renamed the LibreSharp SaaS Starter:** install
-  `LibreSharp.Templates.SaasStarter` (the old `LibreSharp.Templates.WolverineFxReact` package is
-  deprecated and gets no more versions) and create projects with `dotnet new saas-starter`.
-  Uninstall the old one with `dotnet new uninstall LibreSharp.Templates.WolverineFxReact`.
-- **`--Auth` now defaults to `saas`.** Pass `--Auth none` for the previous default.
-- **Billing and a back office** with `--Auth saas`: plans, a reverse trial, limits and Stripe
-  subscriptions, and admin pages for organisations, feature flags, an audit log and failed
-  messages. The pricing page is public and pre-rendered.
-- **shadcn/ui and dark mode:** every page is built from shadcn/ui components and the theme's
-  colours, and follows the operating system's light or dark setting.
-- **With accounts, the admin page is now a back office** with sections (`/admin/...`), and the
-  user menu is a dropdown.
-
-### Changes in 0.4.0
-
-- **`--Identity` is replaced by `--Auth`:** use `--Auth identity` for `--Identity true` and
-  `--Auth none` for `--Identity false`. The new `--Auth saas` adds organisations.
-- **With accounts, production needs `App__ClientUrl`:** the app's public address, such as
-  `https://app.example.com`. Links in emails are built from it, never from the request's host,
-  and the app won't start without it outside Development. The production `docker-compose` sets
-  it from `DOMAIN`.
-- The public pages are pre-rendered (React Router's framework mode), account endpoints moved to
-  `Features/Auth`, `Features/Account` and `Features/Admin`, and code that differs between Marten
-  and EF Core is in `Name.Marten.cs` / `Name.EfCore.cs` files.
 
 ## Usage
 
@@ -397,6 +334,12 @@ With `--IncludeTests true` (the default):
 - **Role changes apply at the next token refresh** (within the access token's lifetime), and an
   admin lock ends sessions the same way.
 
+## Roadmap and release notes
+
+- [ROADMAP.md](ROADMAP.md): what each version added, what's next, and the backlog.
+- [Release notes](https://libresharp.github.io/saas-starter/latest/releases/) (also in [docs/releases](docs/releases/)): what changed in each
+  version and what to know when upgrading, with [upgrade guides](https://libresharp.github.io/saas-starter/latest/upgrading/).
+
 ## Contributing and releasing
 
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): how the template is laid out, conditional code,
@@ -410,4 +353,4 @@ The nuget.org page shows `nuget/README.md`; this README is for working on the te
 CI generates all 12 parameter combinations on every push: it builds them, runs the integration
 tests against a real Postgres (Testcontainers) and the client's unit tests, builds the container
 image, runs the end-to-end tests against the published app, and publishes and
-starts each one in Production. See [ROADMAP.md](ROADMAP.md) for what's next.
+starts each one in Production.

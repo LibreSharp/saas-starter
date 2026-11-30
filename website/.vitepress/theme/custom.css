@@ -4,3 +4,28 @@
   margin-left: 0;
   margin-right: 4px;
 }
+
+/* "A generated app": one card per --Auth choice, with its command and what it adds, one under
+   another so the commands fit. */
+.option-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 24px 0;
+}
+.option-card {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  background: var(--vp-c-bg-soft);
+  padding: 4px 20px 12px;
+}
+.option-card h3 {
+  margin-top: 16px;
+}
+.vp-doc .option-card div[class*='language-'] {
+  margin: 12px 0;
+  border-radius: 8px;
+}
+.option-card ul {
+  padding-left: 1.1em;
+}

@@ -136,7 +136,12 @@ every option: list items and table rows get a badge, code blocks become tabs, an
 in a titled box. A new template symbol in the docs needs adding to `scripts/conditionals.mjs`
 (the tests fail until it is). Keep a condition on lines of its own, with a blank line before and
 after it, unless it covers whole list items or table rows: a condition in the middle of a
-paragraph shows the whole paragraph once for each case.
+paragraph shows the whole paragraph once for each case. (Text inside a condition that starts with a blank line
+is a paragraph of its own, and sentences every case shares are shown once, outside the boxes.)
+
+The README becomes the site's "A generated app" page (`prepare.mjs`, `overview`): its sections that
+only make sense in an app are left out, and `website/parts/overview-intro.md` (the cards, one per
+`--Auth` choice) replaces its opening.
 
 Each page's "Edit this page on GitHub" link goes to its source (`site.json`'s `sources`, written
 by `prepare.mjs`), and `vitepress-plugin-llms` adds `llms.txt`, `llms-full.txt` and a Markdown

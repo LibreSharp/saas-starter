@@ -233,6 +233,13 @@ function startsBlock(node) {
   return typeof first === 'string' && (LIST_ITEM.test(first) || /^\s*(\||#|`{3,}|~{3,})/.test(first))
 }
 
+// Whether every branch with text starts (or ends) with a blank line: then the condition's text is
+// a paragraph of its own in every app, even with no blank line outside the markers.
+function separated(node, end) {
+  const branches = node.branches.map((b) => b.children).filter((c) => c.some((l) => typeof l !== 'string' || l.trim()))
+  return branches.length > 0 && branches.every((c) => isBlank(end === 'start' ? c[0] : c.at(-1)))
+}
+
 // A paragraph with a condition inside it, shown whole for each set of options it reads
 // differently for. A list item with one inside it is shown once for each, with a badge.
 function renderParagraph(segment) {
@@ -247,8 +254,21 @@ function renderParagraph(segment) {
   if (typeof segment[0] === 'string' && LIST_ITEM.test(segment[0])) {
     return [...variants].flatMap(([text, combos]) => (text ? renderBranch(text.split('\n'), describe(combos, dimensions)) : []))
   }
-  return [...variants].flatMap(([text, combos]) =>
-    text ? ['', `::: info ${describe(combos, dimensions)}`, text, ':::', ''] : [])
+  // Lines every variant shares at the start or the end, up to a sentence's end, are shown once,
+  // outside the boxes, so a box holds only what differs.
+  const texts = [...variants.keys()].map((t) => t.split('\n'))
+  const endsSentence = (line) => /[.:!?]\)?$/.test(line.trim())
+  let head = 0
+  while (texts.every((t) => t.length > head && t[head] === texts[0][head])) head++
+  while (head > 0 && !endsSentence(texts[0][head - 1])) head--
+  let tail = 0
+  while (texts.every((t) => t.length > head + tail && t.at(-1 - tail) === texts[0].at(-1 - tail))) tail++
+  while (tail > 0 && !texts.every((t) => t.length - tail <= head || endsSentence(t.at(-1 - tail)))) tail--
+  const boxes = [...variants].flatMap(([text, combos]) => {
+    const middle = trimBlank(text.split('\n').slice(head, tail ? -tail : undefined)).join('\n')
+    return middle ? ['', `::: info ${describe(combos, dimensions)}`, middle, ':::', ''] : []
+  })
+  return [...texts[0].slice(0, head), ...boxes, ...(tail ? texts[0].slice(-tail) : [])]
 }
 
 const isBlank = (line) => typeof line === 'string' && !line.trim()
@@ -264,7 +284,9 @@ export function render(items) {
     if (typeof item !== 'string') {
       const prev = out.at(-1)
       const joinsPrevious = prev !== undefined && prev.trim() && !/^\s*(#|:::|`{3,}|~{3,})/.test(prev)
+        && !separated(item, 'start')
       const joinsNext = i + 1 < items.length && !isBlank(items[i + 1]) && !endsParagraph(items[i + 1])
+        && !separated(item, 'end')
       if ((joinsPrevious || joinsNext) && !startsBlock(item)) {
         let start = out.length
         while (start > 0 && out[start - 1].trim() && !/^\s*(#|:::)/.test(out[start - 1])) start--

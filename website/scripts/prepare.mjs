@@ -83,6 +83,19 @@ function escapeForVue(text) {
 // Each page's source file in the repository, for its "Edit this page" link.
 const sources = {}
 
+// The app's README as the site's "A generated app" page: a title that isn't the app's name, the
+// choice of options as cards first (parts/overview-intro.md), and without the README's sections
+// that only make sense in an app (its list of the docs, which the sidebar has, and where the app
+// came from).
+async function overview(text) {
+  const intro = await fs.readFile(path.join(site, 'parts/overview-intro.md'), 'utf8')
+  const appOnly = ['Documentation', 'Created from a template']
+  const sections = text.split(/^(?=## )/m).filter((s) => !appOnly.some((h) => s.startsWith(`## ${h}\n`)))
+  // The README's own opening paragraph says what the intro already does.
+  sections[0] = sections[0].replace(/^# .*\n/, '# A generated app\n').replace(/(:::\n)[\s\S]*$/, `$1\n${intro}\n`)
+  return sections.join('')
+}
+
 async function writePage(sitePath, text) {
   const target = path.join(out, sitePath)
   await fs.mkdir(path.dirname(target), { recursive: true })
@@ -97,9 +110,9 @@ const appDocs = [
 
 await fs.rm(out, { recursive: true, force: true })
 
-const note = `::: tip One page for every option
-This page covers every choice of \`--Persistence\`, \`--Auth\`, \`--IncludeTests\` and \`--Aspire\`.
-A label says which options a part is for; the copy in your app's \`docs/\` folder has only yours.
+const note = `::: tip What this page covers
+Every choice of \`--Persistence\`, \`--Auth\`, \`--IncludeTests\` and \`--Aspire\`: a label says
+which options a part is for. The copy in your app's \`docs/\` folder has only the parts for yours.
 \`ApiHost\` stands for your app's name.
 :::
 `
@@ -111,6 +124,10 @@ for (const appPath of appDocs) {
   text = escapeForVue(rewriteLinks(text, appPath))
   // The note goes after the page's title.
   text = text.replace(/^(# .*\n)\n*/, `$1\n${note}\n`)
+  if (appPath === 'README.md') text = await overview(text)
+  // The docs' index speaks to one app ("the options this app was created with"); on the site, the
+  // note above says what the pages cover.
+  if (appPath === 'docs/README.md') text = text.replace(/^(How ApiHost works[^.]*\.)[^#]*?\n\n/m, '$1\n\n')
   // The reference pages are generated from the code's comments, so there's no page to edit.
   if (appPath.startsWith('docs/reference/')) text = `---\neditLink: false\n---\n\n${text}`
   await writePage(appToSite(appPath), text)

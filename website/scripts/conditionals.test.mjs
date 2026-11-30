@@ -75,3 +75,14 @@ test("every page of the app's docs transforms without leaving a marker", () => {
     assert.doesNotMatch(out, /<!--#/, page)
   }
 })
+
+test('a condition whose text starts with a blank line is a paragraph of its own', () => {
+  const out = transform(md('You need Docker.', '<!--#if (Aspire) -->', '', 'With Aspire, one command.', '<!--#endif -->', '', 'Then run it.'))
+  assert.match(out, /^You need Docker\.\n\n::: info With Aspire\nWith Aspire, one command\.\n:::/)
+  assert.doesNotMatch(out, /Without Aspire/)
+})
+
+test('sentences every variant shares are shown once, outside the boxes', () => {
+  const out = transform(md('', 'Shared sentence.', '<!--#if (Identity) -->', 'With accounts, more.', '<!--#endif -->', 'Shared end.', ''))
+  assert.match(out, /^\s*Shared sentence\.\n\n::: info With accounts\nWith accounts, more\.\n:::\n\nShared end\.\s*$/)
+})

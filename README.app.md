@@ -12,18 +12,6 @@ In production the API also serves the built React app, so it deploys as one serv
 ## Run it
 
 You need the .NET 11 SDK, Node.js 22.22 or later, and Docker with the Compose plugin.
-<!--#if (Aspire) -->
-
-**With Aspire**, one command starts the database, the API and the dev server, and opens a
-dashboard with their logs and traces ([how](docs/how-to/run-with-aspire.md)):
-
-```bash
-cd src/Client && npm install && cd ../..
-dotnet run --project src/ApiHost.AppHost        # then open http://localhost:5173
-```
-
-Or start each part yourself:
-<!--#endif -->
 
 ```bash
 docker compose up -d                  # PostgreSQL on localhost:5432
@@ -40,6 +28,17 @@ npm run dev                           # open http://localhost:5173
 
 The Vite dev server forwards `/api` (including the SignalR WebSocket) to the API, so the browser
 only talks to one origin. If something doesn't start, see [Troubleshooting](docs/troubleshooting.md).
+<!--#if (Aspire) -->
+
+**Or with Aspire:** one command starts the database, the API and the dev server, and opens a
+dashboard with their logs and traces ([how](docs/how-to/run-with-aspire.md)):
+
+```bash
+cd src/Client && npm install && cd ../..
+dotnet run --project src/ApiHost.AppHost        # then open http://localhost:5173
+```
+<!--#endif -->
+
 <!--#if (Identity) -->
 
 Log in as **demo@example.com** / **Demo123!**. This user is created at startup in Development

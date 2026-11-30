@@ -59,10 +59,6 @@ The road to 1.0. The big, breaking changes ship in 0.x releases first, each with
 guide, so any problems they cause can still be fixed with another 0.x release. 1.0 then changes
 almost nothing: it's the promise, made once those releases have shown that the upgrade path works.
 
-**Paused after v0.10.0 (30 November 2026)** while a product is built on the template. What that
-product needs, and what building it shows is missing or awkward, decides what v0.11.0 holds, as
-the principle that items come from real use asks.
-
 ### v0.11.0: ready for everyone
 
 What apps outside English-speaking countries need from the start, and the Critter Stack's next

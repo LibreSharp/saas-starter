@@ -14,6 +14,14 @@ issues.
 - **Generated apps are the user's own.** No template branding in names, and nothing that only
   makes sense inside this repo.
 
+## Goal
+
+The goal of the next phases is a template that covers everything paid .NET starter kits sell,
+on free, open-source packages, and that deploys to cheap hosting. No free template does this
+today: PlatformPlatform has Stripe billing but deploys only to Azure, and fullstackhero has
+billing records but no payment provider (see the
+[template comparison](https://libresharp.github.io/templates/)).
+
 ## Shipped
 
 - **Backend:** .NET 11, Wolverine HTTP endpoints in vertical slices, PostgreSQL via
@@ -43,295 +51,126 @@ issues.
 - **CI:** all 12 option combinations (8 before v0.4.0) on every push: build, tests, and a Production publish
   that is started and called.
 
-## v0.1.0 on nuget.org (released 26 November 2026)
+## Next
 
-- [x] **Pre-generated Wolverine code for production:** `dotnet publish` runs `codegen write`
-      and Production loads the result (`TypeLoadMode.Static`), so no code is compiled at
-      runtime and missing code fails at startup. CI publishes every combination and runs it in
-      Production. (Development still compiles at runtime, so the Roslyn package and the EF Core
-      option's `Microsoft.CodeAnalysis` pin stay.)
-- [x] **NuGet readme** (`nuget/README.md`, packed as `PackageReadmeFile`) written for people
-      browsing nuget.org.
-- [x] **Publish from CI** when a `v*` tag is pushed (`release.yml`): runs the full CI matrix,
-      then publishes with nuget.org Trusted Publishing (no stored API key) and creates a GitHub
-      release.
-- [x] **One-time nuget.org setup:** a Trusted Publishing policy for `release.yml`, and the
-      `NUGET_USER` repository variable. See "Releasing" in the README.
-- [x] **Tag `v0.1.0`:** published as
-      [LibreSharp.Templates.WolverineFxReact](https://www.nuget.org/packages/LibreSharp.Templates.WolverineFxReact).
-- [x] **Confirm every dependency's licence:** all MIT, Apache-2.0 or PostgreSQL (checked
-      November 2026). `Marten.AspNetIdentity` states MIT only in its GitHub repo, not in its
-      package metadata, so licence scanners report it as unlicensed; worth raising with its author.
-- [ ] **Reserve the `LibreSharp.` ID prefix** on nuget.org after the first package is out.
-- [x] **List the template** on the [LibreSharp site](https://libresharp.github.io/templates/#libresharp-saas-starter)
-      (26 November 2026).
-- [x] ~~**List the template** in the `dotnet/templating` wiki's list of available templates.~~
-      Dropped (28 November 2026): only Microsoft's maintainers can edit that wiki, and
-      `dotnet/templating` has moved into `dotnet/sdk`, which closes requests to be listed as not
-      actionable. `dotnet new search` is the way people find templates now.
-- [ ] **Check `dotnet new search saas-starter` finds the template.** nuget.org lists 0.4.1 as a
-      template package, but on 28 November 2026 the search's index didn't have it yet.
+### v0.9.0: documentation
 
-## Then: frontend
+The generated app's docs, online and in more depth, and a way to upgrade an app. An app can't take
+a newer template with `git pull`, so upgrading needs to be documented as carefully as the
+features.
 
-- [x] **TanStack Query** for data fetching and caching; SignalR messages invalidate the cache,
-      and logout clears it.
-- [x] **React Router** (v8) for real URLs on the login, register and Todo pages.
+- [x] **A documentation site** ([libresharp.github.io/saas-starter](https://libresharp.github.io/saas-starter/),
+      VitePress on GitHub Pages, `website/`), built from the generated app's docs so there's one
+      source. One page covers every option: the template's conditions become labels on list
+      items and table rows, tabs on code blocks that differ, and titled boxes for the rest. A
+      copy per released version (`/v0.8.0/`) and `latest/`, published when a version is tagged
+      (`docs.yml`). CI tests the conversion and builds the site.
+- [x] **Upgrading an app:** `upgrade-patch.sh` generates the app at both versions with its name
+      and options and writes the difference as a patch, applied with `git apply -3` so the app's
+      own changes stay; a guide per version on settings, migrations and code changes, starting
+      with v0.8.0. Writing the guide is now part of releasing.
+- [ ] **Leaner docs in the app,** once the site is live: keep what's specific to the app and its
+      options (the README, `AGENTS.md`, configuration and deployment, `extending.md`,
+      `security.md`), and link to the site for the guides.
+- [ ] **The template version an app came from,** recorded in the app (set when the package is
+      packed), so upgrading knows where to start.
+- [ ] **A tutorial:** a real feature end to end: endpoint, message and handler, data with Marten
+      and with EF Core, tests, and the React page.
+- [ ] **Concepts:** how a request, the outbox and durable messages fit together; tenancy and how
+      the organisation travels through messages; the sign-in and token lifecycle; plans and
+      entitlements.
+- [ ] **Reference:** every configuration setting, endpoint and message in one place, generated
+      where possible (from the options classes and the OpenAPI document).
 
-## Next: a comprehensive free SaaS template
+## Released
 
-The goal of the next phases is a template that covers everything paid .NET starter kits sell,
-on free, open-source packages, and that deploys to cheap hosting. No free template does this
-today: PlatformPlatform has Stripe billing but deploys only to Azure, and fullstackhero has
-billing records but no payment provider (see the
-[template comparison](https://libresharp.github.io/templates/)).
+Newest first. Every item in a released version is done; what is still to do is under "Backlog".
 
-### v0.2: production-ready basics (no new options; CI stays at 8 combinations)
+### v0.8.0: two-factor authentication and account security (released 29 November 2026)
 
-- [x] **App shell:** header navigation with a user menu, a public home page and a footer.
-- [x] **Account settings** (Identity): change email and display name, change password, delete
-      account (with an `AccountDeleted` message features handle to delete their data), and
-      forgot/reset password by email.
-- [x] **Container publishing and cheap hosting:** `dotnet publish /t:PublishContainer`, a
-      production `docker-compose` with Postgres and [Caddy](https://caddyserver.com/)
-      (Apache-2.0) for automatic HTTPS, and a deployment guide for a small VPS (`deploy/`). CI
-      builds the image for every combination.
-- [x] **Health checks:** `/health/live` and `/health/ready` (with a Postgres check,
-      `AspNetCore.HealthChecks.NpgSql`, Apache-2.0); CI checks `/health/ready` on every published
-      combination.
-- [x] **OpenTelemetry** (Apache-2.0) traces, metrics and logs from ASP.NET Core, HTTP clients,
-      Npgsql, Wolverine and Marten, exported over OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is
-      set; an optional Aspire dashboard in `docker-compose` (`--profile observability`).
-- [x] **Persist ASP.NET Core Data Protection keys to Postgres,** so tokens survive container
-      restarts and work with more than one instance (EF Core: Microsoft's package; Marten: a
-      small `IXmlRepository` storing documents).
-- [x] **Hardening:** rate limiting on the auth endpoints (built-in rate limiter, 10 a minute per
-      client IP) and security headers (Content-Security-Policy, nosniff, frame and referrer
-      policies, HSTS in production).
-- [x] **API reference page** in Development with [Scalar](https://scalar.com/) (MIT) at
-      `/scalar`, serving its scripts from the app rather than a CDN.
-- [x] **Scheduled message example:** "Remind me…" on a Todo schedules a durable Wolverine message
-      that pushes a reminder to the browser when due, unless the Todo was completed.
-- [x] **Generated-app housekeeping:** an `AGENTS.md`/`CLAUDE.md` describing the app's patterns
-      for AI coding assistants, Dependabot config (grouped updates), central package management
-      (`Directory.Packages.props`), and the free Meziantou.Analyzer (0 warnings).
+For people who sign in with a password or Google/GitHub; passkeys are already two factors.
 
-### v0.3: better accounts (inside `--Identity true`; still 8 combinations), released 27 November 2026
-
-- [x] **Email:** confirmation (required to log in), confirmed email changes and password reset,
-      sent through the Wolverine outbox so no email is lost on a restart, with the one-time
-      token created when the email is sent so it's never stored.
-      [MailKit](https://github.com/jstedfast/MailKit) (MIT) to send, and
-      [Mailpit](https://github.com/axllent/mailpit) (MIT) in `docker-compose` to catch emails in
-      development. Invitations come with the admin page.
-- [x] **Roles and a small admin page:** list and search users, lock and unlock accounts, change
-      roles (a fixed list in `AppRoles`, seeded to the role table), and invite people by email.
-      The first admins come from `Accounts:AdminEmails`; `Accounts:AllowRegistration=false`
-      makes accounts invitation-only. Marten's user store gained `IUserRoleStore`, so both
-      persistence options use `UserManager`'s role methods.
-- [x] **External sign-in** with Google and GitHub (Microsoft's Google handler, MIT, and
-      AspNet.Security.OAuth.GitHub, Apache-2.0), each on only when configured. Only verified
-      emails sign in or link (GitHub's primary email is checked against its email list); an
-      unconfirmed account with that email loses its password first (pre-hijacking). The SPA
-      gets a refresh token in the URL fragment and rotates it at once. Marten's user store
-      gained `IUserLoginStore`.
-- [x] **Passkeys** with ASP.NET Core Identity (added in .NET 10): `IPasskeyHandler` used
-      directly, without SignInManager's cookie, by encrypting the ceremony state for the client.
-      Add, rename and remove in Settings; log in with discoverable credentials. EF Core moves to
-      Identity schema version 3 (an `AddPasskeys` migration); Marten's user store gained
-      `IUserPasskeyStore`. Tests use a software authenticator, so Identity's real signature,
-      challenge, origin and counter checks run.
-- [x] **Account lockout** after repeated failed logins: Identity's own lockout (5 attempts,
-      15 minutes) through `SignInManager.CheckPasswordSignInAsync`; refresh tokens stop working
-      while locked, and a password reset lifts it.
-
-### v0.3 wrap-up: documentation and test coverage (shipped in v0.3.0)
-
-- [x] **Security section in the generated README:** every security measure described (sign-in,
-      tokens, emails, lockout, rate limits, headers, roles, data protection, deployment) without
-      details that would help an attacker, such as exact thresholds that aren't configurable.
-- [x] **Template README brought fully up to date** with v0.3 (features, options, configuration,
-      known limitations), and the NuGet readme to match.
-- [x] **Backend test audit:** a test for every endpoint and every rule (success, validation,
-      401/403/404, rate limiting, emails sent, lockout, roles, external sign-in, passkeys),
-      in both persistence options; fill the gaps found. `EndpointSecurityTests` also checks
-      every endpoint's metadata, so a new one that forgets `[Authorize]`, the Admin role or rate
-      limiting fails. Not covered: the SMTP sender against a real server (checked by hand with
-      Mailpit) and the provider round trip for Google/GitHub (needs real accounts).
-- [x] **Frontend unit tests:** Vitest and React Testing Library for the auth, account, admin and
-      Todo components and hooks (forms, error and notice messages, route guards, passkey and
-      external sign-in pages), run in CI for every combination.
-- [x] **End-to-end tests:** Playwright in CI against the published app and Mailpit: register,
-      confirm by email, log in, Todos with realtime updates, settings, admin page, lockout.
-      Passkeys with Chrome's virtual authenticator.
-
-- [x] **A `docs/` folder in generated apps:** the README slimmed to an overview, with
-      architecture, accounts, security, testing, observability and deployment pages and how-to
-      guides, each included only when it matches the app's options.
-- [x] **Contributor docs** in this repository's `docs/`: `CONTRIBUTING.md` (layout, conditional
-      code, testing a change with `scripts/test-combination.sh`, regenerating the API types,
-      EF Core migrations), `releasing.md` and `decisions.md`. CI now also checks that the
-      packed template generates the same projects as this folder.
-
-### v0.3.1: quick wins (no new options), released 27 November 2026
-
-From an architecture and SEO review after v0.3.0 (November 2026).
-
-- [x] **Errors as `ProblemDetails`:** `AddProblemDetails()` and `UseExceptionHandler()`, so an
-      unhandled error in production returns a `ProblemDetails` body (with the trace ID, to match
-      a user's report to the logs) rather than an empty 500.
-- [x] **Lazy-loaded routes:** the client was one bundle of about 445 kB (133 kB gzipped),
-      including the admin page, settings and SignalR, even for a visitor on the home page. Each
-      page now loads when first visited; the first download is 374 kB (115 kB gzipped), most of
-      it React itself.
-- [x] **Page metadata:** a meta description, Open Graph and Twitter tags, a canonical link and
-      `theme-color` in `index.html`, and per-page titles and descriptions with React 19's
-      built-in `<title>`/`<meta>` support (no library).
-- [x] **`robots.txt` and `sitemap.xml`:** everything may be crawled except `/api/` (blocking the
-      private pages would stop crawlers seeing their `noindex`); the sitemap lists the pages
-      marked `index` in `routes.ts`.
-- [x] **`noindex` on pages that shouldn't be in search results:** login, register, the email-link
-      pages, settings and admin.
-- [x] **Real 404s:** unknown URLs return the app's HTML with status 200, which search engines treat
-      as duplicate "soft 404" pages. Answer 404 for paths that aren't client routes (and add
-      `noindex` to the not-found page).
-- [x] **Say plainly that the app runs as one instance,** and what scaling out would need: today
-      SignalR only reaches browsers connected to the instance that sent the message, and the
-      sign-in rate limits are counted per instance. (Scheduled messages and the outbox already
-      coordinate through the database.)
-- [x] **Cloudflare in front, documented:** caching rules (cache the built assets and public pages,
-      bypass `/api/`), "Full (strict)" TLS to Caddy, and Caddy trusting Cloudflare's addresses
-      so the app sees each visitor's real IP. Without that, the sign-in rate limits count per
-      Cloudflare server instead of per visitor.
-- [x] **Record in `decisions.md`** that creating a user and storing its confirmation email aren't
-      one transaction: a crash in between leaves an account without the email, which the user
-      recovers with "Send the confirmation email again".
-
-### v0.4.0: organisations (`--Auth none|identity|saas`), released 27 November 2026
-
-First the groundwork, while there are few pages and 8 combinations, not 12:
-
-- [x] **Persistence code in separate files per option,** not inline `#if (IsMarten)` blocks
-      (`CreateTodo.cs` had four variants), so features stay readable at 12 combinations:
-      `<Name>.Marten.cs` and `<Name>.EfCore.cs`, renamed to `<Name>.cs` in generated apps.
-- [x] **Account endpoints as features:** `Features/Auth`, `Features/Account` and
-      `Features/Admin` (and later `Features/Organisations`), keeping `Identity/` for what they
-      share, to match the vertical slices the template teaches and the client's features.
-- [x] **Pre-render the public pages** with React Router's framework mode (`ssr: false` and a
-      `prerender` list): real HTML at build time for `/` (and later the SaaS landing and pricing
-      pages), served as static files by the API and cacheable by a CDN such as Cloudflare; the
-      signed-in app stays a single-page app. Still one deployable, with no Node server. See
-      "Rendering" under Open decisions. The Content-Security-Policy allows the build's inline
-      start-up scripts by their hashes, not with `'unsafe-inline'`.
-
-Then the option:
-
-- [x] **Replace `--Identity true|false` with `--Auth none|identity|saas`.** That gives
-      2 × 3 × 2 = 12 CI combinations, instead of doubling for each new yes/no option. `saas`
-      supports both Marten and EF Core.
-- [x] **Organisations (multi-tenancy)** in `saas`: each new account gets its own organisation,
-      and a user can create more or be invited into others, with a switcher in the header. The
-      access token carries the current organisation (checked against membership when issued;
-      switching issues new tokens), and Wolverine reads the tenant ID from that claim and carries
-      it through messages. Data is kept apart by Marten's conjoined multi-tenancy or an EF Core
-      global query filter, so a forgotten filter can't leak another organisation's data. Todos
-      and their realtime updates belong to the organisation.
-- [x] **Organisation roles:** Owner, Admin and Member. Owners and admins invite and remove
-      members; only owners rename or delete the organisation and change who is an owner; there is
-      always at least one owner.
-- [x] **Team invitations** by email, to existing users and to new ones (who create an account
-      from the invitation).
-
-### v0.4.1: billing and a full back office released 27 November 2026
-
-Billing, inside `--Auth saas` (no new options):
-
-- [x] **Stripe subscriptions:** Checkout and the customer portal, with Stripe webhooks turned
-      into durable Wolverine messages (the outbox makes webhook handling reliable).
-      [Stripe.net](https://github.com/stripe/stripe-dotnet) is open source (Apache-2.0); Stripe
-      itself charges fees. Keep payments behind an interface so others can add Paddle or Lemon
-      Squeezy, which handle sales tax and VAT.
-- [x] **A plan catalogue:** plans, prices per currency, limits and features defined in one place.
-      Each plan has a version, so existing customers keep their price when plans change
-      ("grandfathering"). The pricing page is generated from it.
-- [x] **Free plans and trials:** a free plan is a plan with a price of zero. Trials include a
-      "reverse trial": a new organisation starts on the top plan for 14 days, then drops to the
-      free plan unless it upgrades.
-- [x] **Entitlements and plan limits,** enforced per organisation through one check: "can this
-      organisation use feature X?" and "how much of limit Y is left?". Wolverine middleware uses
-      it on commands, and the React client uses it to show or hide features and upgrade prompts.
-      Built on [Microsoft.FeatureManagement](https://github.com/microsoft/FeatureManagement-Dotnet)
-      (MIT), so feature flags and plan features are the same thing.
-- [x] **Usage counters** per organisation per billing period, for limits such as "100 items" or
-      "50 AI credits a month", with a warning at 80% and a stop at 100%.
-- [x] **Downgrades never delete data:** anything over a limit stays but becomes read-only until
-      the organisation is back under the limit, and paid features switch off.
-- [x] **A local copy of billing state** (customer, subscription, plan, invoices), kept in step by
-      Stripe webhooks, so the app and the back office never call Stripe to answer "which plan is
-      this organisation on?".
-
-Admin back office. The admin page manages users only today; the bar for a full back office is
-the one in the [template comparison](https://libresharp.github.io/templates/) (PlatformPlatform:
-revenue, accounts, users, invoices and feature flags):
-
-- [x] **Dashboard:** sign-ups (as new organisations: every new account gets one), active organisations, monthly recurring revenue, trials ending and
-      failed payments.
-- [x] **Organisations:** search; members; plan; usage against limits; invoices; extend a trial or
-      give a plan for free; suspend and delete; internal notes.
-- [x] **Users:** as today, plus each user's organisations, ending their sessions, and resending
-      the confirmation email.
-- [x] **Subscriptions and invoices:** read-only, with links to the Stripe dashboard. Refunds stay
-      in Stripe.
-- [x] **Feature flags:** turn features on globally, per plan or per organisation.
-- [x] **Audit log:** every admin action (who changed what, and when). Needed before "sign in as a
-      user" is ever added.
-- [x] **Failed messages:** view and replay Wolverine's dead-letter queue, such as an email that
-      failed or a Stripe webhook that errored. JasperFx sells monitoring tooling for this; a small
-      free page fits this template's purpose.
-
-### v0.5.0: building blocks most SaaS apps need (released 28 November 2026)
-
-No new options: each goes inside `--Auth identity` or `saas`, wherever it makes sense.
-
-- [x] **API keys per organisation** (`saas`): create, name, revoke and rotate (the old key works
-      for a day); stored hashed; read or read-and-write scope; rate limited per key; kept to the
-      paths they're for (`ApiKeys:AllowedPaths`).
-- [x] **Outgoing webhooks** (`saas`): organisations subscribe URLs to events. Each delivery is
-      signed the Standard Webhooks way, sent from a durable Wolverine queue with retries, and
-      logged with its response, so owners see failures, resend and send test events. Never to
-      private networks in production.
-- [x] **Notifications** (accounts): a list under a bell in the header, pushed through the SignalR
-      transport (now one connection per tab, shared by the whole page), and emailed, with email
-      choices in Settings and a one-click unsubscribe link (RFC 8058).
-- [x] **An MCP endpoint** (`saas`): the Todos as MCP tools with the official C# MCP SDK
-      (Apache-2.0), authenticated with an API key and scoped to its organisation.
-- [x] **Encrypted secrets per organisation** (`saas`), for customers' own API keys and OAuth
-      tokens, encrypted with ASP.NET Core Data Protection.
-- [x] **Personal data export** (accounts): "Download your data" in Settings, and organisation
-      data for owners (`saas`), each feature adding its section.
-- [x] **Incoming webhooks, as a pattern** (`saas`): a signed endpoint for any Standard Webhooks
-      provider that stores each event once and hands it to a durable message; Stripe's billing
-      webhooks remain the worked example for providers that sign differently.
-
-### Later building blocks
-
-Added one at a time, in the order that real apps built on the template need them, and taken
-from that real use rather than designed in advance.
-
-- [ ] **Audit log for organisations:** what members did (keys created, webhooks changed, members
-      removed), for owners, alongside the back office's audit log.
-- [ ] **Webhooks that switch themselves off** after failing for days, with an email to owners.
-- [ ] **API keys for `--Auth identity`**, belonging to a user rather than an organisation.
-- [ ] **Storage per organisation counted towards plan limits** (`saas`), now that attachments
-      check each file's size after a signed upload.
-- [ ] **Interactive cropping** of pictures (choosing which part to keep), if users ask: today the
-      centre square is used.
-- [x] **Logos in the back office's organisation lists** (v0.8.0), and on its organisation page.
-- [x] **Marketing email opt-in** (v0.8.0): an unticked "Send me product news" checkbox at
+- [x] **An authenticator app** (TOTP, ASP.NET Core Identity's own support): set up in Settings
+      with a QR code (drawn in the browser by `uqr`, MIT, no dependencies) or the key as text,
+      confirmed with one code.
+- [x] **Ten recovery codes**, each usable once, shown once with Copy and Download; new ones on
+      request; a warning when three or fewer are left.
+- [x] **A code step at sign-in** after the password or Google/GitHub: an encrypted ticket valid
+      for five minutes and tied to the security stamp, then `POST /api/auth/two-factor` with a
+      code or a recovery code. Wrong codes count towards the lockout.
+- [x] **Turning it off or new recovery codes need a current code.**
+- [x] **The back office:** a 2FA badge on each user, and **Turn off two-factor** for someone who
+      lost their phone and their codes, in the audit log.
+- [x] **`Accounts:RequireTwoFactorForAdmins`:** admins without it (or passkeys only) get no Admin
+      role in their tokens, and `/admin` sends them to Settings.
+- [x] **Marten's user store** keeps the key and the recovery codes on the user document; EF Core
+      uses Identity's `AspNetUserTokens`, so no migration.
+- [x] **Security emails** when the password is changed or reset, the email changes (to the old
+      address), two-factor is turned on or off (also by an admin), recovery codes are replaced, or a
+      passkey or Google/GitHub sign-in is added or removed, a recovery code is used (with how many
+      are left), or the account is locked after wrong guesses; always sent, with what to do if it
+      wasn't them.
+- [x] **Sessions in Settings:** each signed-in device (browser and system, started, last active,
+      "This device"), signing one out, or every other; a session ID kept across token rotation
+      and carried in the access token (`sid`). Migration `AddSessions`.
+- [x] **Organisations can require two-factor** (`saas`): an owner's setting (they must have it
+      first); members without it lose access at once (a `tfa` claim, so no extra query), the
+      switcher marks the organisation, and the members list shows who has it. Migration
+      `AddOrganisationTwoFactor`.
+- [x] **An email for sign-ins from new devices:** a device is known by an encrypted cookie set at
+      sign-in and registration (not by its User-Agent, which many computers share).
+- [x] **Confirming it's you:** changing the email or deleting the account needs the password and,
+      with two-factor on, a code; wrong ones count towards the lockout. Accounts without a password
+      type their email to delete.
+- [x] **Breached passwords refused** (`Accounts:RejectBreachedPasswords`, off by default): Have I
+      Been Pwned's range API, sending only five characters of the SHA-1 hash, with padding; accepted
+      if the service doesn't answer.
+- [x] **Tests:** API tests that work codes out as an app does (setup, sign-in, recovery codes,
+      lockout, tickets, turning it off, the admin action and requirement, the data export);
+      client tests for the code step, Settings and the back office.
+- [x] **Logos in the back office's organisation lists**, and on its organisation page.
+- [x] **Marketing email opt-in:** an unticked "Send me product news" checkbox at
       sign-up, separate from accepting the terms; an on/off switch in Settings → Preferences;
       the choice and when it was made kept in `UserPreferences`, so it's in the data export.
+      limits to.
+- [x] **Documented seams:** `docs/extending.md` in the generated app, on where an app or
+      library adds endpoints, messages, data, settings, Settings sections, admin pages and pages,
 
-### v0.6.0 (released 29 November 2026)
+### v0.7.0: consent, terms and preferences (released 29 November 2026)
+
+Most apps add Google Analytics, Datadog or Rollbar. The app stores nothing that needs consent,
+so it shows no banner until one of those is added.
+
+- [x] **Google Tag Manager as the one switch** (`Analytics:GoogleTagManagerId`): no vendor SDK in
+      the template. Tools are tags, and Tag Manager loads only after consent.
+- [x] **A banner** with Accept all, Reject all (equally prominent) and Choose (Necessary,
+      Analytics, Marketing), shown only when a container is set, so a new app still shows none;
+      **Cookie settings** in the footer to change the choice later.
+- [x] **The choice in a first-party cookie** with the policy's version
+      (`Analytics:ConsentVersion`), so changing the policy asks again; passed to Tag Manager with
+      Consent Mode v2.
+- [x] **Saved in the user's preferences** (with accounts), so other devices don't ask again and
+      there's a record of what each person agreed to; in the data export.
+- [x] **`UserPreferences`:** one record per user, stored as JSON (Marten document, or a `jsonb`
+      column with EF Core), so adding a preference needs no migration; read with
+      `GET /api/account/preferences`, exported and deleted with the account.
+- [x] **CSP from configuration:** `Analytics:ConnectOrigins` and `Analytics:ScriptOrigins`,
+      checked at startup, kept apart so broad data origins never allow scripts.
+- [x] **`docs/analytics.md`:** Google Analytics 4 with Consent Mode, Datadog RUM and Rollbar, their
+      CSP origins and categories, what the CSP blocks in Tag Manager, and why server-side
+      telemetry needs no consent.
+- [x] **Tests:** API tests for the settings, the CSP and saving the choice; unit tests for the
+      banner, Tag Manager and syncing with the account.
+- [x] **Versioned terms and privacy policy** (moved here from "Wanted by apps"): footer links,
+      an "I agree" checkbox at sign-up checked by the API, the accepted version on record in the
+      user's preferences, and a prompt after sign-in for anyone who hasn't accepted the current
+      version (Google/GitHub sign-ups, invited people, older versions).
+- [x] **A theme switch** (System, Light, Dark; from "Frontend quality"), remembered by the browser
+      and saved in the user's preferences, with no flash on pre-rendered pages.
+- [x] **A Preferences section in Settings:** the theme, the cookie choice with Cookie settings,
+      and the date the terms were accepted.
+
+### v0.6.0: file storage, pictures and Aspire (released 29 November 2026)
 
 
 - [x] **File storage** behind one `IFileStorage` interface (signed upload and download URLs,
@@ -400,82 +239,298 @@ from that real use rather than designed in advance.
       user out everywhere, and that injected scripts could read it. It was replaced before
       release.)
 
-### v0.8.0: two-factor authentication and account security (released 29 November 2026)
+### v0.5.0: building blocks most SaaS apps need (released 28 November 2026)
 
-For people who sign in with a password or Google/GitHub; passkeys are already two factors.
+No new options: each goes inside `--Auth identity` or `saas`, wherever it makes sense.
 
-- [x] **An authenticator app** (TOTP, ASP.NET Core Identity's own support): set up in Settings
-      with a QR code (drawn in the browser by `uqr`, MIT, no dependencies) or the key as text,
-      confirmed with one code.
-- [x] **Ten recovery codes**, each usable once, shown once with Copy and Download; new ones on
-      request; a warning when three or fewer are left.
-- [x] **A code step at sign-in** after the password or Google/GitHub: an encrypted ticket valid
-      for five minutes and tied to the security stamp, then `POST /api/auth/two-factor` with a
-      code or a recovery code. Wrong codes count towards the lockout.
-- [x] **Turning it off or new recovery codes need a current code.**
-- [x] **The back office:** a 2FA badge on each user, and **Turn off two-factor** for someone who
-      lost their phone and their codes, in the audit log.
-- [x] **`Accounts:RequireTwoFactorForAdmins`:** admins without it (or passkeys only) get no Admin
-      role in their tokens, and `/admin` sends them to Settings.
-- [x] **Marten's user store** keeps the key and the recovery codes on the user document; EF Core
-      uses Identity's `AspNetUserTokens`, so no migration.
-- [x] **Security emails** when the password is changed or reset, the email changes (to the old
-      address), two-factor is turned on or off (also by an admin), recovery codes are replaced, or a
-      passkey or Google/GitHub sign-in is added or removed, a recovery code is used (with how many
-      are left), or the account is locked after wrong guesses; always sent, with what to do if it
-      wasn't them.
-- [x] **Sessions in Settings:** each signed-in device (browser and system, started, last active,
-      "This device"), signing one out, or every other; a session ID kept across token rotation
-      and carried in the access token (`sid`). Migration `AddSessions`.
-- [x] **Organisations can require two-factor** (`saas`): an owner's setting (they must have it
-      first); members without it lose access at once (a `tfa` claim, so no extra query), the
-      switcher marks the organisation, and the members list shows who has it. Migration
-      `AddOrganisationTwoFactor`.
-- [x] **An email for sign-ins from new devices:** a device is known by an encrypted cookie set at
-      sign-in and registration (not by its User-Agent, which many computers share).
-- [x] **Confirming it's you:** changing the email or deleting the account needs the password and,
-      with two-factor on, a code; wrong ones count towards the lockout. Accounts without a password
-      type their email to delete.
-- [x] **Breached passwords refused** (`Accounts:RejectBreachedPasswords`, off by default): Have I
-      Been Pwned's range API, sending only five characters of the SHA-1 hash, with padding; accepted
-      if the service doesn't answer.
-- [x] **Tests:** API tests that work codes out as an app does (setup, sign-in, recovery codes,
-      lockout, tickets, turning it off, the admin action and requirement, the data export);
-      client tests for the code step, Settings and the back office.
+- [x] **API keys per organisation** (`saas`): create, name, revoke and rotate (the old key works
+      for a day); stored hashed; read or read-and-write scope; rate limited per key; kept to the
+      paths they're for (`ApiKeys:AllowedPaths`).
+- [x] **Outgoing webhooks** (`saas`): organisations subscribe URLs to events. Each delivery is
+      signed the Standard Webhooks way, sent from a durable Wolverine queue with retries, and
+      logged with its response, so owners see failures, resend and send test events. Never to
+      private networks in production.
+- [x] **Notifications** (accounts): a list under a bell in the header, pushed through the SignalR
+      transport (now one connection per tab, shared by the whole page), and emailed, with email
+      choices in Settings and a one-click unsubscribe link (RFC 8058).
+- [x] **An MCP endpoint** (`saas`): the Todos as MCP tools with the official C# MCP SDK
+      (Apache-2.0), authenticated with an API key and scoped to its organisation.
+- [x] **Encrypted secrets per organisation** (`saas`), for customers' own API keys and OAuth
+      tokens, encrypted with ASP.NET Core Data Protection.
+- [x] **Personal data export** (accounts): "Download your data" in Settings, and organisation
+      data for owners (`saas`), each feature adding its section.
+- [x] **Incoming webhooks, as a pattern** (`saas`): a signed endpoint for any Standard Webhooks
+      provider that stores each event once and hands it to a durable message; Stripe's billing
+      webhooks remain the worked example for providers that sign differently.
 
-### v0.7.0: consent, terms and preferences (released 29 November 2026)
+### v0.4.1: billing and a full back office (released 27 November 2026)
 
-Most apps add Google Analytics, Datadog or Rollbar. The app stores nothing that needs consent,
-so it shows no banner until one of those is added.
+Billing, inside `--Auth saas` (no new options):
 
-- [x] **Google Tag Manager as the one switch** (`Analytics:GoogleTagManagerId`): no vendor SDK in
-      the template. Tools are tags, and Tag Manager loads only after consent.
-- [x] **A banner** with Accept all, Reject all (equally prominent) and Choose (Necessary,
-      Analytics, Marketing), shown only when a container is set, so a new app still shows none;
-      **Cookie settings** in the footer to change the choice later.
-- [x] **The choice in a first-party cookie** with the policy's version
-      (`Analytics:ConsentVersion`), so changing the policy asks again; passed to Tag Manager with
-      Consent Mode v2.
-- [x] **Saved in the user's preferences** (with accounts), so other devices don't ask again and
-      there's a record of what each person agreed to; in the data export.
-- [x] **`UserPreferences`:** one record per user, stored as JSON (Marten document, or a `jsonb`
-      column with EF Core), so adding a preference needs no migration; read with
-      `GET /api/account/preferences`, exported and deleted with the account.
-- [x] **CSP from configuration:** `Analytics:ConnectOrigins` and `Analytics:ScriptOrigins`,
-      checked at startup, kept apart so broad data origins never allow scripts.
-- [x] **`docs/analytics.md`:** Google Analytics 4 with Consent Mode, Datadog RUM and Rollbar, their
-      CSP origins and categories, what the CSP blocks in Tag Manager, and why server-side
-      telemetry needs no consent.
-- [x] **Tests:** API tests for the settings, the CSP and saving the choice; unit tests for the
-      banner, Tag Manager and syncing with the account.
-- [x] **Versioned terms and privacy policy** (moved here from "Wanted by apps"): footer links,
-      an "I agree" checkbox at sign-up checked by the API, the accepted version on record in the
-      user's preferences, and a prompt after sign-in for anyone who hasn't accepted the current
-      version (Google/GitHub sign-ups, invited people, older versions).
-- [x] **A theme switch** (System, Light, Dark; from "Frontend quality"), remembered by the browser
-      and saved in the user's preferences, with no flash on pre-rendered pages.
-- [x] **A Preferences section in Settings:** the theme, the cookie choice with Cookie settings,
-      and the date the terms were accepted.
+- [x] **Stripe subscriptions:** Checkout and the customer portal, with Stripe webhooks turned
+      into durable Wolverine messages (the outbox makes webhook handling reliable).
+      [Stripe.net](https://github.com/stripe/stripe-dotnet) is open source (Apache-2.0); Stripe
+      itself charges fees. Keep payments behind an interface so others can add Paddle or Lemon
+      Squeezy, which handle sales tax and VAT.
+- [x] **A plan catalogue:** plans, prices per currency, limits and features defined in one place.
+      Each plan has a version, so existing customers keep their price when plans change
+      ("grandfathering"). The pricing page is generated from it.
+- [x] **Free plans and trials:** a free plan is a plan with a price of zero. Trials include a
+      "reverse trial": a new organisation starts on the top plan for 14 days, then drops to the
+      free plan unless it upgrades.
+- [x] **Entitlements and plan limits,** enforced per organisation through one check: "can this
+      organisation use feature X?" and "how much of limit Y is left?". Wolverine middleware uses
+      it on commands, and the React client uses it to show or hide features and upgrade prompts.
+      Built on [Microsoft.FeatureManagement](https://github.com/microsoft/FeatureManagement-Dotnet)
+      (MIT), so feature flags and plan features are the same thing.
+- [x] **Usage counters** per organisation per billing period, for limits such as "100 items" or
+      "50 AI credits a month", with a warning at 80% and a stop at 100%.
+- [x] **Downgrades never delete data:** anything over a limit stays but becomes read-only until
+      the organisation is back under the limit, and paid features switch off.
+- [x] **A local copy of billing state** (customer, subscription, plan, invoices), kept in step by
+      Stripe webhooks, so the app and the back office never call Stripe to answer "which plan is
+      this organisation on?".
+
+Admin back office. The admin page manages users only today; the bar for a full back office is
+the one in the [template comparison](https://libresharp.github.io/templates/) (PlatformPlatform:
+revenue, accounts, users, invoices and feature flags):
+
+- [x] **Dashboard:** sign-ups (as new organisations: every new account gets one), active organisations, monthly recurring revenue, trials ending and
+      failed payments.
+- [x] **Organisations:** search; members; plan; usage against limits; invoices; extend a trial or
+      give a plan for free; suspend and delete; internal notes.
+- [x] **Users:** as today, plus each user's organisations, ending their sessions, and resending
+      the confirmation email.
+- [x] **Subscriptions and invoices:** read-only, with links to the Stripe dashboard. Refunds stay
+      in Stripe.
+- [x] **Feature flags:** turn features on globally, per plan or per organisation.
+- [x] **Audit log:** every admin action (who changed what, and when). Needed before "sign in as a
+      user" is ever added.
+- [x] **Failed messages:** view and replay Wolverine's dead-letter queue, such as an email that
+      failed or a Stripe webhook that errored. JasperFx sells monitoring tooling for this; a small
+      free page fits this template's purpose.
+
+Frontend:
+
+- [x] **UI components:** [shadcn/ui](https://ui.shadcn.com/) (MIT), installed in v0.4.1 so the
+      billing and back-office screens are built with it.
+- [x] **Every page on shadcn/ui**, with **dark mode** that follows the operating system's
+      setting (no script, so pre-rendered pages show the right colours at once). A switch to
+      choose light or dark came in v0.7.0.
+
+### v0.4.0: organisations (`--Auth none|identity|saas`) (released 27 November 2026)
+
+First the groundwork, while there are few pages and 8 combinations, not 12:
+
+- [x] **Persistence code in separate files per option,** not inline `#if (IsMarten)` blocks
+      (`CreateTodo.cs` had four variants), so features stay readable at 12 combinations:
+      `<Name>.Marten.cs` and `<Name>.EfCore.cs`, renamed to `<Name>.cs` in generated apps.
+- [x] **Account endpoints as features:** `Features/Auth`, `Features/Account` and
+      `Features/Admin` (and later `Features/Organisations`), keeping `Identity/` for what they
+      share, to match the vertical slices the template teaches and the client's features.
+- [x] **Pre-render the public pages** with React Router's framework mode (`ssr: false` and a
+      `prerender` list): real HTML at build time for `/` (and later the SaaS landing and pricing
+      pages), served as static files by the API and cacheable by a CDN such as Cloudflare; the
+      signed-in app stays a single-page app. Still one deployable, with no Node server. See
+      "Rendering" under Decisions. The Content-Security-Policy allows the build's inline
+      start-up scripts by their hashes, not with `'unsafe-inline'`.
+
+Then the option:
+
+- [x] **Replace `--Identity true|false` with `--Auth none|identity|saas`.** That gives
+      2 × 3 × 2 = 12 CI combinations, instead of doubling for each new yes/no option. `saas`
+      supports both Marten and EF Core.
+- [x] **Organisations (multi-tenancy)** in `saas`: each new account gets its own organisation,
+      and a user can create more or be invited into others, with a switcher in the header. The
+      access token carries the current organisation (checked against membership when issued;
+      switching issues new tokens), and Wolverine reads the tenant ID from that claim and carries
+      it through messages. Data is kept apart by Marten's conjoined multi-tenancy or an EF Core
+      global query filter, so a forgotten filter can't leak another organisation's data. Todos
+      and their realtime updates belong to the organisation.
+- [x] **Organisation roles:** Owner, Admin and Member. Owners and admins invite and remove
+      members; only owners rename or delete the organisation and change who is an owner; there is
+      always at least one owner.
+- [x] **Team invitations** by email, to existing users and to new ones (who create an account
+      from the invitation).
+
+### v0.3.1: quick wins (released 27 November 2026)
+
+From an architecture and SEO review after v0.3.0 (November 2026).
+
+- [x] **Errors as `ProblemDetails`:** `AddProblemDetails()` and `UseExceptionHandler()`, so an
+      unhandled error in production returns a `ProblemDetails` body (with the trace ID, to match
+      a user's report to the logs) rather than an empty 500.
+- [x] **Lazy-loaded routes:** the client was one bundle of about 445 kB (133 kB gzipped),
+      including the admin page, settings and SignalR, even for a visitor on the home page. Each
+      page now loads when first visited; the first download is 374 kB (115 kB gzipped), most of
+      it React itself.
+- [x] **Page metadata:** a meta description, Open Graph and Twitter tags, a canonical link and
+      `theme-color` in `index.html`, and per-page titles and descriptions with React 19's
+      built-in `<title>`/`<meta>` support (no library).
+- [x] **`robots.txt` and `sitemap.xml`:** everything may be crawled except `/api/` (blocking the
+      private pages would stop crawlers seeing their `noindex`); the sitemap lists the pages
+      marked `index` in `routes.ts`.
+- [x] **`noindex` on pages that shouldn't be in search results:** login, register, the email-link
+      pages, settings and admin.
+- [x] **Real 404s:** unknown URLs return the app's HTML with status 200, which search engines treat
+      as duplicate "soft 404" pages. Answer 404 for paths that aren't client routes (and add
+      `noindex` to the not-found page).
+- [x] **Say plainly that the app runs as one instance,** and what scaling out would need: today
+      SignalR only reaches browsers connected to the instance that sent the message, and the
+      sign-in rate limits are counted per instance. (Scheduled messages and the outbox already
+      coordinate through the database.)
+- [x] **Cloudflare in front, documented:** caching rules (cache the built assets and public pages,
+      bypass `/api/`), "Full (strict)" TLS to Caddy, and Caddy trusting Cloudflare's addresses
+      so the app sees each visitor's real IP. Without that, the sign-in rate limits count per
+      Cloudflare server instead of per visitor.
+- [x] **Record in `decisions.md`** that creating a user and storing its confirmation email aren't
+      one transaction: a crash in between leaves an account without the email, which the user
+      recovers with "Send the confirmation email again".
+
+### v0.3.0 wrap-up: documentation and test coverage
+
+- [x] **Security section in the generated README:** every security measure described (sign-in,
+      tokens, emails, lockout, rate limits, headers, roles, data protection, deployment) without
+      details that would help an attacker, such as exact thresholds that aren't configurable.
+- [x] **Template README brought fully up to date** with v0.3 (features, options, configuration,
+      known limitations), and the NuGet readme to match.
+- [x] **Backend test audit:** a test for every endpoint and every rule (success, validation,
+      401/403/404, rate limiting, emails sent, lockout, roles, external sign-in, passkeys),
+      in both persistence options; fill the gaps found. `EndpointSecurityTests` also checks
+      every endpoint's metadata, so a new one that forgets `[Authorize]`, the Admin role or rate
+      limiting fails. Not covered: the SMTP sender against a real server (checked by hand with
+      Mailpit) and the provider round trip for Google/GitHub (needs real accounts).
+- [x] **Frontend unit tests:** Vitest and React Testing Library for the auth, account, admin and
+      Todo components and hooks (forms, error and notice messages, route guards, passkey and
+      external sign-in pages), run in CI for every combination.
+- [x] **End-to-end tests:** Playwright in CI against the published app and Mailpit: register,
+      confirm by email, log in, Todos with realtime updates, settings, admin page, lockout.
+      Passkeys with Chrome's virtual authenticator.
+
+- [x] **A `docs/` folder in generated apps:** the README slimmed to an overview, with
+      architecture, accounts, security, testing, observability and deployment pages and how-to
+      guides, each included only when it matches the app's options.
+- [x] **Contributor docs** in this repository's `docs/`: `CONTRIBUTING.md` (layout, conditional
+      code, testing a change with `scripts/test-combination.sh`, regenerating the API types,
+      EF Core migrations), `releasing.md` and `decisions.md`. CI now also checks that the
+      packed template generates the same projects as this folder.
+
+### v0.3.0: better accounts (released 27 November 2026)
+
+- [x] **Email:** confirmation (required to log in), confirmed email changes and password reset,
+      sent through the Wolverine outbox so no email is lost on a restart, with the one-time
+      token created when the email is sent so it's never stored.
+      [MailKit](https://github.com/jstedfast/MailKit) (MIT) to send, and
+      [Mailpit](https://github.com/axllent/mailpit) (MIT) in `docker-compose` to catch emails in
+      development. Invitations come with the admin page.
+- [x] **Roles and a small admin page:** list and search users, lock and unlock accounts, change
+      roles (a fixed list in `AppRoles`, seeded to the role table), and invite people by email.
+      The first admins come from `Accounts:AdminEmails`; `Accounts:AllowRegistration=false`
+      makes accounts invitation-only. Marten's user store gained `IUserRoleStore`, so both
+      persistence options use `UserManager`'s role methods.
+- [x] **External sign-in** with Google and GitHub (Microsoft's Google handler, MIT, and
+      AspNet.Security.OAuth.GitHub, Apache-2.0), each on only when configured. Only verified
+      emails sign in or link (GitHub's primary email is checked against its email list); an
+      unconfirmed account with that email loses its password first (pre-hijacking). The SPA
+      gets a refresh token in the URL fragment and rotates it at once. Marten's user store
+      gained `IUserLoginStore`.
+- [x] **Passkeys** with ASP.NET Core Identity (added in .NET 10): `IPasskeyHandler` used
+      directly, without SignInManager's cookie, by encrypting the ceremony state for the client.
+      Add, rename and remove in Settings; log in with discoverable credentials. EF Core moves to
+      Identity schema version 3 (an `AddPasskeys` migration); Marten's user store gained
+      `IUserPasskeyStore`. Tests use a software authenticator, so Identity's real signature,
+      challenge, origin and counter checks run.
+- [x] **Account lockout** after repeated failed logins: Identity's own lockout (5 attempts,
+      15 minutes) through `SignInManager.CheckPasswordSignInAsync`; refresh tokens stop working
+      while locked, and a password reset lifts it.
+
+### v0.2.0: production-ready basics (released 26 November 2026)
+
+- [x] **App shell:** header navigation with a user menu, a public home page and a footer.
+- [x] **Account settings** (Identity): change email and display name, change password, delete
+      account (with an `AccountDeleted` message features handle to delete their data), and
+      forgot/reset password by email.
+- [x] **Container publishing and cheap hosting:** `dotnet publish /t:PublishContainer`, a
+      production `docker-compose` with Postgres and [Caddy](https://caddyserver.com/)
+      (Apache-2.0) for automatic HTTPS, and a deployment guide for a small VPS (`deploy/`). CI
+      builds the image for every combination.
+- [x] **Health checks:** `/health/live` and `/health/ready` (with a Postgres check,
+      `AspNetCore.HealthChecks.NpgSql`, Apache-2.0); CI checks `/health/ready` on every published
+      combination.
+- [x] **OpenTelemetry** (Apache-2.0) traces, metrics and logs from ASP.NET Core, HTTP clients,
+      Npgsql, Wolverine and Marten, exported over OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is
+      set; an optional Aspire dashboard in `docker-compose` (`--profile observability`).
+- [x] **Persist ASP.NET Core Data Protection keys to Postgres,** so tokens survive container
+      restarts and work with more than one instance (EF Core: Microsoft's package; Marten: a
+      small `IXmlRepository` storing documents).
+- [x] **Hardening:** rate limiting on the auth endpoints (built-in rate limiter, 10 a minute per
+      client IP) and security headers (Content-Security-Policy, nosniff, frame and referrer
+      policies, HSTS in production).
+- [x] **API reference page** in Development with [Scalar](https://scalar.com/) (MIT) at
+      `/scalar`, serving its scripts from the app rather than a CDN.
+- [x] **Scheduled message example:** "Remind me…" on a Todo schedules a durable Wolverine message
+      that pushes a reminder to the browser when due, unless the Todo was completed.
+- [x] **Generated-app housekeeping:** an `AGENTS.md`/`CLAUDE.md` describing the app's patterns
+      for AI coding assistants, Dependabot config (grouped updates), central package management
+      (`Directory.Packages.props`), and the free Meziantou.Analyzer (0 warnings).
+
+### After v0.1.0: frontend
+
+- [x] **TanStack Query** for data fetching and caching; SignalR messages invalidate the cache,
+      and logout clears it.
+- [x] **React Router** (v8) for real URLs on the login, register and Todo pages.
+
+### v0.1.0 on nuget.org (released 26 November 2026)
+
+- [x] **Pre-generated Wolverine code for production:** `dotnet publish` runs `codegen write`
+      and Production loads the result (`TypeLoadMode.Static`), so no code is compiled at
+      runtime and missing code fails at startup. CI publishes every combination and runs it in
+      Production. (Development still compiles at runtime, so the Roslyn package and the EF Core
+      option's `Microsoft.CodeAnalysis` pin stay.)
+- [x] **NuGet readme** (`nuget/README.md`, packed as `PackageReadmeFile`) written for people
+      browsing nuget.org.
+- [x] **Publish from CI** when a `v*` tag is pushed (`release.yml`): runs the full CI matrix,
+      then publishes with nuget.org Trusted Publishing (no stored API key) and creates a GitHub
+      release.
+- [x] **One-time nuget.org setup:** a Trusted Publishing policy for `release.yml`, and the
+      `NUGET_USER` repository variable. See "Releasing" in the README.
+- [x] **Tag `v0.1.0`:** published as
+      [LibreSharp.Templates.WolverineFxReact](https://www.nuget.org/packages/LibreSharp.Templates.WolverineFxReact).
+- [x] **Confirm every dependency's licence:** all MIT, Apache-2.0 or PostgreSQL (checked
+      November 2026). `Marten.AspNetIdentity` states MIT only in its GitHub repo, not in its
+      package metadata, so licence scanners report it as unlicensed; worth raising with its author.
+- [x] **List the template** on the [LibreSharp site](https://libresharp.github.io/templates/#libresharp-saas-starter)
+      (26 November 2026).
+- [x] ~~**List the template** in the `dotnet/templating` wiki's list of available templates.~~
+      Dropped (28 November 2026): only Microsoft's maintainers can edit that wiki, and
+      `dotnet/templating` has moved into `dotnet/sdk`, which closes requests to be listed as not
+      actionable. `dotnet new search` is the way people find templates now.
+
+## Backlog
+
+Nothing here is scheduled. Items go in one at a time, in the order that real apps built on the
+template need them, and are taken from that real use rather than designed in advance.
+
+### Housekeeping
+
+- [ ] **Reserve the `LibreSharp.` ID prefix** on nuget.org, so its
+      packages show as verified (not yet, as of 30 November 2026).
+- [ ] **Check `dotnet new search saas-starter` finds the template.** nuget.org lists 0.4.1 as a
+      template package, but on 28 November 2026 the search's index didn't have it yet.
+      Still not found on 30 November 2026.
+
+### Later building blocks
+
+- [ ] **Audit log for organisations:** what members did (keys created, webhooks changed, members
+      removed), for owners, alongside the back office's audit log.
+- [ ] **Webhooks that switch themselves off** after failing for days, with an email to owners.
+- [ ] **API keys for `--Auth identity`**, belonging to a user rather than an organisation.
+- [ ] **Storage per organisation counted towards plan limits** (`saas`), now that attachments
+      check each file's size after a signed upload.
+- [ ] **Interactive cropping** of pictures (choosing which part to keep), if users ask: today the
+      centre square is used.
+- [ ] **Recent security activity** in Settings: the security emails' events (sign-ins from new
+      devices, password and two-factor changes, lockouts) as a list the user can check.
 
 ### Wanted by apps planned on the template (reviewed November 2026)
 
@@ -583,37 +638,37 @@ websites. These changes let a library plug in without forking the template:
       Server-rendered pages that an app adds (for example, Razor components) must be able to
       take paths of their own, with their own status codes.
 - [ ] **One entitlement interface** (from v0.4.1) that a library can add its own features and
-      limits to.
-- [x] **Documented seams** (v0.8.0): `docs/extending.md` in the generated app, on where an app or
-      library adds endpoints, messages, data, settings, Settings sections, admin pages and pages,
-      so its additions survive template updates.
 
 ### Frontend quality (any time)
 
-- [x] **UI components:** [shadcn/ui](https://ui.shadcn.com/) (MIT), installed in v0.4.1 so the
-      billing and back-office screens are built with it.
-- [x] **Every page on shadcn/ui**, with **dark mode** that follows the operating system's
-      setting (no script, so pre-rendered pages show the right colours at once). A switch to
-      choose light or dark came in v0.7.0.
 - [ ] **Translations** with react-i18next (MIT): the interface's text in resource files, a
       language switcher, and dates and numbers formatted for the user's language. Apps for
       markets outside English-speaking countries need this from the start, so it comes before
       "if users ask".
 
-### Keep out
+### Later, if users ask
+
+- [ ] **RS256 signing with a JWKS endpoint,** for when a separate service must verify tokens
+      without sharing the signing secret. HS256 is enough for this API and its own client.
+- [ ] **Running more than one instance:** a SignalR backplane (Redis, MIT-licensed client) and
+      rate limits shared between instances.
+- [ ] **API types only for the chosen options:** apps without Identity carry the account
+      endpoints' types in `schema.d.ts` (harmless, but untidy).
+
+## Keep out
 
 - Paid tooling and commercial UI kits. Everything stays
   free and open source.
 
-### Open decisions
+## Decisions
 
 - [x] Should the `saas` option support both Marten and EF Core, or start Marten-only (simpler
       tenancy, fewer CI combinations)? Both (v0.4.0).
 - [x] Should email be on by default whenever Identity is on (Mailpit in development, SMTP
       settings in production)? Yes (v0.3).
-- [ ] Which cheap host should the deployment guide target first: a VPS with Docker Compose and
-      Caddy, or Fly.io or Railway?
-- [x] **Rendering** (decided November 2026): pre-rendering the public pages (above) gives static
+- [x] Which cheap host should the deployment guide target first? A VPS with Docker Compose and
+      Caddy (`deploy/`, v0.2). Guides for Fly.io or Railway can follow if users ask.
+- [x] **Rendering** (decided November 2026): pre-rendering the public pages (v0.4.0) gives static
       HTML that a CDN serves from cache, which is as fast as a page can be and needs no
       rendering server. It suits pages that are the same for every visitor and change only when
       the app is rebuilt. Public pages that show data changing per request (a public catalogue,
@@ -623,15 +678,6 @@ websites. These changes let a library plug in without forking the template:
       deployable, and no Node server. An app or library adds these pages (see "Extension
       points"); they aren't a template option. This replaces the earlier idea of a separate
       Blazor template.
-
-## Later, if users ask
-
-- [ ] **RS256 signing with a JWKS endpoint,** for when a separate service must verify tokens
-      without sharing the signing secret. HS256 is enough for this API and its own client.
-- [ ] **Running more than one instance:** a SignalR backplane (Redis, MIT-licensed client) and
-      rate limits shared between instances.
-- [ ] **API types only for the chosen options:** apps without Identity carry the account
-      endpoints' types in `schema.d.ts` (harmless, but untidy).
 
 ## Upgrades to track
 
@@ -644,4 +690,3 @@ websites. These changes let a library plug in without forking the template:
 - TypeScript 7: the client builds with it, but `npm run gen:api` doesn't, because
   openapi-typescript (7.13.0) needs the TypeScript JavaScript API that TypeScript 7 removed
   (tested November 2026). Dependabot skips TypeScript majors until that changes.
-

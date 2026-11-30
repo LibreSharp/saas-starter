@@ -126,6 +126,10 @@ every option: list items and table rows get a badge, code blocks become tabs, an
 in a titled box. A new template symbol in the docs needs adding to `scripts/conditionals.mjs`
 (the tests fail until it is).
 
+Draw diagrams as Mermaid code blocks (```` ```mermaid ````): GitHub draws them in an app's repository,
+and the site draws them with `vitepress-plugin-mermaid`. Keep a template condition around a whole
+diagram, not inside one: inside a code block, conditions become tabs, which can't hold a diagram.
+
 ```bash
 cd website
 npm install

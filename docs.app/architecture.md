@@ -3,6 +3,81 @@
 The Todo feature is a working example of each pattern. Copy it when you add your own features
 (see [Add a feature](how-to/add-a-feature.md)).
 
+## The big picture
+
+One ASP.NET Core app serves the API, the realtime connection and the built React client, and
+PostgreSQL holds both the data and Wolverine's messages, so there's no message broker to run.
+
+```mermaid
+flowchart TB
+    browser["Browser: the React app"]
+    subgraph host["ASP.NET Core app: one container"]
+        endpoints["HTTP endpoints<br/>Features/*"]
+        handlers["Message handlers<br/>run in the background"]
+        hub["SignalR hub"]
+        client["Built React client<br/>wwwroot"]
+    end
+    db[("PostgreSQL<br/>data, outbox, queues,<br/>scheduled messages")]
+    storage[("File storage<br/>disk, S3 or Azure")]
+
+    browser -- "HTTPS /api" --> endpoints
+    client -- "pages and scripts" --> browser
+    endpoints -- "changes and messages,<br/>in one transaction" --> db
+    db -- "durable queues" --> handlers
+    handlers -- "messages for browsers" --> hub
+    hub -- "WebSocket" --> browser
+    browser -- "uploads and downloads,<br/>signed URLs" --> storage
+```
+
+## A request, step by step
+
+Completing a Todo shows how an endpoint, the outbox, a background handler and the realtime
+connection work together:
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant E as CompleteTodoEndpoint
+    participant DB as PostgreSQL
+    participant H as TodoCompletedHandler
+    participant S as SignalR hub
+
+    B->>E: POST /api/todos/{id}/complete
+    Note over E: validation and loading run first
+    E->>DB: the change and TodoCompleted, in one transaction
+    E-->>B: 204 No Content
+    DB-->>H: TodoCompleted, from a durable local queue
+    Note over H: retried on failure, survives a restart
+    H->>S: TodoChanged, cascaded from the handler
+    S-->>B: todo-changed
+    Note over B: every open tab refetches its Todos
+```
+
+If the transaction rolls back, `TodoCompleted` is never sent; if the app stops before the handler
+runs, it runs after the restart.
+
+<!--#if (Saas) -->
+## Organisations and tenancy
+
+Data belongs to an organisation. Nothing in an endpoint filters by it: the organisation travels
+from the access token to the data layer and through every message.
+
+```mermaid
+flowchart LR
+    token["Access token<br/>org claim"] --> wolverine["Wolverine<br/>reads the tenant id"]
+    wolverine --> endpoint["Endpoint or handler"]
+    endpoint --> data["Marten or EF Core<br/>conjoined tenancy"]
+    data --> db[("PostgreSQL<br/>rows tagged with the tenant")]
+    endpoint -- "messages carry<br/>the tenant id" --> handler["Background handlers"]
+    handler --> data
+```
+
+The access token names the organisation the user is working in (`OrganisationClaims`), checked
+against their membership when it's issued. `opts.TenantId.IsClaimTypeNamed` in `Program.cs` makes
+it each request's tenant id, and Marten's (or Wolverine's EF Core) conjoined tenancy adds it to
+every query and every row, so a forgotten filter can't leak another organisation's data.
+
+<!--#endif -->
 ## Backend
 
 - **Endpoints.** Each endpoint is a static method with `[WolverineGet]` or `[WolverinePost]`.

@@ -10,6 +10,9 @@ hero:
       text: Get started
       link: /getting-started
     - theme: alt
+      text: See the features
+      link: /features
+    - theme: alt
       text: Read the guide
       link: /guide/
     - theme: alt

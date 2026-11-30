@@ -14,7 +14,7 @@ updates:
       opentelemetry:
         patterns: ["OpenTelemetry*"]
       tests:
-        patterns: ["xunit*", "Alba", "Testcontainers*", "coverlet*", "Microsoft.NET.Test.Sdk"]
+        patterns: ["xunit*", "Alba", "Testcontainers*"]
 
   - package-ecosystem: npm
     directory: /src/Client

@@ -32,7 +32,7 @@ public class AppFixture : IAsyncLifetime
 
     private string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), $"apihost-tests-{Guid.NewGuid():N}");
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         _postgres = new PostgreSqlBuilder("postgres:18-alpine").Build();
         await _postgres.StartAsync();
@@ -150,7 +150,7 @@ public class AppFixture : IAsyncLifetime
     }
 
 #endif
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         await Host.DisposeAsync();
         await _postgres.DisposeAsync();

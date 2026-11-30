@@ -16,7 +16,7 @@ updates:
       oauth:
         patterns: ["AspNet.Security.OAuth.*"]
       tests:
-        patterns: ["xunit*", "Alba", "Testcontainers*", "coverlet*", "Microsoft.NET.Test.Sdk"]
+        patterns: ["xunit*", "Alba", "Testcontainers*"]
 
   - package-ecosystem: npm
     directory: /src/Client

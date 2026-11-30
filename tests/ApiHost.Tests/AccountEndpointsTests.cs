@@ -234,13 +234,13 @@ public class AccountEndpointsTests
         using var scope = _fixture.Host.Services.CreateScope();
 #if (IsMarten)
         var session = scope.ServiceProvider.GetRequiredService<IQuerySession>();
-        Assert.Equal(0, await session.Query<Todo>().CountAsync(t => t.OwnerId == userId));
+        Assert.Equal(0, await session.Query<Todo>().CountAsync(t => t.OwnerId == userId, token: TestContext.Current.CancellationToken));
         // The event stream is permanently deleted too, not just the snapshot document.
-        Assert.Empty(await session.Events.FetchStreamAsync(todoId));
+        Assert.Empty(await session.Events.FetchStreamAsync(todoId, token: TestContext.Current.CancellationToken));
 #elif (IsEfCore)
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.Equal(0, await db.Todos.CountAsync(t => t.OwnerId == userId));
-        Assert.Null(await db.Todos.FindAsync(todoId));
+        Assert.Equal(0, await db.Todos.CountAsync(t => t.OwnerId == userId, cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Null(await db.Todos.FindAsync(new object?[] { todoId }, TestContext.Current.CancellationToken));
 #endif
     }
 
@@ -324,10 +324,10 @@ public class AccountEndpointsTests
         using var scope = _fixture.Host.Services.CreateScope();
 #if (IsMarten)
         var session = scope.ServiceProvider.GetRequiredService<IQuerySession>();
-        Assert.True(await session.Query<DataProtectionKeyDocument>().AnyAsync());
+        Assert.True(await session.Query<DataProtectionKeyDocument>().AnyAsync(token: TestContext.Current.CancellationToken));
 #elif (IsEfCore)
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.True(await db.DataProtectionKeys.AnyAsync());
+        Assert.True(await db.DataProtectionKeys.AnyAsync(cancellationToken: TestContext.Current.CancellationToken));
 #endif
     }
 

@@ -56,7 +56,7 @@ public class TodoEventStreamTests
 #else
         await using var session = _fixture.Host.Services.GetRequiredService<IDocumentStore>().QuerySession();
 #endif
-        var events = await session.Events.FetchStreamAsync(id);
+        var events = await session.Events.FetchStreamAsync(id, token: TestContext.Current.CancellationToken);
 
         Assert.Collection(events,
             e => Assert.Equal(title, Assert.IsType<TodoCreated>(e.Data).Title),

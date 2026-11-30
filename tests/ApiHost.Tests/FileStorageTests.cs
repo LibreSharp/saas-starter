@@ -107,12 +107,12 @@ public abstract class FileStorageContract
         var key = NewKey();
         var upload = await Storage.CreateUploadUrlAsync(key, "image/png", TimeSpan.FromMinutes(5), CancellationToken.None);
 
-        using var put = await Browser.SendAsync(UploadRequest(upload, Png));
-        Assert.True(put.IsSuccessStatusCode, $"Upload failed: {(int)put.StatusCode} {await put.Content.ReadAsStringAsync()}");
+        using var put = await Browser.SendAsync(UploadRequest(upload, Png), TestContext.Current.CancellationToken);
+        Assert.True(put.IsSuccessStatusCode, $"Upload failed: {(int)put.StatusCode} {await put.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)}");
         Assert.Equal(new StoredFile(key, Png.Length, "image/png"), await Storage.GetInfoAsync(key, CancellationToken.None));
 
         var download = await Storage.CreateDownloadUrlAsync(key, "file.png", TimeSpan.FromMinutes(5), CancellationToken.None);
-        Assert.Equal(Png, await Browser.GetByteArrayAsync(download));
+        Assert.Equal(Png, await Browser.GetByteArrayAsync(download, TestContext.Current.CancellationToken));
     }
 
     // Every provider: an uploaded HTML or SVG file is saved, never opened as a page on the store's
@@ -126,7 +126,7 @@ public abstract class FileStorageContract
         var key = NewKey(name);
         await Storage.SaveAsync(key, new MemoryStream("<script>alert(1)</script>"u8.ToArray()), contentType, CancellationToken.None);
 
-        using var response = await Browser.GetAsync(await Storage.CreateDownloadUrlAsync(key, "Q3 report – final.pdf", TimeSpan.FromMinutes(5), CancellationToken.None));
+        using var response = await Browser.GetAsync(await Storage.CreateDownloadUrlAsync(key, "Q3 report – final.pdf", TimeSpan.FromMinutes(5), CancellationToken.None), TestContext.Current.CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode, $"Download failed: {(int)response.StatusCode}");
         var disposition = response.Content.Headers.ContentDisposition;
@@ -239,7 +239,7 @@ public class LocalFileStorageTests(AppFixture fixture) : FileStorageContract
     {
         var upload = await Storage.CreateUploadUrlAsync(NewKey(), "image/png", TimeSpan.FromSeconds(-1), CancellationToken.None);
 
-        using var response = await Browser.SendAsync(UploadRequest(upload, Png));
+        using var response = await Browser.SendAsync(UploadRequest(upload, Png), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -249,7 +249,7 @@ public class LocalFileStorageTests(AppFixture fixture) : FileStorageContract
     {
         var upload = await Storage.CreateUploadUrlAsync(NewKey(), "image/png", TimeSpan.FromMinutes(5), CancellationToken.None);
 
-        using var response = await Browser.SendAsync(UploadRequest(upload with { Url = upload.Url[..^4] + "AAAA" }, Png));
+        using var response = await Browser.SendAsync(UploadRequest(upload with { Url = upload.Url[..^4] + "AAAA" }, Png), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -261,7 +261,7 @@ public class LocalFileStorageTests(AppFixture fixture) : FileStorageContract
         var download = await Storage.CreateDownloadUrlAsync(key, "file.png", TimeSpan.FromMinutes(5), CancellationToken.None);
         var upload = new SignedUpload(download, new Dictionary<string, string>(StringComparer.Ordinal) { ["Content-Type"] = "image/png" }, DateTimeOffset.UtcNow);
 
-        using var response = await Browser.SendAsync(UploadRequest(upload, Png));
+        using var response = await Browser.SendAsync(UploadRequest(upload, Png), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Null(await Storage.GetInfoAsync(key, CancellationToken.None));
@@ -273,7 +273,7 @@ public class LocalFileStorageTests(AppFixture fixture) : FileStorageContract
         var key = NewKey();
         var upload = await Storage.CreateUploadUrlAsync(key, "image/png", TimeSpan.FromMinutes(5), CancellationToken.None);
 
-        using var response = await Browser.SendAsync(UploadRequest(upload, Png, contentType: "text/html"));
+        using var response = await Browser.SendAsync(UploadRequest(upload, Png, contentType: "text/html"), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Null(await Storage.GetInfoAsync(key, CancellationToken.None));
@@ -285,7 +285,7 @@ public class LocalFileStorageTests(AppFixture fixture) : FileStorageContract
         var key = NewKey();
         var upload = await Storage.CreateUploadUrlAsync(key, "image/png", TimeSpan.FromMinutes(5), CancellationToken.None);
 
-        using var response = await Browser.SendAsync(UploadRequest(upload, new byte[AppFixture.MaxUploadBytes + 1]));
+        using var response = await Browser.SendAsync(UploadRequest(upload, new byte[AppFixture.MaxUploadBytes + 1]), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
         Assert.Null(await Storage.GetInfoAsync(key, CancellationToken.None));
@@ -297,7 +297,7 @@ public class LocalFileStorageTests(AppFixture fixture) : FileStorageContract
         var key = NewKey("page.html");
         await Storage.SaveAsync(key, new MemoryStream("<script>alert(1)</script>"u8.ToArray()), "text/html", CancellationToken.None);
 
-        using var response = await Browser.GetAsync(await Storage.CreateDownloadUrlAsync(key, "page.html", TimeSpan.FromMinutes(5), CancellationToken.None));
+        using var response = await Browser.GetAsync(await Storage.CreateDownloadUrlAsync(key, "page.html", TimeSpan.FromMinutes(5), CancellationToken.None), TestContext.Current.CancellationToken);
 
         Assert.Equal("default-src 'none'; sandbox", response.Headers.GetValues("Content-Security-Policy").Single());
     }
@@ -305,7 +305,7 @@ public class LocalFileStorageTests(AppFixture fixture) : FileStorageContract
     [Fact]
     public async Task a_download_link_for_a_missing_file_is_not_found()
     {
-        using var response = await Browser.GetAsync(await Storage.CreateDownloadUrlAsync(NewKey(), "file.png", TimeSpan.FromMinutes(5), CancellationToken.None));
+        using var response = await Browser.GetAsync(await Storage.CreateDownloadUrlAsync(NewKey(), "file.png", TimeSpan.FromMinutes(5), CancellationToken.None), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -337,7 +337,7 @@ public class S3FileStorageTests(SeaweedFsFixture seaweed) : FileStorageContract,
         var key = NewKey();
         var upload = await Storage.CreateUploadUrlAsync(key, "image/png", TimeSpan.FromMinutes(5), CancellationToken.None);
 
-        using var response = await Browser.SendAsync(UploadRequest(upload, Png, contentType: "text/html"));
+        using var response = await Browser.SendAsync(UploadRequest(upload, Png, contentType: "text/html"), TestContext.Current.CancellationToken);
 
         Assert.False(response.IsSuccessStatusCode);
         Assert.Null(await Storage.GetInfoAsync(key, CancellationToken.None));
@@ -377,7 +377,7 @@ public sealed class SeaweedFsFixture : IAsyncLifetime
 
     public string ServiceUrl => $"http://{_container.Hostname}:{_container.GetMappedPublicPort(8333)}";
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _container.StartAsync();
 
@@ -392,7 +392,7 @@ public sealed class SeaweedFsFixture : IAsyncLifetime
         }), TimeProvider.System);
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         (Storage as IDisposable)?.Dispose();
         Browser.Dispose();
@@ -408,7 +408,7 @@ public sealed class AzuriteFixture : IAsyncLifetime
 
     public HttpClient Browser { get; } = new();
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _container.StartAsync();
         Storage = new AzureBlobFileStorage(Options.Create(new StorageOptions
@@ -418,7 +418,7 @@ public sealed class AzuriteFixture : IAsyncLifetime
         }), TimeProvider.System);
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         Browser.Dispose();
         await _container.DisposeAsync();

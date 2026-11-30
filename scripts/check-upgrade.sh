@@ -123,6 +123,6 @@ npm run build
 npm test
 npm run lint
 cd ../..
-dotnet test MyApp.slnx --no-build
+dotnet test --solution MyApp.slnx --no-build
 
 echo "OK: an app made from $from upgrades to this checkout ($persistence, auth $auth)."

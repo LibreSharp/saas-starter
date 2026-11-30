@@ -14,7 +14,18 @@
 ## API integration tests
 
 The tests start their own throwaway PostgreSQL in Docker (Testcontainers), run the real app, and
-call it over HTTP with [Alba](https://jasperfx.github.io/alba/). They cover:
+call it over HTTP with [Alba](https://jasperfx.github.io/alba/). They use xUnit v3, which runs on
+Microsoft.Testing.Platform: `global.json` opts `dotnet test` in to it. To run some of them:
+
+```bash
+dotnet test --filter-class ApiHost.Tests.TodoEndpointsTests    # one class
+dotnet test --filter-method "*complete*"                       # methods matching a pattern
+```
+
+A test that waits on something slow can pass `TestContext.Current.CancellationToken`, so a
+cancelled run stops at once (the xUnit analyzers point these out).
+
+They cover:
 
 - the Todo endpoints and validation, health checks, security headers and the API reference,
 - the background `TodoCompleted` handler and scheduled reminders (with Wolverine's message

@@ -65,7 +65,12 @@ The changes that would break every app if they came after 1.0.
       in its own chain (`MultipleHandlerBehavior.Separated`), so a feature's clean-up of a
       deleted account or organisation commits and retries on its own. Check the deletion tests,
       and say in the upgrade guide what changes for an app's own handlers.
-- [ ] **xUnit v3 and Alba 9:** the test project's shape is part of what apps copy.
+- [x] **xUnit v3 and Alba 9:** the test project's shape is part of what apps copy. xUnit v3 runs
+      on Microsoft.Testing.Platform, which `global.json` (with the tests) opts `dotnet test` in
+      to; the VSTest packages (the test SDK, the Visual Studio runner, coverlet) are gone; tests
+      pass `TestContext.Current.CancellationToken` where they wait. The test project being a
+      program showed that Wolverine found the app's code through the entry assembly: the app now
+      names it (`opts.ApplicationAssembly`).
 - [ ] **The extension points** (under "Backlog"): swappable tenant resolution, room for other
       public pages, and one entitlement interface. Libraries built on the template depend on
       these, so they belong in the stable surface rather than changing it later.

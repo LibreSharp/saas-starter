@@ -48,6 +48,9 @@
     <!-- Becomes .saas-starter.json in the generated app: the template version and options it was
          created with, which upgrade-patch.sh reads. -->
     <Content Include="saas-starter.app.json" />
+    <!-- Becomes global.json in the app (with the tests): `dotnet test` runs xUnit v3 on
+         Microsoft.Testing.Platform. -->
+    <Content Include="global.app.json" />
   </ItemGroup>
 
   <!-- The package records its version in the generated app's .saas-starter.json: packed, the file

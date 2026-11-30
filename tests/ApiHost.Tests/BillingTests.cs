@@ -259,11 +259,11 @@ public class BillingTests(AppFixture fixture)
         var copy = Path.Combine(RepositoryRoot(), "src", "Client", "src", "features", "billing", "plans.json");
         if (Environment.GetEnvironmentVariable("UPDATE_PLANS") == "1")
         {
-            await File.WriteAllTextAsync(copy, offered.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }) + "\n");
+            await File.WriteAllTextAsync(copy, offered.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }) + "\n", TestContext.Current.CancellationToken);
         }
 
         Assert.True(
-            JsonNode.DeepEquals(offered, JsonNode.Parse(await File.ReadAllTextAsync(copy))),
+            JsonNode.DeepEquals(offered, JsonNode.Parse(await File.ReadAllTextAsync(copy, TestContext.Current.CancellationToken))),
             "The client's plans.json doesn't match GET /api/billing/plans. Update it: UPDATE_PLANS=1 dotnet test --filter the_plans_on_offer");
     }
 

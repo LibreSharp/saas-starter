@@ -234,7 +234,7 @@ jobs:
       - name: Test
         if: ${{ matrix.tests }}
         working-directory: ${{ env.APP_DIR }}
-        run: dotnet test MyApp.slnx --no-build --logger "console;verbosity=normal"
+        run: dotnet test --solution MyApp.slnx --no-build --output Detailed
 
       # Publish like a real deployment (pre-generated Wolverine code, bundled React client) and
       # start it in Production. Static code loading makes the app fail at startup if any

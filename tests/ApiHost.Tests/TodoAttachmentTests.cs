@@ -40,9 +40,9 @@ public class TodoAttachmentTests(AppFixture fixture)
 
         // The download link saves the file under its name.
         var download = (await Send(token, s => s.Get.Url($"/api/todos/{todoId}/attachments/{attachment.Id}"))).ReadAsJson<AttachmentDownload>()!;
-        using (var response = await _browser.GetAsync(download.Url))
+        using (var response = await _browser.GetAsync(download.Url, TestContext.Current.CancellationToken))
         {
-            Assert.Equal(Pdf, await response.Content.ReadAsByteArrayAsync());
+            Assert.Equal(Pdf, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
             Assert.Equal("attachment", response.Content.Headers.ContentDisposition?.DispositionType);
             Assert.Equal("Quote – March.pdf", response.Content.Headers.ContentDisposition?.FileNameStar);
         }

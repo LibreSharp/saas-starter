@@ -109,9 +109,9 @@ public class NotificationTests(AppFixture fixture)
 
         // What a mail app's "Unsubscribe" button sends (RFC 8058): a form POST to the link.
         using var client = fixture.Host.Server.CreateClient();
-        var response = await client.PostAsync(new Uri(link).PathAndQuery, new FormUrlEncodedContent(new Dictionary<string, string>(StringComparer.Ordinal) { ["List-Unsubscribe"] = "One-Click" }));
+        var response = await client.PostAsync(new Uri(link).PathAndQuery, new FormUrlEncodedContent(new Dictionary<string, string>(StringComparer.Ordinal) { ["List-Unsubscribe"] = "One-Click" }), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var unsubscribed = JsonSerializer.Deserialize<Unsubscribed>(await response.Content.ReadAsStringAsync(), JsonSerializerOptions.Web)!;
+        var unsubscribed = JsonSerializer.Deserialize<Unsubscribed>(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), JsonSerializerOptions.Web)!;
         Assert.Equal(NotificationCategories.Reminders, unsubscribed.Category);
         Assert.False((await PreferencesAsync(user)).Categories.Single(c => c.Category == NotificationCategories.Reminders).Email);
 

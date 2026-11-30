@@ -22,7 +22,7 @@ echo "Generated $out"
 
 cd "$out"
 dotnet build MyApp.slnx -warnaserror
-dotnet test MyApp.slnx --no-build
+dotnet test --solution MyApp.slnx --no-build
 
 cd src/Client
 npm ci

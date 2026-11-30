@@ -59,6 +59,10 @@ builder.Services.AddMartenPersistence(builder.Configuration);
 
 builder.Host.UseWolverine(opts =>
 {
+    // Where Wolverine finds endpoints and handlers (and puts its generated code). Without it, it's
+    // the entry assembly, which in the tests (xUnit v3 test projects are programs) is the tests'.
+    opts.ApplicationAssembly = typeof(Program).Assembly;
+
 #if (IsEfCore)
     opts.UseEfCorePersistence(builder.Configuration);
 

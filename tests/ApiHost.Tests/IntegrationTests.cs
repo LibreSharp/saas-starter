@@ -239,23 +239,23 @@ public class IntegrationTests(AppFixture fixture)
         var key = await CreateKeyAsync(owner);
         await using var client = await McpClientAsync($"Bearer {key.Key}");
 
-        var tools = await client.ListToolsAsync();
+        var tools = await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(["add_todo", "complete_todo", "list_todos"], tools.Select(t => t.Name).Order(StringComparer.Ordinal), StringComparer.Ordinal);
 
-        var added = ResultOf<TodoSummary>(await client.CallToolAsync("add_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["title"] = "Asked by an assistant" }));
+        var added = ResultOf<TodoSummary>(await client.CallToolAsync("add_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["title"] = "Asked by an assistant" }, cancellationToken: TestContext.Current.CancellationToken));
         Assert.False(added.IsComplete);
 
-        var completed = ResultOf<TodoSummary>(await client.CallToolAsync("complete_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["id"] = added.Id }));
+        var completed = ResultOf<TodoSummary>(await client.CallToolAsync("complete_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["id"] = added.Id }, cancellationToken: TestContext.Current.CancellationToken));
         Assert.True(completed.IsComplete);
 
-        var listed = ResultOf<List<TodoSummary>>(await client.CallToolAsync("list_todos"));
+        var listed = ResultOf<List<TodoSummary>>(await client.CallToolAsync("list_todos", cancellationToken: TestContext.Current.CancellationToken));
         Assert.True(Assert.Single(listed).IsComplete);
 
         // The same Todo through the HTTP API, as the organisation's members see it.
         var todos = (await WithKeyAsync(key.Key, HttpMethod.Get, "/api/todos", null, HttpStatusCode.OK)).ReadAsJson<List<Todo>>()!;
         Assert.Equal("Asked by an assistant", Assert.Single(todos).Title);
 
-        Assert.Contains("200", ErrorOf(await client.CallToolAsync("add_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["title"] = new string('x', 201) })), StringComparison.Ordinal);
+        Assert.Contains("200", ErrorOf(await client.CallToolAsync("add_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["title"] = new string('x', 201) }, cancellationToken: TestContext.Current.CancellationToken)), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -292,7 +292,7 @@ public class IntegrationTests(AppFixture fixture)
 
         var read = await CreateKeyAsync(owner, ApiKeyScopes.Read);
         await using var client = await McpClientAsync($"Bearer {read.Key}");
-        Assert.Empty(ResultOf<List<TodoSummary>>(await client.CallToolAsync("list_todos")));
-        Assert.Contains("only read", ErrorOf(await client.CallToolAsync("add_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["title"] = "Nope" })), StringComparison.Ordinal);
+        Assert.Empty(ResultOf<List<TodoSummary>>(await client.CallToolAsync("list_todos", cancellationToken: TestContext.Current.CancellationToken)));
+        Assert.Contains("only read", ErrorOf(await client.CallToolAsync("add_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["title"] = "Nope" }, cancellationToken: TestContext.Current.CancellationToken)), StringComparison.Ordinal);
     }
 }

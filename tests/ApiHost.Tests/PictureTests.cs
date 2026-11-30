@@ -84,8 +84,8 @@ public class PictureTests(AppFixture fixture)
 
         // Without a login, as an <img> would ask for it.
         using var browser = fixture.Host.Server.CreateClient();
-        using var picture = await browser.GetAsync(me.PictureUrl);
-        Assert.Equal(Sample(sample), await picture.Content.ReadAsByteArrayAsync());
+        using var picture = await browser.GetAsync(me.PictureUrl, TestContext.Current.CancellationToken);
+        Assert.Equal(Sample(sample), await picture.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
         Assert.Equal(contentType, picture.Content.Headers.ContentType?.MediaType);
         Assert.Equal("public, max-age=31536000, immutable", picture.Headers.CacheControl?.ToString());
         Assert.Equal("default-src 'none'; sandbox", picture.Headers.GetValues("Content-Security-Policy").Single());

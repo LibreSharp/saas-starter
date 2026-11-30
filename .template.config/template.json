@@ -162,7 +162,8 @@
             "AGENTS.app.md": "AGENTS.md",
             "docs.app": "docs",
             "dependabot.app.yml": ".github/dependabot.yml",
-            "saas-starter.app.json": ".saas-starter.json"
+            "saas-starter.app.json": ".saas-starter.json",
+            "global.app.json": "global.json"
           }
         },
         {
@@ -284,7 +285,7 @@
         },
         {
           "condition": "(!IncludeTests)",
-          "exclude": [ "tests/**" ]
+          "exclude": [ "tests/**", "global.app.json" ]
         },
         {
           "condition": "(IsEfCore && !Identity)",

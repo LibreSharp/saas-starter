@@ -2,7 +2,7 @@
 # Uploaded files go to src/ApiHost/data/files (local disk) unless you choose another provider.
 services:
   postgres:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres

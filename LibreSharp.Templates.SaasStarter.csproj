@@ -45,6 +45,27 @@
     <!-- Becomes docs/ in the generated app (see template.json). -->
     <Content Include="docs.app\**\*" />
     <Content Include=".gitattributes" />
+    <!-- Becomes .saas-starter.json in the generated app: the template version and options it was
+         created with, which upgrade-patch.sh reads. -->
+    <Content Include="saas-starter.app.json" />
   </ItemGroup>
+
+  <!-- The package records its version in the generated app's .saas-starter.json: packed, the file
+       says the version; installed from this folder, template.json's TemplateVersion symbol fills in
+       0.0.0-dev. (The file is written as MSBuild items, which turn backslashes into slashes on Linux,
+       so the file mustn't contain any.) -->
+  <Target Name="StampTemplateVersion" BeforeTargets="_GetPackageFiles">
+    <PropertyGroup>
+      <_StampedAppJson>$(IntermediateOutputPath)saas-starter.app.json</_StampedAppJson>
+      <_AppJsonText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)saas-starter.app.json'))</_AppJsonText>
+    </PropertyGroup>
+    <Error Condition="!$(_AppJsonText.Contains('TEMPLATE_VERSION_VALUE')) or $(_AppJsonText.Contains('\'))"
+           Text="saas-starter.app.json must contain TEMPLATE_VERSION_VALUE and no backslashes." />
+    <WriteLinesToFile File="$(_StampedAppJson)" Lines="$([MSBuild]::Escape($(_AppJsonText.Replace('TEMPLATE_VERSION_VALUE', '$(PackageVersion)').TrimEnd())))" Overwrite="true" />
+    <ItemGroup>
+      <Content Remove="saas-starter.app.json" />
+      <Content Include="$(_StampedAppJson)" PackagePath="content/saas-starter.app.json" />
+    </ItemGroup>
+  </Target>
 
 </Project>

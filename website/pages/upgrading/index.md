@@ -21,12 +21,25 @@ patch. It needs the .NET SDK and git, and leaves the template you have installed
 ```bash
 curl -fsSLO https://libresharp.github.io/saas-starter/latest/upgrade-patch.sh
 chmod +x upgrade-patch.sh
-./upgrade-patch.sh 0.7.0 0.8.0 MyApp --Persistence efcore --Auth saas
 ```
 
-Pass the same name and options you used with `dotnet new` (the defaults are `--Persistence marten
---Auth saas --IncludeTests true --Aspire false`). The patch covers everything the template
-changed: code, tests, docs, package versions and, with EF Core, migrations.
+An app created from v0.9.0 or later records the template version, its name and the options it was
+created with in `.saas-starter.json`, at its root. Run the script there with the version you want:
+
+```bash
+./upgrade-patch.sh 0.10.0
+```
+
+For an app created before v0.9.0, give the version it has, its name, and the options you used with
+`dotnet new` (the defaults are `--Persistence marten --Auth saas --IncludeTests true --Aspire
+false`). The patch adds `.saas-starter.json`, so next time the version is enough:
+
+```bash
+./upgrade-patch.sh 0.8.0 0.9.0 MyApp --Persistence efcore --Auth saas
+```
+
+The patch covers everything the template changed: code, tests, docs, package versions and, with EF
+Core, migrations.
 
 On Windows, run it in Git Bash or WSL.
 

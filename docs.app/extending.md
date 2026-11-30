@@ -22,7 +22,9 @@ whole feature, see [Add a feature](how-to/add-a-feature.md).
 To take a newer version of the template, make a patch from the old version to the new one, generated
 with your app's name and options, and apply it with `git apply -3`, which merges it with your changes.
 [Upgrading an app](https://libresharp.github.io/saas-starter/latest/upgrading/) has a script that
-makes the patch, and a guide for each version on what changed and what to check.
+makes the patch, and a guide for each version on what changed and what to check. The script reads
+the template version, name and options this app was created with from `.saas-starter.json`; keep
+that file.
 
 ## The API
 

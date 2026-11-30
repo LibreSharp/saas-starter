@@ -16,7 +16,8 @@
         { "choice": "efcore", "description": "Entity Framework Core over PostgreSQL" }
       ],
       "defaultValue": "marten",
-      "description": "Which persistence technology to use"
+      "description": "Which persistence technology to use",
+      "replaces": "TEMPLATE_OPTION_PERSISTENCE"
     },
     "IsMarten": {
       "type": "computed",
@@ -35,7 +36,8 @@
         { "choice": "saas", "description": "Accounts plus organisations: each user's data belongs to an organisation, with members, roles and invitations" }
       ],
       "defaultValue": "saas",
-      "description": "Accounts and organisations"
+      "description": "Accounts and organisations",
+      "replaces": "TEMPLATE_OPTION_AUTH"
     },
     "Identity": {
       "type": "computed",
@@ -61,13 +63,21 @@
       "type": "parameter",
       "datatype": "bool",
       "defaultValue": "true",
-      "description": "Include the test projects"
+      "description": "Include the test projects",
+      "replaces": "TEMPLATE_OPTION_INCLUDETESTS"
     },
     "Aspire": {
       "type": "parameter",
       "datatype": "bool",
       "defaultValue": "false",
-      "description": "Add an Aspire AppHost that starts PostgreSQL, Mailpit, the API and the Vite dev server with one command, with the Aspire dashboard"
+      "description": "Add an Aspire AppHost that starts PostgreSQL, Mailpit, the API and the Vite dev server with one command, with the Aspire dashboard",
+      "replaces": "TEMPLATE_OPTION_ASPIRE"
+    },
+    "TemplateVersion": {
+      "type": "generated",
+      "generator": "constant",
+      "parameters": { "value": "0.0.0-dev" },
+      "replaces": "TEMPLATE_VERSION_VALUE"
     }
   },
   "SpecialCustomOperations": {
@@ -150,7 +160,8 @@
             "CLAUDE.app.md": "CLAUDE.md",
             "AGENTS.app.md": "AGENTS.md",
             "docs.app": "docs",
-            "dependabot.app.yml": ".github/dependabot.yml"
+            "dependabot.app.yml": ".github/dependabot.yml",
+            "saas-starter.app.json": ".saas-starter.json"
           }
         },
         {

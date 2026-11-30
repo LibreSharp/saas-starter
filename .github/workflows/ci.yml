@@ -26,8 +26,15 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
+      # The one expected difference: the app's .saas-starter.json records the package's version
+      # (0.0.0-ci), or 0.0.0-dev when installed from the folder.
       - name: Pack, then compare generated projects
         run: |
+          same() {
+            grep -q '"version": "0.0.0-ci"' "$1/.saas-starter.json" || { echo "$1/.saas-starter.json doesn't record the package's version"; exit 1; }
+            diff <(sed 's/0.0.0-ci/0.0.0-dev/' "$1/.saas-starter.json") "$2/.saas-starter.json"
+            diff -r -x .saas-starter.json "$1" "$2"
+          }
           dotnet pack LibreSharp.Templates.SaasStarter.csproj -c Release -o "$RUNNER_TEMP/pack" -p:PackageVersion=0.0.0-ci
           dotnet new install "$RUNNER_TEMP"/pack/*.nupkg --debug:custom-hive "$RUNNER_TEMP/hive-package"
           dotnet new install ./ --debug:custom-hive "$RUNNER_TEMP/hive-folder"
@@ -36,13 +43,13 @@ jobs:
               args="--Persistence $persistence --Auth $auth --IncludeTests true"
               dotnet new saas-starter -n MyApp -o "$RUNNER_TEMP/out/package-$persistence-$auth" $args --debug:custom-hive "$RUNNER_TEMP/hive-package"
               dotnet new saas-starter -n MyApp -o "$RUNNER_TEMP/out/folder-$persistence-$auth" $args --debug:custom-hive "$RUNNER_TEMP/hive-folder"
-              diff -r "$RUNNER_TEMP/out/package-$persistence-$auth" "$RUNNER_TEMP/out/folder-$persistence-$auth"
+              same "$RUNNER_TEMP/out/package-$persistence-$auth" "$RUNNER_TEMP/out/folder-$persistence-$auth"
             done
           done
           args="--Auth saas --IncludeTests true --Aspire true"
           dotnet new saas-starter -n MyApp -o "$RUNNER_TEMP/out/package-aspire" $args --debug:custom-hive "$RUNNER_TEMP/hive-package"
           dotnet new saas-starter -n MyApp -o "$RUNNER_TEMP/out/folder-aspire" $args --debug:custom-hive "$RUNNER_TEMP/hive-folder"
-          diff -r "$RUNNER_TEMP/out/package-aspire" "$RUNNER_TEMP/out/folder-aspire"
+          same "$RUNNER_TEMP/out/package-aspire" "$RUNNER_TEMP/out/folder-aspire"
 
   # The documentation site (website/, published by docs.yml when a version is tagged): the
   # conversion of the template's conditional docs is tested, and the site must build, which also

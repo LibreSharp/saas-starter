@@ -176,5 +176,7 @@ This project was created from the
 (`dotnet new saas-starter`). Its [documentation](https://libresharp.github.io/saas-starter/latest/)
 has these guides for every option, and how to
 [upgrade this app](https://libresharp.github.io/saas-starter/latest/upgrading/) to a newer version:
-newer template versions (`dotnet new update`) affect new projects only, not this one. See the
-repository for the roadmap and issues. You can delete this section.
+newer template versions (`dotnet new update`) affect new projects only, not this one.
+`.saas-starter.json` records the template version and options this app was created with, for
+upgrading. See the repository for the roadmap and issues. You can delete this section (but keep
+`.saas-starter.json`).

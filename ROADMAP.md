@@ -72,8 +72,9 @@ features.
 - [ ] **Leaner docs in the app,** once the site is live: keep what's specific to the app and its
       options (the README, `AGENTS.md`, configuration and deployment, `extending.md`,
       `security.md`), and link to the site for the guides.
-- [ ] **The template version an app came from,** recorded in the app (set when the package is
-      packed), so upgrading knows where to start.
+- [x] **The template version an app came from,** with its name and options, recorded in the
+      app's `.saas-starter.json` (the version is stamped when the package is packed), so
+      `upgrade-patch.sh 0.10.0` at the app's root is all an upgrade needs.
 - [ ] **A tutorial:** a real feature end to end: endpoint, message and handler, data with Marten
       and with EF Core, tests, and the React page.
 - [ ] **Concepts:** how a request, the outbox and durable messages fit together; tenancy and how

@@ -3,20 +3,46 @@
 # template to another: it generates the app twice, with your name and options, and diffs them.
 # Apply it in your app's repository with `git apply -3 upgrade.patch`.
 #
-# Usage: upgrade-patch.sh <from version> <to version> <app name> [the options you used...]
-# Example: upgrade-patch.sh 0.7.0 0.8.0 MyApp --Persistence efcore --Auth saas
+# Usage, at the root of an app created from 0.9.0 or later (it reads .saas-starter.json):
+#   upgrade-patch.sh <to version>                    e.g. upgrade-patch.sh 0.10.0
+# For an older app, give the version, name and options it was created with:
+#   upgrade-patch.sh <from version> <to version> <app name> [options...]
+#   e.g. upgrade-patch.sh 0.8.0 0.9.0 MyApp --Persistence efcore --Auth saas
 #
 # Needs the .NET SDK and git. It installs both versions in a throwaway template folder
 # (--debug:custom-hive), so the template you have installed is left alone.
 set -euo pipefail
 
-if [ $# -lt 3 ]; then
-  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+usage() {
+  sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+  exit 1
+}
+
+if [ $# -eq 1 ]; then
+  [ -f .saas-starter.json ] || { echo "No .saas-starter.json here: run this at your app's root, or give the version, name and options (below)."; echo; usage; }
+  # The file is written by the template, one value per line.
+  field() { sed -n "s/^ *\"$1\": *\"\([^\"]*\)\".*/\1/p" .saas-starter.json | head -1; }
+  from=$(field version) to=$1 name=$(field name)
+  set -- --Persistence "$(field Persistence)" --Auth "$(field Auth)" \
+    --IncludeTests "$(field IncludeTests | tr '[:upper:]' '[:lower:]')" \
+    --Aspire "$(field Aspire | tr '[:upper:]' '[:lower:]')"
+  if [ "$from" = 0.0.0-dev ]; then
+    echo "This app was created from an unreleased template (version 0.0.0-dev), so there's no version to upgrade from."
+    echo "Give the version it is closest to instead: upgrade-patch.sh <from> $to $name $*"
+    exit 1
+  fi
+  echo "Upgrading $name from $from to $to, with $*"
+elif [ $# -ge 3 ]; then
+  from=$1 to=$2 name=$3
+  shift 3
+else
+  usage
+fi
+if [ "$from" = "$to" ]; then
+  echo "The app is already at $to."
   exit 1
 fi
 
-from=$1 to=$2 name=$3
-shift 3
 package=LibreSharp.Templates.SaasStarter
 output=${UPGRADE_PATCH:-upgrade.patch}
 work=$(mktemp -d)

@@ -83,8 +83,8 @@ function escapeForVue(text) {
 // Each page's source file in the repository, for its "Edit this page" link.
 const sources = {}
 
-// The app's README as the site's "A generated app" page: a title that isn't the app's name, the
-// choice of options as cards first (parts/overview-intro.md), and without the README's sections
+// The app's README as the site's "A generated app" page: a title that isn't the app's name, an
+// opening for every option (parts/overview-intro.md), and without the README's sections
 // that only make sense in an app (its list of the docs, which the sidebar has, and where the app
 // came from).
 async function overview(text) {
@@ -177,6 +177,7 @@ const startHere = guideGroups[0]?.text === 'Start here' ? guideGroups.shift().it
 const sidebar = {
   '/guide/': [
     { text: 'Start here', items: [
+      { text: 'Generate an app', link: '/guide/generate' },
       { text: 'A generated app', link: '/guide/overview' },
       { text: 'All the docs', link: '/guide/' },
       ...startHere,

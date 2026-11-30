@@ -28,7 +28,7 @@ git init && git add -A && git commit -m "Generated from LibreSharp.Templates.Saa
 | To | Run |
 |---|---|
 | Update the template to the latest version | `dotnet new update` |
-| Install a specific version | `dotnet new install LibreSharp.Templates.SaasStarter@0.8.0` |
+| Install a specific version | `dotnet new install LibreSharp.Templates.SaasStarter@0.10.0` |
 | See the template's options | `dotnet new saas-starter --help` |
 | Uninstall it | `dotnet new uninstall LibreSharp.Templates.SaasStarter` |
 
@@ -62,24 +62,18 @@ by the message you see.
 
 ## Choose the options
 
-| Option | Values | Default | |
-|---|---|---|---|
-| `--Persistence` | `marten`, `efcore` | `marten` | Marten (documents and event sourcing) or EF Core, both on PostgreSQL |
-| `--Auth` | `none`, `identity`, `saas` | `saas` | `identity`: accounts, with sign-in, passkeys, two-factor and a back office. `saas`: accounts plus organisations, with members, plans, trials, limits, Stripe billing and a back office for customers |
-| `--IncludeTests` | `true`, `false` | `true` | API tests against a real PostgreSQL, client unit tests and Playwright end-to-end tests |
-| `--Aspire` | `true`, `false` | `false` | An Aspire AppHost that starts everything for development |
-
-For example, an app with accounts but no organisations, on EF Core:
+The options decide what the app has: accounts, organisations and billing (`--Auth`), Marten or EF
+Core (`--Persistence`), the tests, and an Aspire AppHost. [Generate an app](./guide/generate.md)
+lists them all, with what each one gives you. For example, an app with accounts but no
+organisations, on EF Core:
 
 ```bash
 dotnet new saas-starter -n MyApp --Persistence efcore --Auth identity
 ```
 
-Keep a note of the options you chose (in the first commit's message, say): you'll need them to
-upgrade.
-
 ## Next
 
+- [Generate an app](./guide/generate.md): every option, and what each gives you.
 - [A generated app](./guide/overview.md): what's in it, how it's laid out, and common tasks.
 - [Architecture](./guide/architecture.md): the patterns the Todo example shows, and how to copy them.
 - [Tutorial: build a feature](./guide/tutorial.md): a Contacts feature from start to finish: its

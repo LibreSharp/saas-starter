@@ -1,8 +1,15 @@
 # Features
 
-Everything an app generated from the template has, by area. Parts marked `--Auth identity` or
-`saas` come with accounts, and `--Auth saas` with organisations; see
-[the options](./getting-started.md#choose-the-options).
+This page lists everything the template can put in your app, area by area. Every app gets the
+backend, frontend, security, deployment and tooling described here. Accounts, organisations,
+billing and integrations depend on the `--Auth` option you generate with, and their headings say
+which choice includes them:
+
+- `--Auth none`: no accounts. Everyone shares the same data.
+- `--Auth identity`: adds accounts, so each person signs in and has their own data.
+- `--Auth saas` (the default): adds organisations, billing and integrations on top of accounts.
+
+[Generate an app](./guide/generate.md) explains every option.
 
 ## What it looks like
 

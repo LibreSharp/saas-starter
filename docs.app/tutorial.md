@@ -1150,6 +1150,6 @@ The feature works. Some things a real feature often adds:
 <!--#endif -->
 - **Editing a contact:** a `PUT /api/contacts/{id}` endpoint, with its own validator.
 
-The [checklist for adding a feature](how-to/add-a-feature.md) sums up these steps for next time,
+The [how-to for adding a feature](how-to/add-a-feature.md) goes through these steps for next time,
 and [Where to add things](extending.md) lists the places an app plugs into, so your code survives
 updates from the template.

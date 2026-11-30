@@ -123,8 +123,10 @@ flowchart LR
 ```
 
 The access token names the organisation the user is working in (`OrganisationClaims`), checked
-against their membership when it's issued. `opts.TenantId.IsClaimTypeNamed` in `Program.cs` makes
-it each request's tenant id, and Marten's (or Wolverine's EF Core) conjoined tenancy adds it to
+against their membership when it's issued. `opts.TenantId.DetectWith<TenantResolvers>()` in
+`Program.cs` makes it each request's tenant id: the app's tenant resolvers are asked in turn, the
+access token's first (`Organisations/TenantResolution.cs`; add your own, such as by host name,
+with an `ITenantResolver`). Marten's (or Wolverine's EF Core) conjoined tenancy then adds it to
 every query and every row, so a forgotten filter can't leak another organisation's data.
 
 <!--#endif -->
@@ -150,7 +152,9 @@ every query and every row, so a forgotten filter can't leak another organisation
   in the meantime.
 - **Realtime updates.** Creating or completing a Todo sends a `todo-changed` message to the
   browser over SignalR (`TodoChanged`, routed in `Program.cs`), and every open tab refetches.
-<!--#if (Identity) -->
+<!--#if (Saas) -->
+  Updates go only to the members of the Todo's organisation.
+<!--#elseif (Identity) -->
   Each user only receives updates about their own Todos.
 <!--#endif -->
 - **Code generation.** Wolverine generates code for each endpoint and handler. In Development
@@ -176,7 +180,7 @@ every query and every row, so a forgotten filter can't leak another organisation
   handlers.
 - **Page titles and search engines.** Each route module's `handle` sets its page title and whether
   search engines may index it (`components/PageMeta.tsx`); only the home page may by default, and
-  every other page gets `noindex`. `src/pages.ts` lists every page's path and which are public:
+  every other page gets `noindex`. `src/Client/src/pages.ts` lists every page's path and which are public:
   the build pre-renders those and writes the list into `client-routes.json`, from which the API
   answers 404 for other paths and builds `sitemap.xml`. A unit test checks it matches
   `routes.ts`. The default description and link-preview tags are in `root.tsx`: describe your

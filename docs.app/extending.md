@@ -34,7 +34,11 @@ that file.
 | Request validation | An `AbstractValidator<TRequest>` next to the request record: it runs before the endpoint |
 | Background work and events | Return a message from an endpoint (it goes through the outbox), and handle it in a class whose name ends in `Handler` |
 | Scheduled work | `OutgoingMessages.Delay(message, delay)`, returned from the endpoint (`Features/Todos/RemindTodoEndpoint.*.cs`) |
-| Stored data | Marten: a document class, with `opts.Schema.For<T>()` in `Data/Marten/MartenPersistence.cs` for its indexes. EF Core: a `DbSet` in `Data/EfCore/AppDbContext.cs`, then a [migration](how-to/add-a-migration.md) |
+<!--#if (IsMarten) -->
+| Stored data | A document class, with `opts.Schema.For<T>()` in `Data/Marten/MartenPersistence.cs` for its indexes; Marten creates the table |
+<!--#else -->
+| Stored data | A `DbSet` in `Data/EfCore/AppDbContext.cs`, then a [migration](how-to/add-a-migration.md) |
+<!--#endif -->
 | Health checks | `AddHealthChecks()` in `Program.cs`, tagged `ready` if the app can't serve without it ([observability](observability.md)) |
 | Other sites the page may use | `ContentSources` in `Security/SecurityHeaders.cs`, the Content-Security-Policy's origins |
 | Server-rendered public pages | Map them as usual (`MapGet`, Razor components): they take their paths ahead of the React app, with their own status codes, and can set their own Content-Security-Policy. List them in `sitemap.xml` with an `ISitemapSource` (`ClientApp/ClientAppHosting.cs`) |
@@ -91,7 +95,10 @@ A shared library (for example, a kit of public pages several apps use) adds itse
   otherwise. Add `opts.Discovery.IncludeAssembly(typeof(SomeTypeInTheLibrary).Assembly)` in
   `UseWolverine` in `Program.cs`.
 - **Its services:** one `Add<Library>()` extension, called from `Program.cs`.
-- **Its data:** Marten documents need nothing more; with EF Core, the library's entities need a
-  place in `AppDbContext` and migrations in the app.
+<!--#if (IsMarten) -->
+- **Its data:** Marten documents need nothing more.
+<!--#else -->
+- **Its data:** the library's entities need a place in `AppDbContext`, and migrations in the app.
+<!--#endif -->
 - **Its pages:** React pages are copied into the client, or published as an npm package the client
   imports.

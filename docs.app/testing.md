@@ -38,9 +38,14 @@ They cover:
 - registration and email confirmation (following the links in captured emails), login, token
   refresh and reuse detection, logout and per-user access,
 - account settings, email changes, password reset, account deletion, lockout and rate limiting,
-- roles, the admin endpoints and invitations, Google/GitHub sign-in rules, and passkeys (with a
-  software authenticator, so ASP.NET Core Identity's real WebAuthn checks run),
+- roles, the admin endpoints and invitations, Google/GitHub sign-in rules, two-factor
+  authentication, password rules, and passkeys (with a software authenticator, so ASP.NET Core
+  Identity's real WebAuthn checks run),
 - every endpoint's security attributes (`EndpointSecurityTests`).
+<!--#endif -->
+<!--#if (Saas) -->
+- organisations kept apart, roles, invitations and switching; plans, trials, limits and Stripe
+  payments (with a fake provider); API keys, the MCP endpoint and webhooks; and the back office.
 <!--#endif -->
 
 Writing one:

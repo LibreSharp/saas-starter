@@ -10,7 +10,7 @@ provider's SMTP service. Until you do, no emails are sent and nobody can finish 
 |---|---|
 | `Email__Smtp__Host` | The provider's SMTP server. Setting it turns sending on. |
 | `Email__Smtp__Port` | Usually `587` (or `465` with `SslOnConnect`). Default `587`. |
-| `Email__Smtp__Security` | `Auto` (default: TLS when offered), `StartTls` (require TLS on 587), `SslOnConnect` (port 465), `None` (local test servers only) |
+| `Email__Smtp__Security` | `Auto` (default: TLS when the server offers it), `StartTls` (require TLS on 587), `SslOnConnect` (port 465), `None` (local test servers only). In production, choose `StartTls` or `SslOnConnect`, so the connection can't fall back to plain text |
 | `Email__Smtp__UserName`, `Email__Smtp__Password` | The SMTP credentials your provider gives you |
 | `Email__Smtp__From` | The sender, as `no-reply@yourdomain.com` or `Your App <no-reply@yourdomain.com>` |
 

@@ -32,8 +32,8 @@ sequenceDiagram
   refreshes automatically when a request gets a 401; each refresh replaces the refresh token.
   Lifetimes are under `Jwt` in `appsettings.json`.
 - **Where the browser keeps them.** The access token only in the page's memory. The refresh token
-  in an HttpOnly, `SameSite=Strict` cookie (`refresh_token`, path `/api`) that page scripts can't
-  read, so an injected script can't steal it. The client asks for the cookie with the
+  in an HttpOnly, `SameSite=Strict` cookie (`__Secure-refresh_token` over HTTPS, path `/api`)
+  that page scripts can't read, so an injected script can't steal it. The client asks for the cookie with the
   `X-Refresh-Token-Cookie: true` header on its requests, and the API only reads the cookie when
   that header comes with it, which a page on another site can't add (`Identity/RefreshTokenCookie.cs`).
 - **Tabs and reloads.** Every tab shares the cookie, so reloading, opening a new tab or duplicating
@@ -107,7 +107,7 @@ email address before deleting, so it isn't deleted with one click.
 
 When someone signs in on a device that hasn't signed in to the account before, they get an email:
 "A new sign-in to your account: Chrome on Windows", with what to do if it wasn't them
-(`Identity/KnownDevices.cs`). A device is known when it has the `known_device` cookie naming the
+(`Identity/KnownDevices.cs`). A device is known when it has the `__Secure-known_device` cookie naming the
 account: HttpOnly, encrypted, sent only to `/api/auth`, kept for a year, and set at every sign-in
 and at registration (so the first sign-in after signing up isn't reported). The User-Agent alone
 isn't used, as every computer with the same browser version sends the same one. Apps that don't
@@ -128,10 +128,16 @@ but this one (`Features/Account/SessionEndpoints.cs`).
   ID (`RefreshToken.SessionId`), when it started, and the User-Agent; the access token carries the
   ID (the `sid` claim) so the API knows which session is asking.
 - **Signing a session out** revokes its refresh token, so it ends when its access token expires
-  (`Jwt:AccessTokenLifetimeMinutes`, a few minutes).
+  (`Jwt:AccessTokenLifetimeMinutes`, 15 minutes by default).
+- **How long a session lasts:** until it goes unused for `Jwt:RefreshTokenLifetimeDays` (14), and
+  at most `Jwt:SessionLifetimeDays` (30) after signing in, however much it's used. Then the user
+  signs in again.
 - **Only the User-Agent is kept,** not the IP address, so the list says which device but not where.
 
-Deleting an account publishes an `AccountDeleted` message; each feature that stores user data
+### Deleting an account
+
+Settings → **Delete account** deletes it for good, after [confirming it's you](#confirming-its-you).
+It publishes an `AccountDeleted` message; each feature that stores user data
 <!--#if (Saas) -->
 handles it to delete that data. The user leaves each of their organisations, and one they were
 the only member of is deleted with its data (`Organisations/LeaveOrganisationsOfDeletedAccountHandler.cs`).
@@ -191,7 +197,7 @@ any.
 
 ## Terms and privacy policy
 
-Set `Legal__TermsUrl` and `Legal__PrivacyUrl` to your documents: a page of the app (`/terms`) or
+Set `Legal:TermsUrl` and `Legal:PrivacyUrl` to your documents: a page of the app (`/terms`) or
 a full address. Then:
 
 - **The footer links to them** (in every app).
@@ -200,7 +206,7 @@ a full address. Then:
   [preferences](#preferences).
 - **Everyone else is asked after signing in:** people who signed up with Google or GitHub, or
   were invited, see an "Accept our terms" prompt. They can accept, or sign out.
-- **Raise `Legal__Version`** when either document changes in a way people should agree to again.
+- **Raise `Legal:Version`** when either document changes in a way people should agree to again.
   Everyone is asked to accept the new version ("We've updated our terms") the next time they use
   the app.
 
@@ -240,8 +246,9 @@ Owners and admins set an organisation's logo on `/organisation` the same way
 (`PUT /api/organisation/logo`).
 
 <!--#endif -->
-Each person can upload `Pictures:UploadsPerMinute` pictures or logos a minute (10 by default);
-more get `429 Too Many Requests`, since every upload writes a file.
+Each person can upload `Pictures:UploadsPerMinute` files a minute (10 by default, counting
+pictures, logos and Todo attachments); more get `429 Too Many Requests`, since every upload writes
+a file.
 
 **Old pictures are cleaned up** (`Pictures/PictureCleanup.cs`) so that nothing is left in storage
 with nothing pointing at it:
@@ -462,8 +469,8 @@ Data belongs to organisations, the app's tenants. The code is in `src/ApiHost/Or
   account logs in with the invited email and accepts; someone without one chooses a password,
   and the link confirms their email. Only a hash of the link's token is stored, and the page
   sends the token in request bodies, never in a URL the API would log. Each user can send 20
-  invitations an hour and an organisation can have 100 waiting (`Organisations__InvitationsPerHour`,
-  `Organisations__MaxPendingInvitations`; see `Organisations/OrganisationOptions.cs`), so the app
+  invitations an hour and an organisation can have 100 waiting (`Organisations:InvitationsPerHour`,
+  `Organisations:MaxPendingInvitations`; see `Organisations/OrganisationOptions.cs`), so the app
   can't be used to send spam.
 - **Requiring two-factor authentication:** an owner can require it of every member (the
   organisation page; the owner must have it on first). Members without it (or who don't sign in only

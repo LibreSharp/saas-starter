@@ -63,14 +63,23 @@ public static Task<SignedUpload> Post(Guid reportId, IFileStorage storage, Cance
 
 ## Deleting an owner's files
 
-When a user, organisation or other owner is deleted, delete its files by publishing
-`DeleteStoredFiles` with its prefix from the handler that deletes its data, as
-`Pictures/PictureCleanup.cs` does for `AccountDeleted`:
+When an owner of files is deleted (a user, an organisation, a record with attachments), delete its
+files by publishing `DeleteStoredFiles` with its prefix from the handler that deletes its data.
+<!--#if (Identity) -->
+`Pictures/PictureCleanup.cs` does this for `AccountDeleted`:
 
 ```csharp
 public static ValueTask Handle(AccountDeleted message, IMessageContext context)
     => context.PublishAsync(new DeleteStoredFiles($"users/{message.UserId}/"));
 ```
+<!--#else -->
+For example, for a project whose files are under `projects/{id}/`:
+
+```csharp
+public static ValueTask Handle(ProjectDeleted message, IMessageContext context)
+    => context.PublishAsync(new DeleteStoredFiles($"projects/{message.ProjectId}/"));
+```
+<!--#endif -->
 
 Don't call `IFileStorage` in that handler. Each handler of a message runs on its own (its own
 transaction and retries; `MultipleHandlerBehavior.Separated` in `Program.cs`), but a storage outage
@@ -101,6 +110,9 @@ of the app: with more, use S3 or Azure.
 
 ## S3-compatible storage
 
+Set these as environment variables, or in `deploy/.env` as `STORAGE_PROVIDER=S3` and the `S3_*`
+values:
+
 | Setting | Value |
 |---|---|
 | `Storage__Provider` | `S3` |
@@ -130,6 +142,9 @@ The app turns off the checksums that the AWS SDK adds to every request by defaul
 which many S3-compatible stores reject.
 
 ## Azure Blob Storage
+
+Set these as environment variables, or in `deploy/.env` as `STORAGE_PROVIDER=AzureBlob` and the
+`AZURE_STORAGE_*` values:
 
 | Setting | Value |
 |---|---|

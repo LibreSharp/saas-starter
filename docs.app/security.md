@@ -203,7 +203,8 @@ do the job.
 ## Security events in the logs
 
 `src/ApiHost/Security/SecurityEvents.cs` logs what you'd look for after an attack, with the
-user and the client's address (the request's trace ID and path are on every entry):
+user and the client's address (each entry also has the time, and the request's trace ID and
+path):
 
 <!--#if (Identity) -->
 - **Signed in** (Information, event 1001): the user, the new session, and the path that signed
@@ -211,6 +212,7 @@ user and the client's address (the request's trace ID and path are on every entr
 - **A replaced refresh token was used again** (Warning, 1003): it may have been stolen, so all
   the user's sessions were ended.
 <!--#endif -->
+<!--#if (Identity) -->
 - **Refused** (Warning, 1002): a failed sign-in or other refusal from `/api/auth` (401, 403), any
   request refused for lack of permission (403), and rate limits (429). A password sign-in that
   goes on to ask for a two-factor code answers 403 too, so it's logged here, followed by "Signed
@@ -218,3 +220,9 @@ user and the client's address (the request's trace ID and path are on every entr
 
 ASP.NET Core Identity adds its own, such as lockouts. Passwords, tokens and codes are never
 logged.
+<!--#else -->
+- **Refused** (Warning, 1002): any request refused for lack of permission (403), or by a rate
+  limit you add (429).
+
+Once you add sign-in, log its successes and failures here too.
+<!--#endif -->

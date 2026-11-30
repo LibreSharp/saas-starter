@@ -34,8 +34,8 @@ in plain preferences or files.
   app (or a recovery code), and send both within five minutes:
   `POST /api/auth/two-factor` with `{ "ticket": "...", "code": "123456" }`, which returns the
   tokens. A wrong code answers 401, and counts towards the lockout.
-- **"A new sign-in to your account":** signing in sets a `known_device` cookie, and a sign-in
-  without it is emailed to the user as a new device. Keep the cookies the API sets (a cookie
+- **"A new sign-in to your account":** signing in sets a `__Secure-known_device` cookie, and a
+  sign-in without it is emailed to the user as a new device. Keep the cookies the API sets (a cookie
   container on the HTTP client) so the user isn't emailed each time the app signs in.
 
 ## Refreshing

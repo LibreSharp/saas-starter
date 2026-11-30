@@ -30,6 +30,8 @@ features:
     details: PostgreSQL with Marten's documents and event sourcing, or EF Core. Organisations' data is kept apart in the data layer either way.
   - title: Ready for production
     details: A container image, Docker Compose with Caddy for HTTPS, health checks, OpenTelemetry, security headers and pre-rendered public pages.
+  - title: Secure and accessible
+    details: Reviewed against OWASP ASVS level 2, requirement by requirement, with security events in the logs; WCAG 2.2 AA on every page, checked in the tests.
   - title: Free to use, free to keep
     details: MIT-licensed, with only free, open-source dependencies. Every option combination is built and tested in CI on each change.
 ---

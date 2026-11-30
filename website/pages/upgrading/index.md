@@ -62,6 +62,7 @@ and copy that file's changes across by hand from the `.rej` file.
 ```bash
 dotnet build
 dotnet test
+dotnet run --project src/MyApp                                  # leave it running, then in a second terminal:
 cd src/Client && npm install && npm run gen:api && npm run lint && npm test
 ```
 
@@ -71,8 +72,8 @@ cd src/Client && npm install && npm run gen:api && npm run lint && npm test
   Keep both sides' entities, then check that the snapshot matches the model:
   `dotnet ef migrations has-pending-model-changes --project src/MyApp`. The template's new
   migrations are applied at startup, like yours.
-- **Marten** changes its schema itself at startup in Development. In production, follow your usual
-  way of applying Marten's schema changes.
+- **Marten** updates its tables itself when the app starts, in every environment: there's nothing
+  to run. Back up the database before deploying an upgrade, as with any release.
 - **Read the version's guide** for changes the compiler won't catch, such as new settings and
   changed defaults.
 
@@ -80,5 +81,6 @@ cd src/Client && npm install && npm run gen:api && npm run lint && npm test
 
 - [To v0.10.0](./v0.10.0.md): separate handler chains, xUnit v3, and the security review's
   changes to passwords, sessions and cookies.
+
 Guides start with v0.10.0. Earlier versions have release notes only: use the patch and the notes'
 "Changes to know about".

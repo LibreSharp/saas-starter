@@ -38,7 +38,7 @@ the template works best when that first commit is in your history.
 ## Run it
 
 ```bash
-docker compose up -d                 # PostgreSQL and Mailpit
+docker compose up -d                 # PostgreSQL (and, with accounts, Mailpit)
 dotnet run --project src/MyApp       # the API; leave it running
 ```
 
@@ -55,7 +55,8 @@ Development only, already confirmed and an admin, and the login form is filled i
 it under `DevelopmentUser` in `appsettings.Development.json` and in `src/Client/.env.development`.
 The emails the app sends in Development land in Mailpit at http://localhost:8025.
 
-With `--Aspire true`, `dotnet run --project src/MyApp.AppHost` starts all of it instead.
+With `--Aspire true`, `dotnet run --project src/MyApp.AppHost` starts all of it instead, once
+`npm install` has run in `src/Client` ([how](./guide/how-to/run-with-aspire.md)).
 
 If something doesn't start, [Troubleshooting](./guide/troubleshooting.md) has the usual causes,
 by the message you see.

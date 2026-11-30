@@ -4,6 +4,17 @@ Everything an app generated from the template has, by area. Parts marked `--Auth
 `saas` come with accounts, and `--Auth saas` with organisations; see
 [the options](./getting-started.md#choose-the-options).
 
+## What it looks like
+
+A generated app with `--Auth saas` (the default). Every page follows the device's light or dark
+mode, or the choice in the footer.
+
+| | |
+|---|---|
+| ![Todos, with live updates and reminders](/screenshots/todos-light.png) | ![Todos in dark mode](/screenshots/todos-dark.png) |
+| ![An organisation: its plan, trial and limits, and members](/screenshots/organisation-light.png) | ![The back office's dashboard](/screenshots/admin-dark.png) |
+| ![Settings: profile, password, sign-in methods and more](/screenshots/settings-light.png) | ![Pricing, from the plan catalogue](/screenshots/pricing-dark.png) |
+
 ## Backend
 
 - **Wolverine HTTP endpoints in vertical slices.** `Features/Todos` is a worked example

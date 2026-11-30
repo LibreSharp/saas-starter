@@ -21,6 +21,15 @@ dotnet new saas-starter -n MyApp
 [Upgrading an app](https://libresharp.github.io/saas-starter/latest/upgrading/) ·
 [Roadmap](ROADMAP.md)
 
+## What you get
+
+A generated app with `--Auth saas` (the default), in light and dark mode:
+
+| | |
+|---|---|
+| ![Todos, with live updates and reminders](website/pages/public/screenshots/todos-light.png) | ![The back office's dashboard](website/pages/public/screenshots/admin-dark.png) |
+| ![An organisation: its plan, trial and limits, and members](website/pages/public/screenshots/organisation-light.png) | ![Pricing, from the plan catalogue](website/pages/public/screenshots/pricing-dark.png) |
+
 ## Why this template
 
 - **What paid starter kits sell, for free.** Organisations, billing, a back office, and accounts

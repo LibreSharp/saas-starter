@@ -6,6 +6,8 @@ backend and a React frontend (Vite, TypeScript, Tailwind CSS, shadcn/ui with dar
 and deployed as one ASP.NET Core app on PostgreSQL. `--Auth identity` or `--Auth none` give
 smaller apps without organisations or accounts.
 
+![A generated app's Todos page](https://raw.githubusercontent.com/LibreSharp/saas-starter/main/website/pages/public/screenshots/todos-light.png)
+
 Formerly `LibreSharp.Templates.WolverineFxReact` (`dotnet new wolverine-react`).
 
 It does the jobs often given to MediatR (in-process messaging) and MassTransit (message bus and

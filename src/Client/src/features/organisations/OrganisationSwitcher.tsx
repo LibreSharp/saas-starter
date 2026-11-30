@@ -47,9 +47,12 @@ function SignedInSwitcher() {
       <label className="sr-only" htmlFor="organisation">
         Organisation
       </label>
+      {/* Its natural width (the longest name), up to a limit: in the crowded header, a select
+          that may shrink collapses to just its arrow. */}
       <NativeSelect
         id="organisation"
         size="sm"
+        className="max-w-48 shrink-0"
         value={current?.id ?? ''}
         disabled={switchTo.isPending}
         onChange={(e) => switchTo.mutate(e.target.value)}

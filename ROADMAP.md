@@ -97,7 +97,9 @@ features.
       each with the message it prints, reproduced.
 - [x] **`llms.txt` for the docs site** (`vitepress-plugin-llms`): `llms.txt`, `llms-full.txt`,
       and a Markdown copy of every page, so AI coding assistants can read the documentation.
-- [ ] **Screenshots** of the app in the README and on the site's home page.
+- [x] **Screenshots** of a generated app, light and dark, in the README, on the site's Features
+      page and on nuget.org (`website/pages/public/screenshots/`). Taking them showed the header's
+      organisation switcher collapsing to its arrow, with no name: fixed.
 - [x] **"Edit this page on GitHub" links** on the site, to each page's source (the app's docs
       are in `docs.app/`), and a weekly check of the docs' web links with lychee (`links.yml`).
 

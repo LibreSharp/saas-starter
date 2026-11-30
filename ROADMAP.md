@@ -69,11 +69,12 @@ The changes that would break every app if they came after 1.0.
 - [ ] **The extension points** (under "Backlog"): swappable tenant resolution, room for other
       public pages, and one entitlement interface. Libraries built on the template depend on
       these, so they belong in the stable surface rather than changing it later.
-- [ ] **The upgrade path tested in CI:** for each release, generate the app at the previous
-      version from nuget.org, apply the patch to the new one with `upgrade-patch.sh`, then build
-      and run the tests. With EF Core, also run the old version's migrations against a database
-      and then the new ones, so an upgraded app's data is checked too, not just its code. In
-      place before v0.11.0, so that upgrade is checked automatically.
+- [x] **A check that the upgrade works,** run by hand before a release:
+      `scripts/check-upgrade.sh <persistence> <auth>` generates an app from the last release,
+      adds that version's tutorial as the app's own feature, makes data, upgrades it with
+      `upgrade-patch.sh` to the checkout (which now takes a template folder as a version), and
+      checks it builds, keeps its data and passes its tests. Not in CI while no apps are built on
+      the template yet; it can join CI before 1.0.
 
 ### v0.11.0: ready for everyone
 

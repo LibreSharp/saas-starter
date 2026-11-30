@@ -22,6 +22,9 @@ Before tagging:
   describes: `website/pages/public/upgrade-patch.sh <previous> <new> MyApp [options]` once the
   new version is on nuget.org, or compare generated apps before that. Link it from
   `website/pages/upgrading/index.md`.
+- Run `scripts/check-upgrade.sh marten saas` (and `efcore saas` when there are migrations): an
+  app made from the last release, with a feature of its own and some data, upgrades to `main`
+  without conflicts, keeps its data, and passes its tests.
 
 Pushing the tag also runs `.github/workflows/docs.yml`, which publishes that version's docs to
 <https://libresharp.github.io/saas-starter/> (as `/<tag>/` and, for the newest, `latest/`).

@@ -97,7 +97,15 @@ and read the app's emails in Mailpit at http://localhost:8025.
   endpoints, messaging, SignalR and, with accounts, every account and organisation feature
   including passkeys; and end-to-end tests with Playwright.
 
-Every option combination is built, tested and published in CI on each change.
+- **Documentation in every app** (`docs/`), covering only the options it was created with: a
+  tutorial that builds a feature from start to finish, the architecture, each area's guide,
+  how-tos, troubleshooting, and reference pages for every setting, endpoint and message. All of it
+  is also online, with every option on one page.
+- **Upgrading:** each app records the template version it came from, and one script makes the
+  patch to a newer version, applied with `git apply -3` so the app's own changes stay.
+
+Every option combination is built, tested and published in CI on each change, and so is the
+tutorial.
 
 ## Links
 

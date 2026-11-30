@@ -82,6 +82,7 @@ cd src/Client && npm install && npm run gen:api && npm run lint && npm test
 
 ## Upgrade guides
 
+- [To v0.9.0](./v0.9.0.md): documentation, and where the SignalR group names moved.
 - [To v0.8.0](./v0.8.0.md): two-factor authentication and account security.
 
 Versions before v0.8.0 have release notes but no guide: use the patch and the notes' "Changes to

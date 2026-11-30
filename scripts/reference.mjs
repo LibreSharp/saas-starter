@@ -374,7 +374,7 @@ mkdirSync(outDir, { recursive: true })
     lines.push(...rendered, '')
     if (sectionCondition) lines.push('<!--#endif -->', '')
   }
-  writeFileSync(join(outDir, 'configuration.md'), lines.join('\n').replace(/\n{3,}/g, '\n\n'))
+  writeFileSync(join(outDir, 'configuration.md'), lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n')
 }
 
 // Endpoints.
@@ -406,7 +406,7 @@ mkdirSync(outDir, { recursive: true })
     ), '')
     if (areaCondition) lines.push('<!--#endif -->', '')
   }
-  writeFileSync(join(outDir, 'endpoints.md'), lines.join('\n').replace(/\n{3,}/g, '\n\n'))
+  writeFileSync(join(outDir, 'endpoints.md'), lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n')
 }
 
 // Messages.
@@ -443,7 +443,7 @@ mkdirSync(outDir, { recursive: true })
     '|---|---|---|',
     ...withConditions(browserRows, (b) => `| \`${b.name}\` | \`${b.message}\` | ${prose(b.notes)} (${link(b.file)}) |`),
   ])
-  writeFileSync(join(outDir, 'messages.md'), lines.join('\n').replace(/\n{3,}/g, '\n\n') + '\n')
+  writeFileSync(join(outDir, 'messages.md'), lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n')
 }
 
 for (const name of ['configuration', 'endpoints', 'messages']) {

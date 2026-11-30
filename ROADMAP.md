@@ -59,6 +59,10 @@ The generated app's docs, online and in more depth, and a way to upgrade an app.
 a newer template with `git pull`, so upgrading needs to be documented as carefully as the
 features.
 
+Done, ready to release: the release notes are `docs/releases/v0.9.0.md` and the upgrade guide
+`website/pages/upgrading/v0.9.0.md`, tried by applying the 0.8.0 to 0.9.0 patch to an app with
+changes of its own.
+
 - [x] **A documentation site** ([libresharp.github.io/saas-starter](https://libresharp.github.io/saas-starter/),
       VitePress on GitHub Pages, `website/`), built from the generated app's docs so there's one
       source. One page covers every option: the template's conditions become labels on list

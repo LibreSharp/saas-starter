@@ -132,6 +132,7 @@
       "exclude": [
         "**/node_modules/**",
         "**/dist/**",
+        "**/.react-router/**",
         "**/bin/**",
         "**/obj/**",
         "**/.vs/**",

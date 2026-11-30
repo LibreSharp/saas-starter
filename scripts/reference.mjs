@@ -178,12 +178,13 @@ function settingsOf(app, files, { classes, enums }) {
     ['Authentication:Google:ClientSecret', /"Authentication:Google"/, ''],
     ['Authentication:GitHub:ClientId', /"Authentication:GitHub"/, 'With ClientSecret: turns on "Continue with GitHub".'],
     ['Authentication:GitHub:ClientSecret', /"Authentication:GitHub"/, ''],
+    ['Accounts:AuthAttemptsPerMinute', /AuthAttemptsPerMinute/, 'Sign-in and account attempts (log in, register, password reset, two-factor codes and the like) allowed per client address per minute; more get 429 Too Many Requests.', 'int', '10'],
     ['OTEL_EXPORTER_OTLP_ENDPOINT', /OTEL_EXPORTER_OTLP_ENDPOINT/, 'Where to send traces, metrics and logs (OpenTelemetry over OTLP); unset, they are not exported.'],
   ]
-  for (const [key, used, notes] of extra) {
+  for (const [key, used, notes, type = 'string', fallback = ''] of extra) {
     if (!used.test(all)) continue
     const configured = lookup(key)
-    settings.push({ key, type: 'string', default: typeof configured === 'string' ? configured : '', notes, file: '' })
+    settings.push({ key, type, default: configured !== undefined && typeof configured !== 'object' ? String(configured) : fallback, notes, file: '' })
   }
   return settings
 }

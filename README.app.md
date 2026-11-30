@@ -39,7 +39,7 @@ npm run dev                           # open http://localhost:5173
 ```
 
 The Vite dev server forwards `/api` (including the SignalR WebSocket) to the API, so the browser
-only talks to one origin.
+only talks to one origin. If something doesn't start, see [Troubleshooting](docs/troubleshooting.md).
 <!--#if (Identity) -->
 
 Log in as **demo@example.com** / **Demo123!**. This user is created at startup in Development

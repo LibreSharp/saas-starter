@@ -57,6 +57,9 @@ The emails the app sends in Development land in Mailpit at http://localhost:8025
 
 With `--Aspire true`, `dotnet run --project src/MyApp.AppHost` starts all of it instead.
 
+If something doesn't start, [Troubleshooting](./guide/troubleshooting.md) has the usual causes,
+by the message you see.
+
 ## Choose the options
 
 | Option | Values | Default | |

@@ -90,9 +90,11 @@ features.
 - [x] **Concepts,** in the guides where they're used: how messages are delivered (Architecture),
       the token lifecycle (Accounts), tenancy through messages (Architecture), and plans and
       entitlements (Plans, trials and limits).
-- [ ] **Troubleshooting:** the first-run problems people hit (Docker not running, a port in use,
-      the wrong Node version, no emails in Mailpit, a 401 after changing the signing key), each
-      with its symptom and fix.
+- [x] **Troubleshooting** (`docs.app/troubleshooting.md`): starting it (no database, ports in
+      use, a missing EF Core migration, an old Node.js), development (the API not running for the
+      dev server or `gen:api`, unconfirmed emails without Mailpit, restarting after new
+      endpoints) and production (unpublished code, missing settings, emails, a reverse proxy),
+      each with the message it prints, reproduced.
 - [x] **`llms.txt` for the docs site** (`vitepress-plugin-llms`): `llms.txt`, `llms-full.txt`,
       and a Markdown copy of every page, so AI coding assistants can read the documentation.
 - [ ] **Screenshots** of the app in the README and on the site's home page.

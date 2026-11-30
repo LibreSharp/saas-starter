@@ -10,6 +10,7 @@ option, and how to upgrade to newer versions of the template.
 - [Tutorial: build a feature](tutorial.md): a Contacts feature from start to finish: data,
   endpoints, validation, a background handler, live updates, the React page, and tests.
 - [Architecture](architecture.md): how the example feature works, pattern by pattern.
+- [Troubleshooting](troubleshooting.md): problems people run into, by what you see.
 
 ## Guides
 

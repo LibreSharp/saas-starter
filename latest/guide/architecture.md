@@ -3,9 +3,9 @@ url: /saas-starter/latest/guide/architecture.md
 ---
 # Architecture
 
-::: tip One page for every option
-This page covers every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`.
-A label says which options a part is for; the copy in your app's `docs/` folder has only yours.
+::: tip What this page covers
+Every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`: a label says
+which options a part is for. The copy in your app's `docs/` folder has only the parts for yours.
 `ApiHost` stands for your app's name.
 :::
 
@@ -88,6 +88,12 @@ flowchart LR
   message being marked as handled, but work outside the database, such as an email or a call to
   another service, can happen again if the app stops at the wrong moment. Check the state first,
   as `TodoReminderDueHandler` skips a Todo that was completed in the meantime.
+* **One message, several handlers.** When more than one feature handles a message (such as
+  `AccountDeleted`), each handler gets its own queue, transaction and retries
+  (`MultipleHandlerBehavior.Separated` in `Program.cs`): one feature's failure doesn't undo or
+  hold up another's. With Marten, a handler's session saves once, at the end, recording the
+  message as handled; a handler that must save more than once (through a store that saves after
+  each change) uses a scope of its own, like `LeaveOrganisationsOfDeletedAccountHandler`.
 * **Retries.** A handler that depends on something that can be briefly unavailable says how to
   retry in a `Configure(HandlerChain)` method: `Storage/DeleteStoredFiles.cs` tries again after
   increasing delays when the file store fails.
@@ -115,8 +121,10 @@ flowchart LR
 ```
 
 The access token names the organisation the user is working in (`OrganisationClaims`), checked
-against their membership when it's issued. `opts.TenantId.IsClaimTypeNamed` in `Program.cs` makes
-it each request's tenant id, and Marten's (or Wolverine's EF Core) conjoined tenancy adds it to
+against their membership when it's issued. `opts.TenantId.DetectWith<TenantResolvers>()` in
+`Program.cs` makes it each request's tenant id: the app's tenant resolvers are asked in turn, the
+access token's first (`Organisations/TenantResolution.cs`; add your own, such as by host name,
+with an `ITenantResolver`). Marten's (or Wolverine's EF Core) conjoined tenancy then adds it to
 every query and every row, so a forgotten filter can't leak another organisation's data.
 :::
 
@@ -135,6 +143,7 @@ every query and every row, so a forgotten filter can't leak another organisation
   messages are stored in PostgreSQL, so reminders still fire after a restart. When it's due,
   `TodoReminderDueHandler` pushes a `todo-reminder` to the browser, unless the Todo was completed
   in the meantime.
+* &#x20;**Realtime updates.** Creating or completing a Todo sends a `todo-changed` message to the browser over SignalR (`TodoChanged`, routed in `Program.cs`), and every open tab refetches. Updates go only to the members of the Todo's organisation.
 * &#x20;**Realtime updates.** Creating or completing a Todo sends a `todo-changed` message to the browser over SignalR (`TodoChanged`, routed in `Program.cs`), and every open tab refetches. Each user only receives updates about their own Todos.
 * &#x20;**Realtime updates.** Creating or completing a Todo sends a `todo-changed` message to the browser over SignalR (`TodoChanged`, routed in `Program.cs`), and every open tab refetches.
 * **Code generation.** Wolverine generates code for each endpoint and handler. In Development
@@ -157,7 +166,7 @@ every query and every row, so a forgotten filter can't leak another organisation
   handlers.
 * **Page titles and search engines.** Each route module's `handle` sets its page title and whether
   search engines may index it (`components/PageMeta.tsx`); only the home page may by default, and
-  every other page gets `noindex`. `src/pages.ts` lists every page's path and which are public:
+  every other page gets `noindex`. `src/Client/src/pages.ts` lists every page's path and which are public:
   the build pre-renders those and writes the list into `client-routes.json`, from which the API
   answers 404 for other paths and builds `sitemap.xml`. A unit test checks it matches
   `routes.ts`. The default description and link-preview tags are in `root.tsx`: describe your

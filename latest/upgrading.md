@@ -33,13 +33,9 @@ created with in `.saas-starter.json`, at its root. Run the script there with the
 ./upgrade-patch.sh 0.10.0
 ```
 
-For an app created before v0.9.0, give the version it has, its name, and the options you used with
+Without `.saas-starter.json`, give both versions, the app's name, and the options you used with
 `dotnet new` (the defaults are `--Persistence marten --Auth saas --IncludeTests true --Aspire
-false`). The patch adds `.saas-starter.json`, so next time the version is enough:
-
-```bash
-./upgrade-patch.sh 0.8.0 0.9.0 MyApp --Persistence efcore --Auth saas
-```
+false`), for example `./upgrade-patch.sh 0.9.0 0.10.0 MyApp --Persistence efcore`.
 
 The patch covers everything the template changed: code, tests, docs, package versions and, with EF
 Core, migrations.
@@ -51,7 +47,7 @@ On Windows, run it in Git Bash or WSL.
 On a clean working tree, at the root of your app's repository:
 
 ```bash
-git switch -c upgrade-to-0.8.0
+git switch -c upgrade-to-0.10.0
 git apply -3 upgrade.patch
 git status
 ```
@@ -69,6 +65,7 @@ and copy that file's changes across by hand from the `.rej` file.
 ```bash
 dotnet build
 dotnet test
+dotnet run --project src/MyApp                                  # leave it running, then in a second terminal:
 cd src/Client && npm install && npm run gen:api && npm run lint && npm test
 ```
 
@@ -78,15 +75,15 @@ cd src/Client && npm install && npm run gen:api && npm run lint && npm test
   Keep both sides' entities, then check that the snapshot matches the model:
   `dotnet ef migrations has-pending-model-changes --project src/MyApp`. The template's new
   migrations are applied at startup, like yours.
-* **Marten** changes its schema itself at startup in Development. In production, follow your usual
-  way of applying Marten's schema changes.
+* **Marten** updates its tables itself when the app starts, in every environment: there's nothing
+  to run. Back up the database before deploying an upgrade, as with any release.
 * **Read the version's guide** for changes the compiler won't catch, such as new settings and
   changed defaults.
 
 ## Upgrade guides
 
-* [To v0.9.0](./v0.9.0.md): documentation, and where the SignalR group names moved.
-* [To v0.8.0](./v0.8.0.md): two-factor authentication and account security.
+* [To v0.10.0](./v0.10.0.md): separate handler chains, xUnit v3, and the security review's
+  changes to passwords, sessions and cookies.
 
-Versions before v0.8.0 have release notes but no guide: use the patch and the notes' "Changes to
-know about".
+Guides start with v0.10.0. Earlier versions have release notes only: use the patch and the notes'
+"Changes to know about".

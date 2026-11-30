@@ -3,9 +3,9 @@ url: /saas-starter/latest/guide/observability.md
 ---
 # Observability
 
-::: tip One page for every option
-This page covers every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`.
-A label says which options a part is for; the copy in your app's `docs/` folder has only yours.
+::: tip What this page covers
+Every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`: a label says
+which options a part is for. The copy in your app's `docs/` folder has only the parts for yours.
 `ApiHost` stands for your app's name.
 :::
 
@@ -49,7 +49,9 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317 dotnet run --project src/ApiHo
 (`dotnet run` itself also reports to the dashboard, as `dotnet-cli`; the app is `ApiHost`.)
 
 In production, point `OTEL_EXPORTER_OTLP_ENDPOINT` (and, if needed, `OTEL_EXPORTER_OTLP_HEADERS`)
-at any OpenTelemetry backend, such as Grafana, Honeycomb or a self-hosted Jaeger.
+at any OpenTelemetry backend, such as Grafana, Honeycomb or a self-hosted Jaeger. Sending the logs
+off the server also keeps them safe if the server isn't. [Security](./security.md#security-events-in-the-logs)
+lists the security events worth alerting on.
 
 ::: info With accounts
 
@@ -57,5 +59,6 @@ at any OpenTelemetry backend, such as Grafana, Honeycomb or a self-hosted Jaeger
 
 Account emails are sent by a Wolverine handler and retried with growing delays if the mail
 server fails. Emails that still fail end up in Wolverine's `wolverine_dead_letters` table, and
-the failures are in the logs.
+the failures are in the logs. Admins can replay them from the back office's **Failed messages**
+once the cause is fixed.
 :::

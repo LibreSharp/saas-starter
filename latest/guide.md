@@ -3,16 +3,13 @@ url: /saas-starter/latest/guide.md
 ---
 # Documentation
 
-::: tip One page for every option
-This page covers every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`.
-A label says which options a part is for; the copy in your app's `docs/` folder has only yours.
+::: tip What this page covers
+Every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`: a label says
+which options a part is for. The copy in your app's `docs/` folder has only the parts for yours.
 `ApiHost` stands for your app's name.
 :::
 
-How ApiHost works, how to change it, and how to run it in production. Start with the main
-[README](./overview.md) to run it locally. These guides cover the options this app was created
-with; the [online documentation](https://libresharp.github.io/saas-starter/latest/) covers every
-option, and how to upgrade to newer versions of the template.
+How ApiHost works, how to change it, and how to run it in production.
 
 ## Start here
 
@@ -31,6 +28,7 @@ option, and how to upgrade to newer versions of the template.
 * [Analytics and cookie consent](./analytics.md): Google Tag Manager behind a consent banner, and
   adding Google Analytics, Datadog or Rollbar.
 * [Security](./security.md): what the app does to protect users and data, and what's left to you.
+  [OWASP ASVS level 2](./asvs.md) maps it to the standard, requirement by requirement.
 * [Testing](./testing.md): the test suites, how to run them, and how to add tests.
 * [Observability](./observability.md): health checks, traces, metrics and logs.
 * [Deployment](./deployment.md): publishing, configuration, and running in production. For a
@@ -38,7 +36,7 @@ option, and how to upgrade to newer versions of the template.
 
 ## How-to guides
 
-* [Add a feature: the checklist](./how-to/add-a-feature.md)
+* [Add a feature](./how-to/add-a-feature.md): from its data to its page and tests, step by step
 * [Where to add things](./extending.md): the places an app or a library plugs in, so its code
   survives updates from the template
 * &#x20;[Run everything with Aspire](./how-to/run-with-aspire.md)

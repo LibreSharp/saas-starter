@@ -3,9 +3,9 @@ url: /saas-starter/latest/guide/troubleshooting.md
 ---
 # Troubleshooting
 
-::: tip One page for every option
-This page covers every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`.
-A label says which options a part is for; the copy in your app's `docs/` folder has only yours.
+::: tip What this page covers
+Every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`: a label says
+which options a part is for. The copy in your app's `docs/` folder has only the parts for yours.
 `ApiHost` stands for your app's name.
 :::
 

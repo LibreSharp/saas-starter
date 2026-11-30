@@ -3,9 +3,9 @@ url: /saas-starter/latest/guide/billing.md
 ---
 # Plans, trials and limits
 
-::: tip One page for every option
-This page covers every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`.
-A label says which options a part is for; the copy in your app's `docs/` folder has only yours.
+::: tip What this page covers
+Every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`: a label says
+which options a part is for. The copy in your app's `docs/` folder has only the parts for yours.
 `ApiHost` stands for your app's name.
 :::
 
@@ -163,3 +163,9 @@ Refunds stay in Stripe. Every change is in the audit log.
    in any handler that runs later.
 4. Update the pricing page's copy (above), and show or hide the feature in the client with
    `useBilling()`.
+
+A library built on the app adds its features and limits without editing `Plans.cs`: it calls
+`PlanFeatures.Add(name, description)` and `PlanLimits.Add(new LimitDefinition(...))` when its
+services are registered, and registers an `ILimitUsage` for a Count limit. The app then gives them
+to its plans in `PlanCatalogue`; a limit no plan sets is unlimited. Entitlements, the pricing page,
+the back office and feature flags all read the features and limits from there.

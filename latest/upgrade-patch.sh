@@ -9,12 +9,15 @@
 #   upgrade-patch.sh <from version> <to version> <app name> [options...]
 #   e.g. upgrade-patch.sh 0.8.0 0.9.0 MyApp --Persistence efcore --Auth saas
 #
+# A version can also be a folder with the template's source, such as a clone of the repository,
+# to try an upgrade to (or from) a version that isn't released yet.
+#
 # Needs the .NET SDK and git. It installs both versions in a throwaway template folder
 # (--debug:custom-hive), so the template you have installed is left alone.
 set -euo pipefail
 
 usage() {
-  sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
   exit 1
 }
 
@@ -49,21 +52,23 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 generate() {
-  local version=$1 dir=$2
-  shift 2
-  dotnet new install "$package@$version" --debug:custom-hive "$work/hive-$version" > "$work/install-$version.log" \
-    || { cat "$work/install-$version.log"; exit 1; }
-  dotnet new saas-starter -n "$name" -o "$dir" --debug:custom-hive "$work/hive-$version" "$@" > "$work/new-$version.log" \
-    || { cat "$work/new-$version.log"; exit 1; }
+  local version=$1 dir=$2 label=$3 source
+  shift 3
+  # A version from nuget.org, or a folder with the template's source.
+  if [ -d "$version" ]; then source=$(cd "$version" && pwd); else source="$package@$version"; fi
+  dotnet new install "$source" --debug:custom-hive "$work/hive-$label" > "$work/install-$label.log" \
+    || { cat "$work/install-$label.log"; exit 1; }
+  dotnet new saas-starter -n "$name" -o "$dir" --debug:custom-hive "$work/hive-$label" "$@" > "$work/new-$label.log" \
+    || { cat "$work/new-$label.log"; exit 1; }
 }
 
 # The old version, committed, then replaced by the new one: git sees what was added, changed,
 # renamed and deleted.
-generate "$from" "$work/repo" "$@"
+generate "$from" "$work/repo" from "$@"
 git -C "$work/repo" init -q
 git -C "$work/repo" add -A
 git -C "$work/repo" -c user.name=upgrade -c user.email=upgrade@localhost commit -qm "$from"
-generate "$to" "$work/new" "$@"
+generate "$to" "$work/new" to "$@"
 find "$work/repo" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -a "$work/new/." "$work/repo/"
 git -C "$work/repo" add -A

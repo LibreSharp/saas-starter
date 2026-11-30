@@ -3,9 +3,16 @@ url: /saas-starter/latest/features.md
 ---
 # Features
 
-Everything an app generated from the template has, by area. Parts marked `--Auth identity` or
-`saas` come with accounts, and `--Auth saas` with organisations; see
-[the options](./getting-started.md#choose-the-options).
+This page lists everything the template can put in your app, area by area. Every app gets the
+backend, frontend, security, deployment and tooling described here. Accounts, organisations,
+billing and integrations depend on the `--Auth` option you generate with, and their headings say
+which choice includes them:
+
+* `--Auth none`: no accounts. Everyone shares the same data.
+* `--Auth identity`: adds accounts, so each person signs in and has their own data.
+* `--Auth saas` (the default): adds organisations, billing and integrations on top of accounts.
+
+[Generate an app](./guide/generate.md) explains every option.
 
 ## What it looks like
 
@@ -61,7 +68,7 @@ mode, or the choice in the footer.
 * **React, Vite, TypeScript, Tailwind CSS and [shadcn/ui](https://ui.shadcn.com/)** (MIT), with
   an app shell (header, user menu, home page, footer, not-found page). Every page is built from
   shadcn/ui components (they're the app's own files, in `components/ui`) and the theme's
-  colours, with **dark mode** that follows the operating system and needs no script.
+  colours, with **dark mode** that follows the operating system, or the choice in the footer.
 * **React Router** (framework mode, as a single-page app) with real URLs; with accounts,
   signed-out users are sent to `/login` and back to the page they wanted.
 * **Pre-rendered public pages:** the home page is real HTML at build time, so search engines and
@@ -183,7 +190,19 @@ mode, or the choice in the footer.
   configured address (never the request's host), realtime connections closed when their token
   expires, and startup checks that refuse a weak or development signing key, or a missing
   `App:ClientUrl`, in production.
-* [Security](./guide/security.md) describes each measure and what to do when deploying.
+* With accounts: passwords of 8 characters or more of any kind, refusing the 10,000 most common
+  and ones made from the email or the app's name; sessions that end after 14 days unused and 30
+  days at most; two-factor codes that work once, and recovery codes stored as hashes.
+* Security events in the logs: sign-ins, refused requests, rate limits and reused refresh tokens.
+* [Security](./guide/security.md) describes each measure and what to do when deploying, and
+  [OWASP ASVS level 2](./guide/asvs.md) maps the app to every level 1 and 2 requirement of the
+  standard: met, partly met, left to you, or not applicable.
+
+## Accessibility
+
+* WCAG 2.2 AA on every page, in light and dark: the end-to-end tests check each page with
+  [axe](https://github.com/dequelabs/axe-core), and the header, its menus and the skip link with
+  the keyboard.
 
 ## Deployment
 
@@ -235,12 +254,13 @@ With `--IncludeTests true` (the default):
 ## Developer experience
 
 * **Documentation for the generated app:** a short README (running it, the project layout,
-  common tasks) and a `docs/` folder (from `docs.app/` here) with architecture, accounts,
-  security, testing, observability and deployment pages, plus how-to guides: add a feature,
-  put Cloudflare in front, change the database schema, send email through your provider, set up
-  Google/GitHub sign-in, add a role, make someone an admin, and change the JWT signing key. Each
-  app gets only the pages that match its options. They're the [guide](./guide/) on this site,
-  with every option shown.
+  common tasks) and a `docs/` folder with a tutorial that builds a feature, architecture,
+  accounts, security (with an OWASP ASVS mapping), testing, observability, deployment and
+  troubleshooting pages, reference pages for every setting, endpoint and message, and how-to
+  guides (add a feature, put Cloudflare in front, change the database schema, send email, set up
+  Google/GitHub sign-in, add a role, make someone an admin, change the JWT signing key, sign in
+  from a mobile app). Each app gets only the pages that match its options. They're the
+  [guide](./guide/) on this site, with every option shown.
 * **Help for AI coding assistants:** `AGENTS.md` (with `CLAUDE.md` importing it) describes the
   app's conventions and the rules that are easy to miss.
 * **Housekeeping:** central package management (`Directory.Packages.props`), the free Meziantou
@@ -257,3 +277,5 @@ With `--IncludeTests true` (the default):
   to another domain means users add new passkeys.
 * **Role changes apply at the next token refresh** (within the access token's lifetime), and an
   admin lock ends sessions the same way.
+* **One instance:** live updates and rate limits work within one instance of the app. Running
+  several needs a SignalR backplane and shared rate limits ([more](./guide/deployment.md#running-more-than-one-instance)).

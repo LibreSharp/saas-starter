@@ -3,9 +3,9 @@ url: /saas-starter/latest/guide/how-to/put-cloudflare-in-front.md
 ---
 # Put Cloudflare in front
 
-::: tip One page for every option
-This page covers every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`.
-A label says which options a part is for; the copy in your app's `docs/` folder has only yours.
+::: tip What this page covers
+Every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`: a label says
+which options a part is for. The copy in your app's `docs/` folder has only the parts for yours.
 `ApiHost` stands for your app's name.
 :::
 
@@ -46,16 +46,12 @@ Add one **Cache Rule** to make the last row explicit: when the URI path starts w
 
 ## 3. Real visitor addresses
 
-::: info With accounts
 Behind Cloudflare, every request reaches Caddy from one of Cloudflare's addresses. Unless Caddy
 trusts Cloudflare, the app sees those addresses instead of visitors'.
+
+::: info With accounts
 The sign-in rate limits would then count attempts per Cloudflare server rather than per visitor,
 locking out unrelated people and letting an attacker spread attempts.
-:::
-
-::: info Without accounts
-Behind Cloudflare, every request reaches Caddy from one of Cloudflare's addresses. Unless Caddy
-trusts Cloudflare, the app sees those addresses instead of visitors'.
 :::
 
 Add this block at the top of `deploy/Caddyfile`, and `header_up` inside `reverse_proxy`:

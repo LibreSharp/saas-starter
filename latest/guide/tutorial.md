@@ -3,9 +3,9 @@ url: /saas-starter/latest/guide/tutorial.md
 ---
 # Tutorial: build a feature
 
-::: tip One page for every option
-This page covers every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`.
-A label says which options a part is for; the copy in your app's `docs/` folder has only yours.
+::: tip What this page covers
+Every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`: a label says
+which options a part is for. The copy in your app's `docs/` folder has only the parts for yours.
 `ApiHost` stands for your app's name.
 :::
 
@@ -1354,6 +1354,6 @@ The feature works. Some things a real feature often adds:
 * &#x20;**Event sourcing:** for a history of every change, see how the Todos are built with Marten in the [online documentation](https://libresharp.github.io/saas-starter/latest/guide/architecture).
 * **Editing a contact:** a `PUT /api/contacts/{id}` endpoint, with its own validator.
 
-The [checklist for adding a feature](./how-to/add-a-feature.md) sums up these steps for next time,
+The [how-to for adding a feature](./how-to/add-a-feature.md) goes through these steps for next time,
 and [Where to add things](./extending.md) lists the places an app plugs into, so your code survives
 updates from the template.

@@ -3,9 +3,9 @@ url: /saas-starter/latest/guide/testing.md
 ---
 # Testing
 
-::: tip One page for every option
-This page covers every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`.
-A label says which options a part is for; the copy in your app's `docs/` folder has only yours.
+::: tip What this page covers
+Every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`: a label says
+which options a part is for. The copy in your app's `docs/` folder has only the parts for yours.
 `ApiHost` stands for your app's name.
 :::
 
@@ -20,7 +20,18 @@ A label says which options a part is for; the copy in your app's `docs/` folder 
 ## API integration tests
 
 The tests start their own throwaway PostgreSQL in Docker (Testcontainers), run the real app, and
-call it over HTTP with [Alba](https://jasperfx.github.io/alba/). They cover:
+call it over HTTP with [Alba](https://jasperfx.github.io/alba/). They use xUnit v3, which runs on
+Microsoft.Testing.Platform: `global.json` opts `dotnet test` in to it. To run some of them:
+
+```bash
+dotnet test --filter-class ApiHost.Tests.TodoEndpointsTests    # one class
+dotnet test --filter-method "*complete*"                       # methods matching a pattern
+```
+
+A test that waits on something slow can pass `TestContext.Current.CancellationToken`, so a
+cancelled run stops at once (the xUnit analyzers point these out).
+
+They cover:
 
 * the Todo endpoints and validation, health checks, security headers and the API reference,
 * the background `TodoCompleted` handler and scheduled reminders (with Wolverine's message
@@ -29,8 +40,9 @@ call it over HTTP with [Alba](https://jasperfx.github.io/alba/). They cover:
 * &#x20;the Todo event stream,
 * &#x20;registration and email confirmation (following the links in captured emails), login, token refresh and reuse detection, logout and per-user access,
 * &#x20;account settings, email changes, password reset, account deletion, lockout and rate limiting,
-* &#x20;roles, the admin endpoints and invitations, Google/GitHub sign-in rules, and passkeys (with a software authenticator, so ASP.NET Core Identity's real WebAuthn checks run),
+* &#x20;roles, the admin endpoints and invitations, Google/GitHub sign-in rules, two-factor authentication, password rules, and passkeys (with a software authenticator, so ASP.NET Core Identity's real WebAuthn checks run),
 * &#x20;every endpoint's security attributes (`EndpointSecurityTests`).
+* &#x20;organisations kept apart, roles, invitations and switching; plans, trials, limits and Stripe payments (with a fake provider); API keys, the MCP endpoint and webhooks; and the back office.
 
 Writing one:
 
@@ -72,9 +84,10 @@ Writing one:
 
 ## End-to-end tests
 
-::: info With accounts
 They drive the running app in Chrome with [Playwright](https://playwright.dev/), using the Chrome
 installed on your machine (no browser download).
+
+::: info With accounts
 They sign up and confirm accounts with the real emails in Mailpit, use Todos with live updates
 across tabs, change settings, reset a password, trip the lockout, use the admin page and
 invitations, and log in with a passkey (Chrome's virtual authenticator).
@@ -98,11 +111,15 @@ refresh cookie as it loads), but navigating with the app's links is closer to wh
 :::
 
 ::: info Without accounts
-They drive the running app in Chrome with [Playwright](https://playwright.dev/), using the Chrome
-installed on your machine (no browser download).
 They check the home page, and that Todos are added, completed and shown live in other tabs. Run
 the API and the Vite dev server, then in `tests/e2e`: `E2E_BASE_URL=http://localhost:5173 npm test`.
 :::
+
+`specs/accessibility.spec.ts` checks every page against WCAG 2.2 AA with
+[axe](https://github.com/dequelabs/axe-core), in light and dark, and keyboard use of the header and
+its menus. Add each page you build to its lists. axe finds what can be checked automatically
+(contrast, names, labels, roles, headings), about half of what WCAG asks: also try new pages with
+only the keyboard, and with a screen reader.
 
 A failed test keeps a trace in `tests/e2e/test-results/`; open it with
 `npx playwright show-trace <path>/trace.zip`.

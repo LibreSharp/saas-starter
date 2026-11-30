@@ -3,9 +3,9 @@ url: /saas-starter/latest/guide/how-to/configure-email.md
 ---
 # Send email through your email provider
 
-::: tip One page for every option
-This page covers every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`.
-A label says which options a part is for; the copy in your app's `docs/` folder has only yours.
+::: tip What this page covers
+Every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`: a label says
+which options a part is for. The copy in your app's `docs/` folder has only the parts for yours.
 `ApiHost` stands for your app's name.
 :::
 
@@ -19,7 +19,7 @@ provider's SMTP service. Until you do, no emails are sent and nobody can finish 
 |---|---|
 | `Email__Smtp__Host` | The provider's SMTP server. Setting it turns sending on. |
 | `Email__Smtp__Port` | Usually `587` (or `465` with `SslOnConnect`). Default `587`. |
-| `Email__Smtp__Security` | `Auto` (default: TLS when offered), `StartTls` (require TLS on 587), `SslOnConnect` (port 465), `None` (local test servers only) |
+| `Email__Smtp__Security` | `Auto` (default: TLS when the server offers it), `StartTls` (require TLS on 587), `SslOnConnect` (port 465), `None` (local test servers only). In production, choose `StartTls` or `SslOnConnect`, so the connection can't fall back to plain text |
 | `Email__Smtp__UserName`, `Email__Smtp__Password` | The SMTP credentials your provider gives you |
 | `Email__Smtp__From` | The sender, as `no-reply@yourdomain.com` or `Your App <no-reply@yourdomain.com>` |
 

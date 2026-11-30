@@ -3,9 +3,9 @@ url: /saas-starter/latest/guide/analytics.md
 ---
 # Analytics and cookie consent
 
-::: tip One page for every option
-This page covers every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`.
-A label says which options a part is for; the copy in your app's `docs/` folder has only yours.
+::: tip What this page covers
+Every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`: a label says
+which options a part is for. The copy in your app's `docs/` folder has only the parts for yours.
 `ApiHost` stands for your app's name.
 :::
 
@@ -48,11 +48,11 @@ Refusing takes one click, the same as accepting, as the GDPR expects. **Cookie s
 footer brings the choices back, so people can change their mind. Change the banner's wording in
 `src/Client/src/features/consent/CookieConsent.tsx` so it describes your own tags.
 
-::: info With accounts
 The choice is kept in a `cookie_consent` cookie for six months, after which people are asked
 again. Its value is `<version>.<analytics>.<marketing>`, such as `1.1.0`. A choice made under an
 older `ConsentVersion` doesn't count, so the banner shows again.
 
+::: info With accounts
 **With an account, the choice is saved in the person's
 [preferences](./accounts.md#preferences) too** (`PUT /api/account/consent`), with the policy version
 and the time they chose. That records what each person agreed to and when, and their other
@@ -64,12 +64,6 @@ devices don't ask again:
 * **The saved choice** is in `GET /api/account/preferences` (`consent`) and in the person's data
   export. It's deleted with the account.
   :::
-
-::: info Without accounts
-The choice is kept in a `cookie_consent` cookie for six months, after which people are asked
-again. Its value is `<version>.<analytics>.<marketing>`, such as `1.1.0`. A choice made under an
-older `ConsentVersion` doesn't count, so the banner shows again.
-:::
 
 ## How it reaches Tag Manager
 

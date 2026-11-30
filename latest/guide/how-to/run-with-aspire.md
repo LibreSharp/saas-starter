@@ -3,9 +3,9 @@ url: /saas-starter/latest/guide/how-to/run-with-aspire.md
 ---
 # Run everything with Aspire
 
-::: tip One page for every option
-This page covers every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`.
-A label says which options a part is for; the copy in your app's `docs/` folder has only yours.
+::: tip What this page covers
+Every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`: a label says
+which options a part is for. The copy in your app's `docs/` folder has only the parts for yours.
 `ApiHost` stands for your app's name.
 :::
 
@@ -24,17 +24,12 @@ It starts, in order:
 3. **The API** on http://localhost:5133 once the database is up, as `dotnet run` would.
 4. **The Vite dev server** on http://localhost:5173 once the API is healthy. Open the app there.
 
-::: info With accounts
 It also opens the **Aspire dashboard** (the address is printed, with a login token). Every part's
 logs are there, and the API's traces and metrics: Aspire sets `OTEL_EXPORTER_OTLP_ENDPOINT`, which
 the app's OpenTelemetry set-up (`src/ApiHost/Observability/`) already sends to.
-Mailpit's address is listed with the resources.
-:::
 
-::: info Without accounts
-It also opens the **Aspire dashboard** (the address is printed, with a login token). Every part's
-logs are there, and the API's traces and metrics: Aspire sets `OTEL_EXPORTER_OTLP_ENDPOINT`, which
-the app's OpenTelemetry set-up (`src/ApiHost/Observability/`) already sends to.
+::: info With accounts
+Mailpit's address is listed with the resources.
 :::
 
 `docker compose up -d` and `dotnet run --project src/ApiHost` still work as the README describes;

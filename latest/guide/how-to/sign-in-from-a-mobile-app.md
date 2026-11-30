@@ -3,9 +3,9 @@ url: /saas-starter/latest/guide/how-to/sign-in-from-a-mobile-app.md
 ---
 # Sign in from a mobile or desktop app
 
-::: tip One page for every option
-This page covers every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`.
-A label says which options a part is for; the copy in your app's `docs/` folder has only yours.
+::: tip What this page covers
+Every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`: a label says
+which options a part is for. The copy in your app's `docs/` folder has only the parts for yours.
 `ApiHost` stands for your app's name.
 :::
 
@@ -43,8 +43,8 @@ in plain preferences or files.
   app (or a recovery code), and send both within five minutes:
   `POST /api/auth/two-factor` with `{ "ticket": "...", "code": "123456" }`, which returns the
   tokens. A wrong code answers 401, and counts towards the lockout.
-* **"A new sign-in to your account":** signing in sets a `known_device` cookie, and a sign-in
-  without it is emailed to the user as a new device. Keep the cookies the API sets (a cookie
+* **"A new sign-in to your account":** signing in sets a `__Secure-known_device` cookie, and a
+  sign-in without it is emailed to the user as a new device. Keep the cookies the API sets (a cookie
   container on the HTTP client) so the user isn't emailed each time the app signs in.
 
 ## Refreshing
@@ -65,7 +65,9 @@ ended (signed out, the password changed, the account locked or deleted): delete 
 and show the sign-in screen.
 
 Refresh tokens last `Jwt:RefreshTokenLifetimeDays` (14 by default) and each refresh starts the
-period again, so an app that's opened at least that often stays signed in.
+period again, so an app that's opened at least that often stays signed in, until the session
+reaches `Jwt:SessionLifetimeDays` (30 by default; 0 for no limit). Then the refresh answers 401 and
+the user signs in again.
 
 ### When a refresh's response is lost
 

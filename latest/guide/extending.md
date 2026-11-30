@@ -3,9 +3,9 @@ url: /saas-starter/latest/guide/extending.md
 ---
 # Where to add things
 
-::: tip One page for every option
-This page covers every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`.
-A label says which options a part is for; the copy in your app's `docs/` folder has only yours.
+::: tip What this page covers
+Every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`: a label says
+which options a part is for. The copy in your app's `docs/` folder has only the parts for yours.
 `ApiHost` stands for your app's name.
 :::
 
@@ -43,9 +43,11 @@ that file.
 | Request validation | An `AbstractValidator<TRequest>` next to the request record: it runs before the endpoint |
 | Background work and events | Return a message from an endpoint (it goes through the outbox), and handle it in a class whose name ends in `Handler` |
 | Scheduled work | `OutgoingMessages.Delay(message, delay)`, returned from the endpoint (`Features/Todos/RemindTodoEndpoint.*.cs`) |
-| Stored data | Marten: a document class, with `opts.Schema.For<T>()` in `Data/Marten/MartenPersistence.cs` for its indexes. EF Core: a `DbSet` in `Data/EfCore/AppDbContext.cs`, then a [migration](./how-to/add-a-migration.md) |
+|  Stored data | A document class, with `opts.Schema.For<T>()` in `Data/Marten/MartenPersistence.cs` for its indexes; Marten creates the table |
+|  Stored data | A `DbSet` in `Data/EfCore/AppDbContext.cs`, then a [migration](./how-to/add-a-migration.md) |
 | Health checks | `AddHealthChecks()` in `Program.cs`, tagged `ready` if the app can't serve without it ([observability](./observability.md)) |
 | Other sites the page may use | `ContentSources` in `Security/SecurityHeaders.cs`, the Content-Security-Policy's origins |
+| Server-rendered public pages | Map them as usual (`MapGet`, Razor components): they take their paths ahead of the React app, with their own status codes, and can set their own Content-Security-Policy. List them in `sitemap.xml` with an `ISitemapSource` (`ClientApp/ClientAppHosting.cs`) |
 |  Who may call an endpoint | `[Authorize]`, or `[Authorize(Roles = AppRoles.Admin)]`; new roles in `Identity/AppRoles.cs` ([add a role](./how-to/add-a-role.md)) |
 |  The signed-in user | A `ClaimsPrincipal` parameter, and `user.GetUserId()` |
 
@@ -61,7 +63,7 @@ that file.
 | An account email | A message and a handler like those in `Identity/Email/AccountEmails.cs` |
 | A security email | A value in `SecurityChange`, and return a `SendSecurityNotice` (`Identity/Email/SecurityNotices.cs`) |
 | Data in "Download your data" | An `IPersonalDataSource`, registered with the feature's services ([download your data](./accounts.md#download-your-data)) |
-| Cleaning up when an account is deleted | A handler for `AccountDeleted` (`Features/Todos/DeleteTodosOfDeletedAccountHandler.*.cs`). All the handlers run in one transaction: with Marten, save in a session of your own (`store.LightweightSession()`), not the shared one |
+| Cleaning up when an account is deleted | A handler for `AccountDeleted` (`Features/Todos/DeleteTodosOfDeletedAccountHandler.*.cs`). Each handler runs, commits and retries on its own (`MultipleHandlerBehavior.Separated` in `Program.cs`), so one feature's failure doesn't undo another's clean-up |
 | A back office action | An endpoint with `[Authorize(Roles = AppRoles.Admin)]` that records itself with `IAuditLog.RecordAsync` (`Features/Admin/ManageUserEndpoints.cs`) |
 :::
 
@@ -73,6 +75,7 @@ that file.
 |---|---|
 | Data that belongs to an organisation | Tenanted data, like the Todos: Wolverine passes the organisation as the tenant ([organisations](./accounts.md#organisations)) |
 | Cleaning up when an organisation is deleted | A handler for `OrganisationDeleted` (`Features/Todos/DeleteTodosOfDeletedOrganisationHandler.*.cs`) |
+| Another way to find a request's organisation | An `ITenantResolver`, registered as a singleton (`Organisations/TenantResolution.cs`): asked after the access token's, such as by host name for an organisation's public site |
 | Organisation data in the owners' export | An `IOrganisationDataSource` |
 | A feature flag or a limit for plans | The plan catalogue ([plans, trials and limits](./billing.md#adding-a-feature-or-a-limit)) |
 | An event other programs can subscribe to | A webhook event type ([integrations](./integrations.md)) |
@@ -96,7 +99,7 @@ A shared library (for example, a kit of public pages several apps use) adds itse
   otherwise. Add `opts.Discovery.IncludeAssembly(typeof(SomeTypeInTheLibrary).Assembly)` in
   `UseWolverine` in `Program.cs`.
 * **Its services:** one `Add<Library>()` extension, called from `Program.cs`.
-* **Its data:** Marten documents need nothing more; with EF Core, the library's entities need a
-  place in `AppDbContext` and migrations in the app.
+* &#x20;**Its data:** Marten documents need nothing more.
+* &#x20;**Its data:** the library's entities need a place in `AppDbContext`, and migrations in the app.
 * **Its pages:** React pages are copied into the client, or published as an npm package the client
   imports.

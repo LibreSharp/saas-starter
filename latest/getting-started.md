@@ -6,7 +6,8 @@ url: /saas-starter/latest/getting-started.md
 The template is on nuget.org as
 [LibreSharp.Templates.SaasStarter](https://www.nuget.org/packages/LibreSharp.Templates.SaasStarter).
 It creates a complete app that you then own: there's no runtime package to update, and the code
-is yours to change.
+is yours to change. [Why this template](./why.md) says what it includes, compared with paid
+starter kits.
 
 ## What you need
 
@@ -31,7 +32,7 @@ git init && git add -A && git commit -m "Generated from LibreSharp.Templates.Saa
 | To | Run |
 |---|---|
 | Update the template to the latest version | `dotnet new update` |
-| Install a specific version | `dotnet new install LibreSharp.Templates.SaasStarter@0.8.0` |
+| Install a specific version | `dotnet new install LibreSharp.Templates.SaasStarter@0.10.0` |
 | See the template's options | `dotnet new saas-starter --help` |
 | Uninstall it | `dotnet new uninstall LibreSharp.Templates.SaasStarter` |
 
@@ -41,7 +42,7 @@ the template works best when that first commit is in your history.
 ## Run it
 
 ```bash
-docker compose up -d                 # PostgreSQL and Mailpit
+docker compose up -d                 # PostgreSQL (and, with accounts, Mailpit)
 dotnet run --project src/MyApp       # the API; leave it running
 ```
 
@@ -58,31 +59,26 @@ Development only, already confirmed and an admin, and the login form is filled i
 it under `DevelopmentUser` in `appsettings.Development.json` and in `src/Client/.env.development`.
 The emails the app sends in Development land in Mailpit at http://localhost:8025.
 
-With `--Aspire true`, `dotnet run --project src/MyApp.AppHost` starts all of it instead.
+With `--Aspire true`, `dotnet run --project src/MyApp.AppHost` starts all of it instead, once
+`npm install` has run in `src/Client` ([how](./guide/how-to/run-with-aspire.md)).
 
 If something doesn't start, [Troubleshooting](./guide/troubleshooting.md) has the usual causes,
 by the message you see.
 
 ## Choose the options
 
-| Option | Values | Default | |
-|---|---|---|---|
-| `--Persistence` | `marten`, `efcore` | `marten` | Marten (documents and event sourcing) or EF Core, both on PostgreSQL |
-| `--Auth` | `none`, `identity`, `saas` | `saas` | `identity`: accounts, with sign-in, passkeys, two-factor and a back office. `saas`: accounts plus organisations, with members, plans, trials, limits, Stripe billing and a back office for customers |
-| `--IncludeTests` | `true`, `false` | `true` | API tests against a real PostgreSQL, client unit tests and Playwright end-to-end tests |
-| `--Aspire` | `true`, `false` | `false` | An Aspire AppHost that starts everything for development |
-
-For example, an app with accounts but no organisations, on EF Core:
+The options decide what the app has: accounts, organisations and billing (`--Auth`), Marten or EF
+Core (`--Persistence`), the tests, and an Aspire AppHost. [Generate an app](./guide/generate.md)
+lists them all, with what each one gives you. For example, an app with accounts but no
+organisations, on EF Core:
 
 ```bash
 dotnet new saas-starter -n MyApp --Persistence efcore --Auth identity
 ```
 
-Keep a note of the options you chose (in the first commit's message, say): you'll need them to
-upgrade.
-
 ## Next
 
+* [Generate an app](./guide/generate.md): every option, and what each gives you.
 * [A generated app](./guide/overview.md): what's in it, how it's laid out, and common tasks.
 * [Architecture](./guide/architecture.md): the patterns the Todo example shows, and how to copy them.
 * [Tutorial: build a feature](./guide/tutorial.md): a Contacts feature from start to finish: its

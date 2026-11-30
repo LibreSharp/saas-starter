@@ -3,9 +3,9 @@ url: /saas-starter/latest/guide/file-storage.md
 ---
 # File storage
 
-::: tip One page for every option
-This page covers every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`.
-A label says which options a part is for; the copy in your app's `docs/` folder has only yours.
+::: tip What this page covers
+Every choice of `--Persistence`, `--Auth`, `--IncludeTests` and `--Aspire`: a label says
+which options a part is for. The copy in your app's `docs/` folder has only the parts for yours.
 `ApiHost` stands for your app's name.
 :::
 
@@ -72,21 +72,34 @@ public static Task<SignedUpload> Post(Guid reportId, IFileStorage storage, Cance
 
 ## Deleting an owner's files
 
-When a user, organisation or other owner is deleted, delete its files by publishing
-`DeleteStoredFiles` with its prefix from the handler that deletes its data, as
-`Pictures/PictureCleanup.cs` does for `AccountDeleted`:
+When an owner of files is deleted (a user, an organisation, a record with attachments), delete its
+files by publishing `DeleteStoredFiles` with its prefix from the handler that deletes its data.
+
+::: info With accounts
+`Pictures/PictureCleanup.cs` does this for `AccountDeleted`:
 
 ```csharp
 public static ValueTask Handle(AccountDeleted message, IMessageContext context)
     => context.PublishAsync(new DeleteStoredFiles($"users/{message.UserId}/"));
 ```
 
-Don't call `IFileStorage` in that handler. Wolverine runs every handler of one message as one
-chain, with one transaction and one retry policy, so a storage outage there would fail every
-feature's clean-up with it. `DeleteStoredFiles` is sent only once the data is deleted, and retried
-on its own (after 1 minute, 10 minutes, 1 hour and 6 hours) until the store answers. Publish it;
-don't return it from the handler: a message returned by one handler of a combined chain was
-dropped, along with the whole chain's work (see the note in `Storage/DeleteStoredFiles.cs`).
+:::
+
+::: info Without accounts
+For example, for a project whose files are under `projects/{id}/`:
+
+```csharp
+public static ValueTask Handle(ProjectDeleted message, IMessageContext context)
+    => context.PublishAsync(new DeleteStoredFiles($"projects/{message.ProjectId}/"));
+```
+
+:::
+
+Don't call `IFileStorage` in that handler. Each handler of a message runs on its own (its own
+transaction and retries; `MultipleHandlerBehavior.Separated` in `Program.cs`), but a storage outage
+there would still fail and repeat that feature's data clean-up with it. `DeleteStoredFiles` is
+sent only once the data is deleted, and retried on its own (after 1 minute, 10 minutes, 1 hour and
+6 hours) until the store answers.
 
 For a single file that's been replaced, delete it in the background the same way, once the change
 is saved, and check first that nothing uses it any more (`DeletePictureIfUnused` is an example).
@@ -110,6 +123,9 @@ database (see [deploy/README.md](./deploy-to-a-server.md)). Local disk only work
 of the app: with more, use S3 or Azure.
 
 ## S3-compatible storage
+
+Set these as environment variables, or in `deploy/.env` as `STORAGE_PROVIDER=S3` and the `S3_*`
+values:
 
 | Setting | Value |
 |---|---|
@@ -140,6 +156,9 @@ The app turns off the checksums that the AWS SDK adds to every request by defaul
 which many S3-compatible stores reject.
 
 ## Azure Blob Storage
+
+Set these as environment variables, or in `deploy/.env` as `STORAGE_PROVIDER=AzureBlob` and the
+`AZURE_STORAGE_*` values:
 
 | Setting | Value |
 |---|---|

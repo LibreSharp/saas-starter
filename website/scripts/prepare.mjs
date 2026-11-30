@@ -7,7 +7,7 @@
 //
 // Usage: node scripts/prepare.mjs [--source <template checkout>] [--version <tag>]
 // The source defaults to this repository; the version to DOCS_VERSION, else "main".
-import { promises as fs } from 'node:fs'
+import { promises as fs, existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { transform } from './conditionals.mjs'
@@ -41,6 +41,13 @@ async function files(dir, prefix = '') {
   return nested.flat()
 }
 
+// A file's name in the template: an app's Foo.cs may be Foo.Marten.cs and Foo.EfCore.cs there.
+function templateFile(p) {
+  if (!p.endsWith('.cs') || existsSync(path.join(source, p))) return p
+  const marten = p.replace(/\.cs$/, '.Marten.cs')
+  return existsSync(path.join(source, marten)) ? marten : p
+}
+
 // Links between the app's docs become links between pages; links to the app's other files go
 // to the template's source on GitHub, at this version.
 function rewriteLinks(text, appPath) {
@@ -56,7 +63,7 @@ function rewriteLinks(text, appPath) {
       if (!link.startsWith('.')) link = `./${link}`
     } else {
       const kind = path.posix.extname(resolved) ? 'blob' : 'tree'
-      link = `${REPO}/${kind}/${version}/${appToTemplate(resolved)}`
+      link = `${REPO}/${kind}/${version}/${templateFile(appToTemplate(resolved))}`
     }
     return `](${link}${hash ? `#${hash}` : ''})`
   })
@@ -104,6 +111,8 @@ for (const appPath of appDocs) {
   text = escapeForVue(rewriteLinks(text, appPath))
   // The note goes after the page's title.
   text = text.replace(/^(# .*\n)\n*/, `$1\n${note}\n`)
+  // The reference pages are generated from the code's comments, so there's no page to edit.
+  if (appPath.startsWith('docs/reference/')) text = `---\neditLink: false\n---\n\n${text}`
   await writePage(appToSite(appPath), text)
   sources[appToSite(appPath)] = appToTemplate(appPath)
 }

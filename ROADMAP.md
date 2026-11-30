@@ -83,11 +83,13 @@ features.
       client called endpoints those apps don't have (the token refresh without accounts, the
       organisation export without organisations), which only compiled against the template's
       full API types. Found by the tutorial's check, which regenerates them.
-- [ ] **Concepts:** how a request, the outbox and durable messages fit together; tenancy and how
-      the organisation travels through messages; the sign-in and token lifecycle; plans and
-      entitlements.
-- [ ] **Reference:** every configuration setting, endpoint and message in one place, generated
-      where possible (from the options classes and the OpenAPI document).
+- [x] **Reference** (`docs.app/reference/`): every configuration setting with its default, every
+      HTTP endpoint and who can call it, and every message handler and browser message, generated
+      from the source and its comments by `scripts/generate-reference.sh`, with template
+      conditions so each app lists only its own. CI fails when they're out of date.
+- [x] **Concepts,** in the guides where they're used: how messages are delivered (Architecture),
+      the token lifecycle (Accounts), tenancy through messages (Architecture), and plans and
+      entitlements (Plans, trials and limits).
 - [ ] **Troubleshooting:** the first-run problems people hit (Docker not running, a port in use,
       the wrong Node version, no emails in Mailpit, a 401 after changing the signing key), each
       with its symptom and fix.

@@ -77,6 +77,9 @@ Also check, when relevant:
   what to do with it: `<!-- file: path -->` (the block is the whole file) or
   `<!-- edit: path -->` (the block shows existing lines with new ones among them; see
   `scripts/apply-tutorial.mjs`).
+- **The reference pages** (`docs.app/reference/`) are generated from the source's settings,
+  endpoints and handlers, with their comments: run `scripts/generate-reference.sh` after changing
+  any of them (CI fails until you do). Don't edit the pages; edit the comments.
 - **Generated docs:** generate an app and read its `README.md` and `docs/`: no template markers
   left, and links resolve.
 - **The package:** `dotnet pack LibreSharp.Templates.SaasStarter.csproj -o /tmp/pack`,

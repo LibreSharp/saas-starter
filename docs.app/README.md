@@ -53,3 +53,10 @@ option, and how to upgrade to newer versions of the template.
 - [Change the JWT signing key](how-to/rotate-the-signing-key.md)
 - [Sign in from a mobile or desktop app](how-to/sign-in-from-a-mobile-app.md)
 <!--#endif -->
+
+## Reference
+
+- [Configuration](reference/configuration.md): every setting, with its default.
+- [HTTP endpoints](reference/endpoints.md): every endpoint, and who can call it.
+- [Messages](reference/messages.md): the background messages and their handlers, and what's sent
+  to browsers.

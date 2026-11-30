@@ -74,6 +74,29 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # The reference pages (docs.app/reference/) are generated from the source: they must be
+  # regenerated (scripts/generate-reference.sh) whenever settings, endpoints or handlers change.
+  reference:
+    name: Reference pages are up to date
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Regenerate and compare
+        run: |
+          scripts/generate-reference.sh
+          git diff --exit-code docs.app/reference \
+            || { echo "Run scripts/generate-reference.sh and commit the result."; exit 1; }
+
   # The tutorial (docs.app/tutorial.md) must keep working as the template changes: its code is
   # applied to a generated app, which must build, regenerate its API types and pass its tests.
   tutorial:

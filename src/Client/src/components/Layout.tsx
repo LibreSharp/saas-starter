@@ -28,11 +28,13 @@ export function Layout({ nav, actions }: { nav?: ReactNode; actions?: ReactNode 
     <div className="flex min-h-screen flex-col bg-muted/40">
       <PageMeta />
       <header className="border-b bg-background">
-        <div className="relative mx-auto flex max-w-3xl items-center gap-4 px-6 py-3">
+        {/* When the links and actions don't fit on one line (long names, a narrow screen), the
+            actions wrap onto a second line rather than overlap the links. */}
+        <div className="relative mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 px-6 py-3">
           <Link to="/" className="font-semibold">
             {appName}
           </Link>
-          <nav className="flex flex-1 items-center gap-1">{nav}</nav>
+          <nav className="flex grow items-center gap-1">{nav}</nav>
           {actions}
         </div>
       </header>

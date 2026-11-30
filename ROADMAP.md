@@ -41,15 +41,17 @@ billing records but no payment provider (see the
 - **Frontend:** React, Vite, TypeScript and Tailwind CSS, React Router and TanStack Query, with an
   API client generated from the OpenAPI document, and pre-rendered public pages. Single
   deployable: Kestrel serves the built client in production.
-- **Tests** (`--IncludeTests true`): xUnit, Alba and Testcontainers against a real Postgres,
+- **Tests** (`--IncludeTests true`): xUnit v3, Alba and Testcontainers against a real Postgres,
   covering the endpoints, auth, organisations, messaging, the event stream and SignalR; and
-  Playwright end-to-end tests against the published app.
+  Playwright end-to-end tests against the published app, with axe accessibility checks.
+- **Security and accessibility:** reviewed against OWASP ASVS level 2 (`docs.app/asvs.md`), with
+  security events in the logs; WCAG 2.2 AA on every page.
 - **Documentation in every generated app:** a README covering running, layout, patterns,
   adding a feature, common tasks and deployment, tailored to the chosen options.
 - **Requests to try in your IDE:** a `.http` file with the app's requests (login first with
   accounts), each reusing earlier responses such as the new Todo's id.
 - **CI:** all 12 option combinations (8 before v0.4.0) on every push: build, tests, and a Production publish
-  that is started and called.
+  that is started and called; and known vulnerabilities in NuGet and npm packages, weekly too.
 
 ## Next
 
@@ -57,7 +59,49 @@ The road to 1.0. The big, breaking changes ship in 0.x releases first, each with
 guide, so any problems they cause can still be fixed with another 0.x release. 1.0 then changes
 almost nothing: it's the promise, made once those releases have shown that the upgrade path works.
 
-### v0.10.0: foundations, security and accessibility
+**Paused after v0.10.0 (30 November 2026)** while a product is built on the template. What that
+product needs, and what building it shows is missing or awkward, decides what v0.11.0 holds, as
+the principle that items come from real use asks.
+
+### v0.11.0: ready for everyone
+
+What apps outside English-speaking countries need from the start, and the Critter Stack's next
+major versions. If translations turn out large, they become v0.12.0 on their own.
+
+- [ ] **Translations,** in the client (react-i18next) and the server (emails and notifications in
+      the recipient's language and time zone), under "Wanted by apps". Moving every string of
+      the UI into resource files after 1.0 would make one huge patch for every app; done before,
+      apps start that way.
+- [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track") once they're released; release
+      candidates as of 30 November 2026 (Wolverine 7.0.0-rc.1, Marten 10.0.0-rc.3). Handlers
+      already have separate chains, and query values that don't parse already answer 400 (both
+      Wolverine 7's defaults).
+
+### v1.0.0: stable
+
+A promise rather than a feature: an app built on the template can keep taking new versions
+without being rewritten. Nothing new goes in; fixes only.
+
+- [ ] **A real app in production on the template,** upgraded from v0.9.0 through v0.11.0 (or
+      later) with `upgrade-patch.sh` and the guides. The principle that items come from real use
+      applies to 1.0 too: it's the evidence that the upgrade path works outside this repository.
+- [ ] **What "stable" means, written down** (`docs/versioning.md`): semantic versioning for the
+      template; what counts as a breaking change (setting names, endpoints and their bodies,
+      message names, the folders and types the docs tell apps to use, database migrations); and
+      that a breaking change comes in a major version, or a minor one with an upgrade guide and
+      the old way kept working for one version where that's possible.
+- [ ] **Housekeeping:** the `LibreSharp.` package ID prefix reserved on nuget.org, and
+      `dotnet new search saas-starter` finding the template.
+
+Not for 1.0: a native mobile app (see "Decisions"), and the building blocks under "Wanted by
+apps" other than translations. They don't change what apps already have, so they can come in
+1.x as real apps need them.
+
+## Released
+
+Newest first. Every item in a released version is done; what is still to do is under "Backlog".
+
+### v0.10.0: foundations, security and accessibility (released 30 November 2026)
 
 The changes that would break every app if they came after 1.0, and what apps that must pass a
 security or accessibility review need from the start. WolverineFx 7 and Marten 10 were planned
@@ -108,46 +152,15 @@ here, but are still release candidates (30 November 2026), so they move to v0.11
       and its menus. It found the avatars' initials and links in text that relied on colour
       alone; a skip link now leads past the header.
 - [x] **Package updates:** WolverineFx 6.66, Marten 9.64, and Node.js 26 (the current LTS) in CI.
+- [x] **Documentation reviewed:** every file path, setting, endpoint and code name in the app's
+      docs checked against apps generated in all six combinations, and each page against the code;
+      what was wrong for some options, or out of date, fixed. The site opens the guide with
+      **Generate an app** (every option, with a card per `--Auth` choice), "A generated app" no
+      longer repeats the README's app-only sections, **Add a feature** is a how-to rather than a
+      checklist, and the conversion of the template's conditions no longer repeats paragraphs in
+      every box.
 - [x] **Upgrade guides start here:** the v0.8.0 and v0.9.0 guides are gone, as no apps were built
       on those versions; their release notes remain.
-
-### v0.11.0: ready for everyone
-
-What apps outside English-speaking countries need from the start, and the Critter Stack's next
-major versions. If translations turn out large, they become v0.12.0 on their own.
-
-- [ ] **Translations,** in the client (react-i18next) and the server (emails and notifications in
-      the recipient's language and time zone), under "Wanted by apps". Moving every string of
-      the UI into resource files after 1.0 would make one huge patch for every app; done before,
-      apps start that way.
-- [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track") once they're released; release
-      candidates as of 30 November 2026 (Wolverine 7.0.0-rc.1, Marten 10.0.0-rc.3). Handlers
-      already have separate chains, and query values that don't parse already answer 400 (both
-      Wolverine 7's defaults).
-
-### v1.0.0: stable
-
-A promise rather than a feature: an app built on the template can keep taking new versions
-without being rewritten. Nothing new goes in; fixes only.
-
-- [ ] **A real app in production on the template,** upgraded from v0.9.0 through v0.11.0 (or
-      later) with `upgrade-patch.sh` and the guides. The principle that items come from real use
-      applies to 1.0 too: it's the evidence that the upgrade path works outside this repository.
-- [ ] **What "stable" means, written down** (`docs/versioning.md`): semantic versioning for the
-      template; what counts as a breaking change (setting names, endpoints and their bodies,
-      message names, the folders and types the docs tell apps to use, database migrations); and
-      that a breaking change comes in a major version, or a minor one with an upgrade guide and
-      the old way kept working for one version where that's possible.
-- [ ] **Housekeeping:** the `LibreSharp.` package ID prefix reserved on nuget.org, and
-      `dotnet new search saas-starter` finding the template.
-
-Not for 1.0: a native mobile app (see "Decisions"), and the building blocks under "Wanted by
-apps" other than translations. They don't change what apps already have, so they can come in
-1.x as real apps need them.
-
-## Released
-
-Newest first. Every item in a released version is done; what is still to do is under "Backlog".
 
 ### v0.9.0: documentation (released 30 November 2026)
 
@@ -769,6 +782,11 @@ What `docs.app/asvs.md` marks "Partly" that the template could do, if apps ask:
       tokens, which another site's page doesn't have.
 - [ ] **A default rate limit per user** on every endpoint, not only those that send email or check
       passwords (2.4.1).
+- [ ] **Data Protection keys in PostgreSQL without accounts** (`--Auth none`): apps with accounts
+      keep them in the database, but apps without keep them in the container, so a restart or a
+      second instance invalidates signed file URLs and upload tokens (short-lived, so little is
+      lost). Decide whether every app should store them in PostgreSQL. Noted in
+      `docs.app/deployment.md` and `asvs.md` (11.1.1).
 
 ### Frontend quality (any time)
 

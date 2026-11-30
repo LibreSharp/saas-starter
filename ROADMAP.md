@@ -108,6 +108,8 @@ here, but are still release candidates (30 November 2026), so they move to v0.11
       and its menus. It found the avatars' initials and links in text that relied on colour
       alone; a skip link now leads past the header.
 - [x] **Package updates:** WolverineFx 6.66, Marten 9.64, and Node.js 26 (the current LTS) in CI.
+- [x] **Upgrade guides start here:** the v0.8.0 and v0.9.0 guides are gone, as no apps were built
+      on those versions; their release notes remain.
 
 ### v0.11.0: ready for everyone
 

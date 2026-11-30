@@ -189,10 +189,10 @@ function PasswordSection() {
           <Input type="password" required autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
         </Field>
         <Field label="New password">
-          <Input type="password" required autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+          <Input type="password" required autoComplete="new-password" minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
         </Field>
         <Field label="Confirm new password">
-          <Input type="password" required autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+          <Input type="password" required autoComplete="new-password" minLength={8} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
         </Field>
         {mismatch && <p role="alert" className="text-sm text-destructive">The new passwords don't match.</p>}
         <Result error={change.error} success={change.isSuccess && 'Password changed. Your other sessions have been signed out.'} />

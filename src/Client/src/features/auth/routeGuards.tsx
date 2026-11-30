@@ -55,7 +55,7 @@ function RequireAdminTwoFactor() {
         <p className="text-muted-foreground">
           The back office needs two-factor authentication on your account. Set it up in Settings, then come back here.
         </p>
-        <Link to="/settings" className="text-primary hover:underline">
+        <Link to="/settings" className="text-primary underline underline-offset-4">
           Go to Settings
         </Link>
       </div>

@@ -25,7 +25,7 @@ public class TwoFactorCodeRequestValidator : AbstractValidator<TwoFactorCodeRequ
 {
     public TwoFactorCodeRequestValidator()
     {
-        RuleFor(x => x.Code).NotEmpty().MaximumLength(20);
+        RuleFor(x => x.Code).NotEmpty().MaximumLength(40);
     }
 }
 

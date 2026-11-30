@@ -16,13 +16,13 @@ export function LoginPage() {
       title="Log in"
       footer={
         <>
-          <Link to="/forgot-password" className="text-primary hover:underline">
+          <Link to="/forgot-password" className="text-primary underline underline-offset-4">
             Forgot your password?
           </Link>
           {options.data?.allowRegistration !== false && (
             <p>
               No account?{' '}
-              <Link to="/register" className="text-primary hover:underline">
+              <Link to="/register" className="text-primary underline underline-offset-4">
                 Register
               </Link>
             </p>

@@ -24,7 +24,7 @@ export function UserOrganisations({ userId }: { userId: string }) {
       {organisations.data.map((organisation) => (
         <li key={organisation.id} className="flex items-center gap-2">
           <OrganisationAvatar size="sm" name={organisation.name} logoUrl={organisation.logoUrl} />
-          <Link to={`/admin/organisations/${organisation.id}`} className="text-primary hover:underline">
+          <Link to={`/admin/organisations/${organisation.id}`} className="text-primary underline underline-offset-4">
             {organisation.name}
           </Link>{' '}
           <span className="text-muted-foreground">({organisation.role})</span>

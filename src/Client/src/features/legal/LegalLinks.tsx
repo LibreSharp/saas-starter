@@ -16,7 +16,7 @@ export function LegalLinks() {
 
 export function LegalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} className="underline-offset-4 hover:underline" target="_blank" rel="noreferrer">
+    <a href={href} className="underline underline-offset-4" target="_blank" rel="noreferrer">
       {children}
     </a>
   )

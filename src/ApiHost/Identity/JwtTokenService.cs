@@ -74,5 +74,12 @@ public class JwtTokenService
         return Convert.ToHexString(bytes);
     }
 
-    public DateTimeOffset RefreshTokenExpiry() => DateTimeOffset.UtcNow.AddDays(_options.RefreshTokenLifetimeDays);
+    // A new refresh token's expiry: RefreshTokenLifetimeDays from now, but never after the session
+    // reaches SessionLifetimeDays.
+    public DateTimeOffset RefreshTokenExpiry(DateTimeOffset sessionStartedAtUtc)
+    {
+        var expiry = DateTimeOffset.UtcNow.AddDays(_options.RefreshTokenLifetimeDays);
+        var sessionEnd = sessionStartedAtUtc.AddDays(_options.SessionLifetimeDays);
+        return _options.SessionLifetimeDays > 0 && sessionEnd < expiry ? sessionEnd : expiry;
+    }
 }

@@ -56,7 +56,9 @@ ended (signed out, the password changed, the account locked or deleted): delete 
 and show the sign-in screen.
 
 Refresh tokens last `Jwt:RefreshTokenLifetimeDays` (14 by default) and each refresh starts the
-period again, so an app that's opened at least that often stays signed in.
+period again, so an app that's opened at least that often stays signed in, until the session
+reaches `Jwt:SessionLifetimeDays` (30 by default; 0 for no limit). Then the refresh answers 401 and
+the user signs in again.
 
 ### When a refresh's response is lost
 

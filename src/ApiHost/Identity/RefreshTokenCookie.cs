@@ -1,3 +1,5 @@
+using ApiHost.Security;
+
 namespace ApiHost.Identity;
 
 // Where a client keeps its refresh token, chosen by the client on each request:
@@ -12,6 +14,8 @@ namespace ApiHost.Identity;
 // The cookie is only read when the header is sent. A cross-site page can't add a custom header to
 // a request without a CORS preflight, which this API never allows, so the header is also what
 // stops cross-site requests from using the cookie (CSRF), on top of SameSite=Strict.
+//
+// Its name is __Secure-refresh_token over HTTPS (Security/SecureCookies.cs).
 public static class RefreshTokenCookie
 {
     public const string Name = "refresh_token";
@@ -30,20 +34,20 @@ public static class RefreshTokenCookie
     // asks for cookies.
     public static string? Read(HttpContext context, string? fromBody)
         => !string.IsNullOrEmpty(fromBody) ? fromBody
-            : IsRequested(context) ? context.Request.Cookies[Name]
+            : IsRequested(context) ? SecureCookies.Read(context, Name)
             : null;
 
     public static void Write(HttpContext context, string refreshToken, DateTimeOffset expiresAtUtc)
-        => context.Response.Cookies.Append(Name, refreshToken, Options(context, expiresAtUtc));
+        => SecureCookies.Write(context, Name, refreshToken, Options(context, expiresAtUtc));
 
     public static void Delete(HttpContext context)
-        => context.Response.Cookies.Delete(Name, Options(context, expiresAtUtc: null));
+        => SecureCookies.Delete(context, Name, Options(context, expiresAtUtc: null));
 
     private static CookieOptions Options(HttpContext context, DateTimeOffset? expiresAtUtc) => new()
     {
         HttpOnly = true,
         // Always over HTTPS, except plain-HTTP development (http://localhost).
-        Secure = context.Request.IsHttps || !context.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment(),
+        Secure = SecureCookies.IsSecure(context),
         SameSite = SameSiteMode.Strict,
         Path = Path,
         Expires = expiresAtUtc,

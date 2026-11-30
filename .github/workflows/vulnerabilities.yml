@@ -1,0 +1,62 @@
+# Fails when a package the template uses has a known vulnerability: the NuGet packages of a
+# generated app with every option (so every package is in it), and the npm packages of the client,
+# the end-to-end tests and the docs site. Runs as part of CI (so on every push and before a
+# release), and every week, since advisories are published for packages that haven't changed.
+# Dependabot (.github/dependabot.yml) opens the pull requests that fix them.
+name: Vulnerabilities
+
+on:
+  schedule:
+    - cron: '0 5 * * 1'   # Mondays, 05:00 UTC
+  workflow_dispatch:
+  workflow_call:   # run by ci.yml
+
+permissions:
+  contents: read
+
+jobs:
+  nuget:
+    name: NuGet packages have no known vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      # Marten and EF Core each bring their own packages; saas, the tests and Aspire bring the rest.
+      - name: Generate apps with every option, and list vulnerable packages
+        run: |
+          dotnet new install ./
+          found=0
+          for persistence in marten efcore; do
+            app="$RUNNER_TEMP/$persistence"
+            dotnet new saas-starter -n MyApp -o "$app" --Persistence $persistence --Auth saas --IncludeTests true --Aspire true
+            dotnet restore "$app/MyApp.slnx" > /dev/null
+            dotnet list "$app/MyApp.slnx" package --vulnerable --include-transitive | tee "$RUNNER_TEMP/$persistence.txt"
+            if grep -q "has the following vulnerable packages" "$RUNNER_TEMP/$persistence.txt"; then found=1; fi
+          done
+          exit $found
+
+  npm:
+    name: npm packages have no known vulnerabilities (high or critical)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: [src/Client, tests/e2e, website]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      # From the lock file, without installing. Moderate and low advisories are left to Dependabot,
+      # as they often concern build tools only and can wait for a release that fixes them.
+      - name: npm audit
+        working-directory: ${{ matrix.folder }}
+        run: npm audit --audit-level=high

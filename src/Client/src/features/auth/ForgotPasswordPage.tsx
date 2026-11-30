@@ -49,7 +49,7 @@ export function ForgotPasswordPage() {
           </Button>
         </form>
       )}
-      <Link to="/login" className="text-center text-sm text-primary hover:underline">
+      <Link to="/login" className="text-center text-sm text-primary underline underline-offset-4">
         Back to log in
       </Link>
     </AuthCard>

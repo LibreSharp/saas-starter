@@ -145,6 +145,7 @@
         "scripts/**",
         "nuget/**",
         "README.md",
+        "SECURITY.md",
         "LibreSharp.Templates.SaasStarter.csproj",
         ".git/**",
         "LICENSE",
@@ -153,6 +154,7 @@
         ".github/**",
         "src/ApiHost/data/**"
       ],
+      "copyOnly": [ "src/ApiHost/Identity/common-passwords.txt" ],
       "modifiers": [
         {
           "condition": "(true)",
@@ -226,6 +228,7 @@
             "tests/ApiHost.Tests/TwoFactorTests.cs",
             "tests/ApiHost.Tests/SessionTests.cs",
             "tests/ApiHost.Tests/AccountProtectionTests.cs",
+            "tests/ApiHost.Tests/PasswordRulesTests.cs",
             "tests/ApiHost.Tests/FakePwnedPasswords.cs",
             "tests/ApiHost.Tests/AdminEndpointsTests.cs",
             "tests/ApiHost.Tests/ExternalLoginTests.cs",

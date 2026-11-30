@@ -1,4 +1,5 @@
 using ApiHost.Identity.Email;
+using ApiHost.Security;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace ApiHost.Identity;
@@ -13,6 +14,7 @@ namespace ApiHost.Identity;
 // keep them signed in.
 public class KnownDevices(IDataProtectionProvider dataProtection, IConfiguration configuration)
 {
+    // __Secure-known_device over HTTPS (Security/SecureCookies.cs).
     public const string CookieName = "known_device";
 
     // Sent to sign-in and registration only (/api/auth/...).
@@ -39,10 +41,10 @@ public class KnownDevices(IDataProtectionProvider dataProtection, IConfiguration
     public void Remember(ApplicationUser user, HttpContext httpContext)
     {
         var accounts = Remembered(httpContext).Where(id => !string.Equals(id, user.Id, StringComparison.Ordinal)).Prepend(user.Id).Take(MaxAccounts);
-        httpContext.Response.Cookies.Append(CookieName, _protector.Protect(string.Join('\n', accounts)), new CookieOptions
+        SecureCookies.Write(httpContext, CookieName, _protector.Protect(string.Join('\n', accounts)), new CookieOptions
         {
             HttpOnly = true,
-            Secure = httpContext.Request.IsHttps || !httpContext.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment(),
+            Secure = SecureCookies.IsSecure(httpContext),
             // Lax, not Strict: Google and GitHub send the browser back to sign in from their site.
             SameSite = SameSiteMode.Lax,
             Path = CookiePath,
@@ -53,7 +55,7 @@ public class KnownDevices(IDataProtectionProvider dataProtection, IConfiguration
 
     private string[] Remembered(HttpContext httpContext)
     {
-        var cookie = httpContext.Request.Cookies[CookieName];
+        var cookie = SecureCookies.Read(httpContext, CookieName);
         if (string.IsNullOrEmpty(cookie))
         {
             return [];

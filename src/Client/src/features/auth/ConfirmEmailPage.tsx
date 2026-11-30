@@ -56,7 +56,7 @@ export function ConfirmEmailPage() {
       success={
         <>
           <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">Your email address is confirmed.</p>
-          <Link to="/login" className="text-sm text-primary hover:underline">
+          <Link to="/login" className="text-sm text-primary underline underline-offset-4">
             Log in
           </Link>
         </>
@@ -91,7 +91,7 @@ export function ConfirmEmailChangePage() {
           <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">
             Your email address is now {email}. Use it to log in.
           </p>
-          <Link to={isAuthenticated ? '/settings' : '/login'} className="text-sm text-primary hover:underline">
+          <Link to={isAuthenticated ? '/settings' : '/login'} className="text-sm text-primary underline underline-offset-4">
             {isAuthenticated ? 'Back to settings' : 'Log in'}
           </Link>
         </>

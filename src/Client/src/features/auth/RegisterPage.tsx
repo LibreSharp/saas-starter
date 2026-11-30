@@ -14,7 +14,7 @@ export function RegisterPage() {
       <AuthCard
         title="Create an account"
         footer={
-          <Link to="/login" className="text-primary hover:underline">
+          <Link to="/login" className="text-primary underline underline-offset-4">
             Log in
           </Link>
         }
@@ -30,7 +30,7 @@ export function RegisterPage() {
       footer={
         <p>
           Already have an account?{' '}
-          <Link to="/login" className="text-primary hover:underline">
+          <Link to="/login" className="text-primary underline underline-offset-4">
             Log in
           </Link>
         </p>

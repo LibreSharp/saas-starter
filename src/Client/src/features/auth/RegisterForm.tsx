@@ -63,6 +63,7 @@ export function RegisterForm({ onSuccess }: { onSuccess?: (email: string) => voi
         aria-label="Password"
         placeholder="Password"
         autoComplete="new-password"
+        minLength={8}
         value={password}
         onChange={(event) => setPassword(event.target.value)}
       />

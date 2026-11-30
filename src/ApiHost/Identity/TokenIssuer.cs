@@ -1,6 +1,7 @@
 #if (Saas)
 using ApiHost.Organisations;
 #endif
+using ApiHost.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 
@@ -21,7 +22,8 @@ public class TokenIssuer(
 #if (Saas)
     OrganisationAccess organisations,
 #endif
-    IOptionsSnapshot<AccountOptions> accountOptions)
+    IOptionsSnapshot<AccountOptions> accountOptions,
+    ILogger<SecurityEvents> logger)
 {
     // A new session.
     public Task<LoginResponse> IssueAsync(ApplicationUser user, CancellationToken cancellationToken)
@@ -75,7 +77,8 @@ public class TokenIssuer(
             await refreshTokenStore.RevokeAsync(replacing, refreshTokenHash, cancellationToken);
         }
 
-        var refreshTokenExpiresAtUtc = tokenService.RefreshTokenExpiry();
+        var sessionStartedAtUtc = session is null ? DateTimeOffset.UtcNow : session.SessionStart();
+        var refreshTokenExpiresAtUtc = tokenService.RefreshTokenExpiry(sessionStartedAtUtc);
         await refreshTokenStore.StoreAsync(new RefreshToken
         {
             Id = Guid.NewGuid(),
@@ -84,12 +87,17 @@ public class TokenIssuer(
             CreatedAtUtc = DateTimeOffset.UtcNow,
             ExpiresAtUtc = refreshTokenExpiresAtUtc,
             SessionId = sessionId,
-            SessionStartedAtUtc = session is null ? DateTimeOffset.UtcNow : session.SessionStart(),
+            SessionStartedAtUtc = sessionStartedAtUtc,
             UserAgent = session is null ? KnownDevices.UserAgentOf(httpContext) : session.UserAgent,
 #if (Saas)
             OrganisationId = organisation,
 #endif
         }, cancellationToken);
+
+        if (session is null)
+        {
+            SecurityEvents.SignedIn(logger, user.Id, sessionId, httpContext?.Request.Path.Value ?? "");
+        }
 
         // A browser: the refresh token goes in its HttpOnly cookie, out of reach of page scripts.
         if (RefreshTokenCookie.IsRequested(httpContext))

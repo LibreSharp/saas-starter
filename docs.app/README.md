@@ -29,6 +29,7 @@ option, and how to upgrade to newer versions of the template.
 - [Analytics and cookie consent](analytics.md): Google Tag Manager behind a consent banner, and
   adding Google Analytics, Datadog or Rollbar.
 - [Security](security.md): what the app does to protect users and data, and what's left to you.
+  [OWASP ASVS level 2](asvs.md) maps it to the standard, requirement by requirement.
 - [Testing](testing.md): the test suites, how to run them, and how to add tests.
 - [Observability](observability.md): health checks, traces, metrics and logs.
 - [Deployment](deployment.md): publishing, configuration, and running in production. For a

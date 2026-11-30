@@ -37,8 +37,12 @@ public class DevelopmentUserSeeder(
             return;
         }
 
-        // Already confirmed, so it can log in without opening a confirmation email.
-        var result = await userManager.CreateAsync(new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true }, password);
+        // Already confirmed, so it can log in without opening a confirmation email. Its password is
+        // published and easy to type, so it's set without the rules for new passwords (which would
+        // refuse it), on this development-only user.
+        var user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true };
+        user.PasswordHash = userManager.PasswordHasher.HashPassword(user, password);
+        var result = await userManager.CreateAsync(user);
         if (!result.Succeeded)
         {
             throw new InvalidOperationException(

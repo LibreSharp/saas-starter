@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
@@ -31,11 +32,29 @@ public class TwoFactorTests
 
     private static string NewEmail() => $"{Guid.NewGuid():N}@example.com";
 
+    // A code works only once (ApplicationUserManager), so each call for a key gives a code for a
+    // different 30-second step, as an app shows a new code every 30 seconds: counted from the step
+    // of the key's first code, so two calls never land on the same step, and within the minute
+    // either side that Identity accepts.
+    private static readonly int[] StepsAfterFirst = [0, 1, -1, 2];
+    private static readonly ConcurrentDictionary<string, (long FirstStep, int Given)> CodesGiven = new(StringComparer.Ordinal);
+
+    private static string Code(string sharedKey)
+    {
+        // The key as the app shows it (groups of four) or not: the same key.
+        var key = sharedKey.Replace(" ", string.Empty, StringComparison.Ordinal).ToUpperInvariant();
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30;
+        var (firstStep, given) = CodesGiven.AddOrUpdate(key, (now, 0), (_, codes) => (codes.FirstStep, codes.Given + 1));
+        return CodeAt(sharedKey, firstStep + StepsAfterFirst[given % StepsAfterFirst.Length]);
+    }
+
     // RFC 6238, as authenticator apps work it out: HMAC-SHA1 of the 30-second step since 1970.
-    private static string Code(string sharedKey, TimeSpan? offset = null)
+    private static string Code(string sharedKey, TimeSpan offset)
+        => CodeAt(sharedKey, (DateTimeOffset.UtcNow + offset).ToUnixTimeSeconds() / 30);
+
+    private static string CodeAt(string sharedKey, long step)
     {
         var key = Base32Decode(sharedKey.Replace(" ", string.Empty, StringComparison.Ordinal).ToUpperInvariant());
-        var step = (DateTimeOffset.UtcNow + (offset ?? TimeSpan.Zero)).ToUnixTimeSeconds() / 30;
         var counter = new byte[8];
         BinaryPrimitives.WriteInt64BigEndian(counter, step);
         var hash = HMACSHA1.HashData(key, counter);
@@ -162,6 +181,29 @@ public class TwoFactorTests
         var tokens = (await SecondStepAsync(ticket, Code(key), HttpStatusCode.OK)).ReadAsJson<LoginResponse>()!;
 
         Assert.False(string.IsNullOrEmpty(tokens.AccessToken));
+    }
+
+    [Fact]
+    public async Task a_code_from_the_app_works_once()
+    {
+        var (email, _, key, _) = await UserWithTwoFactorAsync();
+        var code = Code(key);
+
+        await SecondStepAsync(await TicketAsync(email), code, HttpStatusCode.OK);
+        await SecondStepAsync(await TicketAsync(email), code, HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task recovery_codes_are_long_and_stored_only_as_hashes()
+    {
+        var (email, _, _, codes) = await UserWithTwoFactorAsync();
+
+        Assert.All(codes, code => Assert.Matches("^[A-Z2-9]{5}(-[A-Z2-9]{5}){4}$", code));
+        using var scope = _fixture.Host.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = (await users.FindByEmailAsync(email))!;
+        Assert.Equal(TwoFactor.RecoveryCodeCount, await users.CountRecoveryCodesAsync(user));
+        Assert.False((await users.RedeemTwoFactorRecoveryCodeAsync(user, ApplicationUserManager.HashRecoveryCode(codes[0]))).Succeeded);
     }
 
     [Fact]

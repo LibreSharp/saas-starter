@@ -111,7 +111,7 @@ export async function attachDownloadAndRemoveAFile(page: Page) {
 
   const contents = '%PDF-1.7 the quote'
   // The button opens the file input; Playwright fills it directly.
-  await expect(todo.getByRole('button', { name: `Attach a file to ${title}` })).toBeVisible()
+  await expect(todo.getByRole('button', { name: `Attach file to ${title}` })).toBeVisible()
   await todo.locator('input[type="file"]').setInputFiles({ name: 'Quote – March.pdf', mimeType: 'application/pdf', buffer: Buffer.from(contents) })
   const attachment = todo.getByRole('button', { name: 'Quote – March.pdf', exact: true })
   await expect(attachment).toBeVisible()

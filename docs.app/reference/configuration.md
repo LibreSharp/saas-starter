@@ -17,6 +17,7 @@ lists the ones to set in production.
 | `Accounts:AllowRegistration` | `bool` | `true` | When false, only people an admin invites can get an account (the admin page's Invite form). ([AccountOptions.cs](../../src/ApiHost/Identity/AccountOptions.cs)) |
 | `Accounts:AskForProductNews` | `bool` | `true` | When true, sign-up has an unticked "Send me product news" box, and Settings → Preferences a switch for it; the choice is kept in UserPreferences.ProductNews. Turn it off if the app doesn't send product news. ([AccountOptions.cs](../../src/ApiHost/Identity/AccountOptions.cs)) |
 | `Accounts:AuthAttemptsPerMinute` | `int` | `10` | Sign-in and account attempts (log in, register, password reset, two-factor codes and the like) allowed per client address per minute; more get 429 Too Many Requests. |
+| `Accounts:PasswordBlockedWords:0` | `IList<string>` |  | Words new passwords mustn't be built from, besides the user's email and the app's name: your product, company and brand names, for example (Identity/CommonPasswords.cs). ([AccountOptions.cs](../../src/ApiHost/Identity/AccountOptions.cs)) |
 | `Accounts:RejectBreachedPasswords` | `bool` | `false` | When true, new passwords that are known from data breaches are refused, checked with Have I Been Pwned without sending the password (Identity/BreachedPasswords.cs). Off by default, as it calls an outside service. ([AccountOptions.cs](../../src/ApiHost/Identity/AccountOptions.cs)) |
 | `Accounts:RequireTwoFactorForAdmins` | `bool` | `false` | When true, the Admin role only works for accounts protected by two-factor authentication (or that sign in only with passkeys): other admins' tokens leave the role out, so the back office refuses them until they set it up in Settings (Identity/TwoFactor.cs). ([AccountOptions.cs](../../src/ApiHost/Identity/AccountOptions.cs)) |
 | `Accounts:TwoFactorIssuer` | `string` | `ApiHost` | The name an authenticator app shows next to the account (two-factor authentication). ([AccountOptions.cs](../../src/ApiHost/Identity/AccountOptions.cs)) |
@@ -113,11 +114,12 @@ lists the ones to set in production.
 
 | Setting | Type | Default | Notes |
 |---|---|---|---|
-| `Jwt:AccessTokenLifetimeMinutes` | `int` | `15` |  ([JwtOptions.cs](../../src/ApiHost/Identity/JwtOptions.cs)) |
+| `Jwt:AccessTokenLifetimeMinutes` | `int` | `15` | How long an access token works. Nothing can revoke one before it expires, so keep it short. ([JwtOptions.cs](../../src/ApiHost/Identity/JwtOptions.cs)) |
 | `Jwt:Audience` | `string` | `ApiHost` |  ([JwtOptions.cs](../../src/ApiHost/Identity/JwtOptions.cs)) |
 | `Jwt:Issuer` | `string` | `ApiHost` |  ([JwtOptions.cs](../../src/ApiHost/Identity/JwtOptions.cs)) |
-| `Jwt:RefreshTokenLifetimeDays` | `int` | `14` |  ([JwtOptions.cs](../../src/ApiHost/Identity/JwtOptions.cs)) |
+| `Jwt:RefreshTokenLifetimeDays` | `int` | `14` | How long a session lasts unused: each refresh token expires this long after it was issued, and every refresh issues a new one. ([JwtOptions.cs](../../src/ApiHost/Identity/JwtOptions.cs)) |
 | `Jwt:RefreshTokenReuseGraceSeconds` | `int` | `30` | How long a rotated refresh token is still accepted (see RefreshEndpoint): two tabs refreshing at the same moment, or an app that lost the response to its refresh, aren't taken for a stolen token. 0 turns it off. ([JwtOptions.cs](../../src/ApiHost/Identity/JwtOptions.cs)) |
+| `Jwt:SessionLifetimeDays` | `int` | `30` | How long a session lasts at most, however often it's used: then the user signs in again (NIST SP 800-63B's 30 days for AAL1). 0 lets sessions last as long as they're used. ([JwtOptions.cs](../../src/ApiHost/Identity/JwtOptions.cs)) |
 | `Jwt:SigningKey` | `string` |  |  ([JwtOptions.cs](../../src/ApiHost/Identity/JwtOptions.cs)) |
 
 <!--#endif -->

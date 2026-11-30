@@ -111,15 +111,13 @@ The EF Core option has two migration folders, chosen by `Identity`:
 
 ## Things that have bitten us
 
-- **Wolverine combines every handler of one message into one chain** (WolverineFx 6's default,
-  `ClassicCombineIntoOneLogicalHandler`; Wolverine 7 removes it). The handlers of
-  `AccountDeleted` and `OrganisationDeleted` share one transaction and one error policy: a
-  `Configure(HandlerChain)` on one applies to all, and an exception in one rolls back them all.
-  Keep calls to outside services (file storage, payment providers) out of these chains, or make
-  them their own message. And publish follow-up messages from such a handler
-  (`IMessageContext.PublishAsync`) rather than returning them: a message returned by one handler
-  of `OrganisationDeleted` was dropped, and the whole message marked "discarded" with nothing
-  saved. `PictureTests` covers both.
+- **Each handler of a message has its own chain** (`MultipleHandlerBehavior.Separated`, since
+  v0.10.0; Wolverine 6 combined them by default, and Wolverine 7 drops that). The handlers of
+  `AccountDeleted` and `OrganisationDeleted` commit, fail and retry separately. With Marten, a
+  handler's session records the message as handled when it saves, so it can save only once: a
+  handler that saves several times (as `LeaveOrganisationsOfDeletedAccountHandler` does, through
+  `IOrganisationStore`) needs a scope of its own. Keep calls to outside services (file storage,
+  payment providers) in handlers of their own, so their retries don't repeat other work.
 
 - **Marten's event source generator** treats any class with `Create` or `Apply` methods as an
   event-sourced aggregate, and generates code that doesn't compile. Use other method names.

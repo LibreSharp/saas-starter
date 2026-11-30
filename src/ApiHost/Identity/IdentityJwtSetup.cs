@@ -112,13 +112,18 @@ public static class IdentityJwtSetup
         // Notifications in the header, emailed unless turned off (Notifications/).
         services.AddNotifications(configuration);
 
-        // Two-factor authentication's sign-in tickets (Identity/TwoFactor.cs).
+        // Two-factor authentication's sign-in tickets (Identity/TwoFactor.cs), and the codes used
+        // recently, which won't work again (ApplicationUserManager).
         services.AddSingleton<TwoFactorTickets>();
+        services.AddMemoryCache();
 
         // "A new sign-in to your account" emails (Identity/KnownDevices.cs).
         services.AddScoped<KnownDevices>();
 
-        // Refusing passwords known from data breaches, if turned on (Identity/BreachedPasswords.cs).
+        // Refusing the most common passwords, and ones made from the email or the app's name
+        // (Identity/CommonPasswords.cs); and those known from data breaches, if turned on
+        // (Identity/BreachedPasswords.cs).
+        services.AddScoped<IPasswordValidator<ApplicationUser>, CommonPasswordValidator>();
         services.AddBreachedPasswordCheck(configuration);
 
         // "Download your data" (DataExport/); each feature adds its section.
@@ -136,6 +141,17 @@ public static class IdentityJwtSetup
     private static void ConfigureIdentity(IdentityOptions options)
     {
         options.User.RequireUniqueEmail = true;
+
+        // Passwords: at least 8 characters, of any kind, and not one of the most common
+        // (CommonPasswordValidator). No rules about upper case, digits or symbols: they make
+        // passwords harder to remember, not to guess (NIST SP 800-63B, OWASP ASVS V6.2.5). There's
+        // no maximum length beyond the request's.
+        options.Password.RequiredLength = 8;
+        options.Password.RequireDigit = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Password.RequiredUniqueChars = 1;
 
         // Identity's schema with passkeys (the AspNetUserPasskeys table, with EF Core).
         options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
@@ -174,6 +190,8 @@ public static class IdentityJwtSetup
                     ValidateLifetime = true,
                     ValidateIssuerSigningKey = true,
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
+                    // Only the algorithm JwtTokenService signs with: never "none", and no other.
+                    ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
                     ClockSkew = TimeSpan.FromSeconds(30)
                 };
 

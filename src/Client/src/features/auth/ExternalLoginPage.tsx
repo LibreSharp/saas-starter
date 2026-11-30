@@ -56,7 +56,7 @@ export function ExternalLoginPage() {
       {error ? (
         <>
           <p role="alert" className="text-sm text-destructive">{error}</p>
-          <Link to="/login" className="text-sm text-primary hover:underline">Back to log in</Link>
+          <Link to="/login" className="text-sm text-primary underline underline-offset-4">Back to log in</Link>
         </>
       ) : (
         <p className="text-muted-foreground">One moment…</p>

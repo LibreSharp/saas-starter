@@ -28,9 +28,11 @@ test('reloading and new tabs stay signed in, and logging out in one tab signs ou
   await second.goto('/settings')
   await expect(second.getByRole('heading', { name: 'Settings' })).toBeVisible()
 
-  // Page scripts can't read the refresh token: it's in an HttpOnly cookie.
-  const cookie = (await context.cookies()).find((c) => c.name === 'refresh_token')
+  // Page scripts can't read the refresh token: it's in an HttpOnly, Secure cookie, whose
+  // __Secure- prefix means only HTTPS pages (and localhost) can set it.
+  const cookie = (await context.cookies()).find((c) => c.name === '__Secure-refresh_token')
   expect(cookie?.httpOnly).toBe(true)
+  expect(cookie?.secure).toBe(true)
   expect(cookie?.sameSite).toBe('Strict')
   expect(await first.evaluate(() => document.cookie)).not.toContain('refresh_token')
 

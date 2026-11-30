@@ -112,6 +112,14 @@ builder.Services.CritterStackDefaults(x =>
 
 builder.Services.AddWolverineHttp();
 
+// HTTPS only, outside Development: browsers are told to use HTTPS for this host and its subdomains
+// for a year (HSTS; sent over HTTPS only). Serve every subdomain over HTTPS before going live.
+builder.Services.AddHsts(options =>
+{
+    options.MaxAge = TimeSpan.FromDays(365);
+    options.IncludeSubDomains = true;
+});
+
 // Health checks for load balancers and container platforms: /health/live says the process is
 // running; /health/ready also checks that PostgreSQL is reachable. The connection string is read
 // when a check runs, so configuration supplied later (tests, environment variables) is used.
@@ -144,11 +152,13 @@ if (app.Environment.IsDevelopment())
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
-    // Tells browsers to use HTTPS for this site from now on (sent over HTTPS only).
     app.UseHsts();
 }
 
 app.UseSecurityHeaders();
+
+// Failed sign-ins, refused requests and rate limits in the logs (Security/SecurityEvents.cs).
+app.UseSecurityEventLogging();
 
 #if (Identity)
 app.UseAuthentication();
@@ -164,6 +174,10 @@ app.MapWolverineEndpoints(opts =>
 {
     // Run a request's validator before the endpoint; failures return 400 ProblemDetails.
     opts.UseFluentValidationProblemDetailMiddleware();
+
+    // A query value that doesn't parse (?page=abc for an int) answers 400 ProblemDetails, rather
+    // than running with the parameter's default (Wolverine 7's default).
+    opts.RejectUnparseableQueryValues = true;
 #if (Saas)
 
     // Multi-tenancy: each request works in one organisation, found by the app's ITenantResolvers

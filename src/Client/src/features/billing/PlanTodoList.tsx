@@ -41,7 +41,7 @@ export function PlanTodoList() {
       // Until the plan has loaded, offer reminders; the API refuses them if the plan doesn't include them.
       remindersEnabled={plan ? plan.features.includes('TodoReminders') : true}
       reminderUpsell={
-        <Link to="/pricing" className="text-sm text-muted-foreground hover:underline">
+        <Link to="/pricing" className="text-sm text-muted-foreground underline underline-offset-4">
           Reminders: upgrade
         </Link>
       }

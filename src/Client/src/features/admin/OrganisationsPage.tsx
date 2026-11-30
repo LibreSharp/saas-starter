@@ -45,7 +45,7 @@ export function OrganisationsPage() {
                   <TableCell>
                     <span className="inline-flex items-center gap-2 align-middle">
                       <OrganisationAvatar size="sm" name={organisation.name} logoUrl={organisation.logoUrl} />
-                      <Link to={`/admin/organisations/${organisation.id}`} className="font-medium text-primary hover:underline">
+                      <Link to={`/admin/organisations/${organisation.id}`} className="font-medium text-primary underline underline-offset-4">
                         {organisation.name}
                       </Link>
                     </span>

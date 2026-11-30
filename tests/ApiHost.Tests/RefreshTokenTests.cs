@@ -2,7 +2,9 @@ using System.Net;
 using Alba;
 using ApiHost.Features.Auth;
 using ApiHost.Identity;
+using ApiHost.Security;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 #if (IsMarten)
 using Marten;
 #elif (IsEfCore)
@@ -98,6 +100,50 @@ public class RefreshTokenTests(AppFixture fixture)
         Assert.Contains("samesite=strict", setCookie, StringComparison.Ordinal);
         Assert.Contains("path=/api", setCookie, StringComparison.Ordinal);
         Assert.Contains("expires=", setCookie, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task over_https_the_cookie_is_secure_and_prefixed_and_the_old_name_still_works()
+    {
+        var email = await NewUserAsync();
+        var secureName = SecureCookies.Prefix + RefreshTokenCookie.Name;
+        var login = await fixture.Host.Scenario(s =>
+        {
+            s.ConfigureHttpContext(context => context.Request.IsHttps = true);
+            s.Post.Json(new LoginRequest(email, Password)).ToUrl("/api/auth/login");
+            s.WithRequestHeader(CookieHeader, "true");
+            s.StatusCodeShouldBeOk();
+        });
+        var setCookie = login.Context.Response.Headers.SetCookie
+            .Single(c => c is not null && c.StartsWith($"{secureName}=", StringComparison.Ordinal))!;
+        Assert.Contains("secure", setCookie.ToLowerInvariant(), StringComparison.Ordinal);
+        var token = Uri.UnescapeDataString(setCookie.Split(';')[0][(secureName.Length + 1)..]);
+
+        // Apps before v0.10.0 set it without the prefix: still accepted, and replaced.
+        var refreshed = await fixture.Host.Scenario(s =>
+        {
+            s.ConfigureHttpContext(context => context.Request.IsHttps = true);
+            s.Post.Json(new RefreshRequest()).ToUrl("/api/auth/refresh");
+            s.WithRequestHeader("Cookie", $"{RefreshTokenCookie.Name}={token}");
+            s.WithRequestHeader(CookieHeader, "true");
+            s.StatusCodeShouldBeOk();
+        });
+        var cookies = refreshed.Context.Response.Headers.SetCookie.ToList();
+        Assert.Contains(cookies, c => c!.StartsWith($"{secureName}=", StringComparison.Ordinal));
+        Assert.Contains(cookies, c => c!.StartsWith($"{RefreshTokenCookie.Name}=;", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void a_session_ends_after_its_lifetime_however_often_it_is_refreshed()
+    {
+        var tokens = fixture.Host.Services.GetRequiredService<JwtTokenService>();
+        var options = fixture.Host.Services.GetRequiredService<IOptions<JwtOptions>>().Value;
+
+        var fresh = tokens.RefreshTokenExpiry(DateTimeOffset.UtcNow);
+        Assert.True(fresh - DateTimeOffset.UtcNow > TimeSpan.FromDays(options.RefreshTokenLifetimeDays - 1));
+
+        var started = DateTimeOffset.UtcNow.AddDays(-(options.SessionLifetimeDays - 1));
+        Assert.Equal(started.AddDays(options.SessionLifetimeDays), tokens.RefreshTokenExpiry(started));
     }
 
     [Fact]

@@ -152,7 +152,7 @@ export function CookieSettingsLink() {
   const options = useConsentOptions()
   if (!options.data?.googleTagManagerId) return null
   return (
-    <button type="button" className="underline-offset-4 hover:underline" onClick={openConsentSettings}>
+    <button type="button" className="underline underline-offset-4" onClick={openConsentSettings}>
       Cookie settings
     </button>
   )

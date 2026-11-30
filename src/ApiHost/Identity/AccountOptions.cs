@@ -26,6 +26,10 @@ public class AccountOptions
     // calls an outside service.
     public bool RejectBreachedPasswords { get; set; }
 
+    // Words new passwords mustn't be built from, besides the user's email and the app's name: your
+    // product, company and brand names, for example (Identity/CommonPasswords.cs).
+    public IList<string> PasswordBlockedWords { get; set; } = [];
+
     // When true, sign-up has an unticked "Send me product news" box, and Settings → Preferences a
     // switch for it; the choice is kept in UserPreferences.ProductNews. Turn it off if the app
     // doesn't send product news.

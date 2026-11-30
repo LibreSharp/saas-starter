@@ -372,6 +372,10 @@ digits every 30 seconds), used without cookies (`Identity/TwoFactor.cs`).
 - **Passkeys don't ask for a code:** a passkey is already two factors (the device, and the
   fingerprint, face or PIN that unlocks it).
 - **Wrong codes count towards the lockout**, the same as wrong passwords.
+- **Each code works once.** Identity accepts a code for a minute or so either side of its 30
+  seconds, for phones whose clocks drift; a code that has worked is refused after that, so one
+  seen over someone's shoulder is no use (`ApplicationUserManager`). Used codes are remembered in
+  memory, by each instance of the app.
 - **Using a recovery code is emailed,** with how many are left: whoever used it may have the
   password too.
 - **Changing it needs a code:** turning it off or getting new recovery codes needs a current code
@@ -382,9 +386,11 @@ digits every 30 seconds), used without cookies (`Identity/TwoFactor.cs`).
 - **The name in the authenticator app** is `Accounts:TwoFactorIssuer` (the app's name by default).
 - **Changing the email or deleting the account needs a code** as well as the password (see
   [Confirming it's you](#confirming-its-you)).
-- **Stored by Identity:** the authenticator key and the unused recovery codes are kept with the user
-  (with EF Core, in `AspNetUserTokens`; with Marten, on the user document). They're secrets, so
-  "Download your data" says only whether two-factor is on.
+- **Recovery codes** are five groups of five letters and digits (`ABCDE-FGHJK-...`, 125 random
+  bits), shown once and stored only as SHA-256 hashes.
+- **Stored by Identity:** the authenticator key and the unused recovery codes' hashes are kept with
+  the user (with EF Core, in `AspNetUserTokens`; with Marten, on the user document). They're
+  secrets, so "Download your data" says only whether two-factor is on.
 
 **Requiring it for admins:** with `Accounts:RequireTwoFactorForAdmins=true`, the Admin role only
 counts for admins whose account is protected: two-factor authentication is on, or they sign in only
@@ -392,7 +398,24 @@ with passkeys. Other admins' tokens leave the role out, so the API refuses their
 requests, and `/admin` asks them to set it up in Settings first. Turn it on in production once your
 admins have set it up.
 
-## Breached passwords
+## Passwords
+
+A new password (at sign-up, changing or resetting it, or accepting an invitation) needs at least 8
+characters, of any kind: no rules about upper case, digits or symbols, which make passwords harder
+to remember rather than to guess (NIST SP 800-63B). Paste and password managers work, and nothing
+is trimmed or changed. Instead, `Identity/CommonPasswords.cs` refuses:
+
+- the 10,000 most common passwords of 8 characters or more, in any case (`common-passwords.txt`,
+  from SecLists, MIT licence);
+- passwords made mostly of the user's email address, the app's name, or the words in
+  `Accounts:PasswordBlockedWords` (add your product and company names): taking those out must
+  leave at least 8 characters, so `MyApp2024!` is refused, but a long passphrase that contains the
+  app's name isn't.
+
+Passwords never expire: people change them when they want to, or when one turns out to be known
+(below). Change the length in `ConfigureIdentity` (`Identity/IdentityJwtSetup.cs`).
+
+### Breached passwords
 
 With `Accounts:RejectBreachedPasswords=true`, a new password (at sign-up, changing or resetting it,
 or accepting an invitation) is refused if it's known from a data breach, as NIST SP 800-63B

@@ -114,6 +114,12 @@ They check the home page, and that Todos are added, completed and shown live in 
 the API and the Vite dev server, then in `tests/e2e`: `E2E_BASE_URL=http://localhost:5173 npm test`.
 <!--#endif -->
 
+`specs/accessibility.spec.ts` checks every page against WCAG 2.2 AA with
+[axe](https://github.com/dequelabs/axe-core), in light and dark, and keyboard use of the header and
+its menus. Add each page you build to its lists. axe finds what can be checked automatically
+(contrast, names, labels, roles, headings), about half of what WCAG asks: also try new pages with
+only the keyboard, and with a screen reader.
+
 A failed test keeps a trace in `tests/e2e/test-results/`; open it with
 `npx playwright show-trace <path>/trace.zip`.
 <!--#endif -->

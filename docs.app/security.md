@@ -1,13 +1,16 @@
 # Security
 
 What the app does to protect its users and data, and what's left to you when you deploy it.
+[OWASP ASVS level 2](asvs.md) maps the same protections to the standard's requirements, one by
+one.
 
 ## Built in
 
 - **Browser security headers** on every response: a Content-Security-Policy that only allows
   scripts, styles and connections from the app's own origin, plus protections against MIME
   sniffing, framing (clickjacking) and leaking URLs in the Referer header
-  (`src/ApiHost/Security/SecurityHeaders.cs`). The app's pages start with a few inline scripts
+  (`src/ApiHost/Security/SecurityHeaders.cs`). API responses carry `Cache-Control: no-store`, so
+  browsers and proxies don't keep people's data. The app's pages start with a few inline scripts
   that the build writes; the policy allows exactly those, by their hashes, and no others
   (`src/ApiHost/ClientApp/ClientAppHosting.cs`). If you add a third-party script, font or
   analytics service, add its origin to the policy.
@@ -20,7 +23,8 @@ What the app does to protect its users and data, and what's left to you when you
   can't change which file it finishes (an encrypted upload token). See
   [File storage](file-storage.md).
 - **HTTPS only in production:** requests are redirected to HTTPS and browsers are told to keep
-  using it (HSTS).
+  using it, for the app's host and its subdomains, for a year (HSTS). Serve every subdomain over
+  HTTPS before going live.
 - **Development-only tools stay out of production:** the OpenAPI document and the API reference
   page (`/scalar`) are only served in Development, and the React app's scripts are served from the
   app itself, not a CDN.
@@ -30,11 +34,14 @@ What the app does to protect its users and data, and what's left to you when you
 
 ## Accounts and sign-in
 
-- **Passwords** are hashed by ASP.NET Core Identity and must meet its strength rules; they're
-  never logged or returned.
+- **Passwords** are hashed by ASP.NET Core Identity (PBKDF2) and never logged or returned. New
+  ones need 8 characters, of any kind, and mustn't be one of the 10,000 most common or made from
+  the email or the app's name ([details](accounts.md#passwords)).
 - **Short-lived access tokens, rotating refresh tokens.** Access tokens (signed JWTs) expire after
   a few minutes. Refresh tokens are stored only as hashes, replaced on every use, and reusing an
-  old one after a 30-second grace period (a sign it was stolen) signs the user out everywhere.
+  old one after a 30-second grace period (a sign it was stolen) signs the user out everywhere. A
+  session ends after 14 days unused, and 30 days after signing in however much it's used
+  (`Jwt:RefreshTokenLifetimeDays`, `Jwt:SessionLifetimeDays`).
 - **No token where page scripts can read it.** The browser keeps the access token in memory and
   the refresh token in an HttpOnly, Secure, `SameSite=Strict` cookie, never in `localStorage` or
   `sessionStorage`, so an injected script can't steal a session to use elsewhere. The API only
@@ -147,7 +154,8 @@ themselves (the theme), which needs no consent either:
 
 | What | Where | Why it needs no consent |
 |---|---|---|
-| `refresh_token` | HttpOnly cookie, sent only to `/api` | Keeps the user signed in: it's the session |
+| `__Secure-refresh_token` | HttpOnly cookie, sent only to `/api` | Keeps the user signed in: it's the session |
+| `__Secure-known_device` | HttpOnly cookie, sent only to `/api/auth`, encrypted | Recognises a device that signed in before, for the "new sign-in" email: a security measure |
 | `auth.signedIn` | `localStorage`, `1` or absent | Saves a request on page loads when nobody is signed in |
 | `theme` | `localStorage`, `light`, `dark` or absent | Remembers the theme the person picked in the footer |
 | `.AspNetCore.Correlation.*` | Cookie, during Google or GitHub sign-in only | Protects that sign-in against forgery |
@@ -183,4 +191,30 @@ do the job.
   state) are stored in PostgreSQL so they work across restarts and instances. Like the rest of
   your data they're unencrypted at rest: protect database access and backups.
 <!--#endif -->
-- Keep dependencies current: `.github/dependabot.yml` opens weekly update pull requests.
+- Keep dependencies current: `.github/dependabot.yml` opens weekly update pull requests. Check
+  for known vulnerabilities in CI too: `dotnet list package --vulnerable --include-transitive`
+  and `npm audit` (in `src/Client`).
+- Send the logs somewhere other than the server ([observability](observability.md)), so they
+  survive if the server doesn't.
+- Tell people how to report a vulnerability to you: a `SECURITY.md` in your repository, and a
+  [`security.txt`](https://securitytxt.org/) at `/.well-known/security.txt` (add it to
+  `src/Client/public/.well-known/`).
+
+## Security events in the logs
+
+`src/ApiHost/Security/SecurityEvents.cs` logs what you'd look for after an attack, with the
+user and the client's address (the request's trace ID and path are on every entry):
+
+<!--#if (Identity) -->
+- **Signed in** (Information, event 1001): the user, the new session, and the path that signed
+  them in (password, two-factor, passkey, Google or GitHub, an invitation).
+- **A replaced refresh token was used again** (Warning, 1003): it may have been stolen, so all
+  the user's sessions were ended.
+<!--#endif -->
+- **Refused** (Warning, 1002): a failed sign-in or other refusal from `/api/auth` (401, 403), any
+  request refused for lack of permission (403), and rate limits (429). A password sign-in that
+  goes on to ask for a two-factor code answers 403 too, so it's logged here, followed by "Signed
+  in" once the code is right.
+
+ASP.NET Core Identity adds its own, such as lockouts. Passwords, tokens and codes are never
+logged.

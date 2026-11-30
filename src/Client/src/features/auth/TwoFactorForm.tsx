@@ -47,10 +47,10 @@ export function TwoFactorForm({ ticket, onSuccess, onRestart }: { ticket: string
         required
         autoFocus
         aria-label={useRecoveryCode ? 'Recovery code' : 'Authentication code'}
-        placeholder={useRecoveryCode ? 'XXXXX-XXXXX' : '123456'}
+        placeholder={useRecoveryCode ? 'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX' : '123456'}
         autoComplete="one-time-code"
         inputMode={useRecoveryCode ? 'text' : 'numeric'}
-        maxLength={20}
+        maxLength={40}
         value={code}
         onChange={(event) => setCode(event.target.value)}
       />

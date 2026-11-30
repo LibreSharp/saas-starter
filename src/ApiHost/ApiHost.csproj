@@ -62,6 +62,14 @@
 <!--#endif -->
   </ItemGroup>
 
+<!--#if (Identity) -->
+  <ItemGroup>
+    <!-- The 10,000 most common passwords of 8 characters or more, which new passwords may not be
+         (Identity/CommonPasswords.cs). -->
+    <EmbeddedResource Include="Identity/common-passwords.txt" LogicalName="common-passwords.txt" />
+  </ItemGroup>
+
+<!--#endif -->
   <!--
     Pre-generated Wolverine code for production (TypeLoadMode.Static in Program.cs).
     `dotnet publish` regenerates it with `codegen write` and compiles it in, so it always matches

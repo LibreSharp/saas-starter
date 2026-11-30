@@ -83,7 +83,7 @@ function CreateAccount({ token }: { token: string }) {
     >
       <label className="block text-sm">
         <span className="mb-1 block text-muted-foreground">Choose a password</span>
-        <Input type="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <Input type="password" required autoComplete="new-password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
       </label>
       <Button type="submit" disabled={join.isPending}>
         Create account and join

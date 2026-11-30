@@ -102,6 +102,19 @@ public sealed class ClientAppHostingTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task pages_answer_only_get_and_head()
+    {
+        using var trace = new HttpRequestMessage(HttpMethod.Trace, "/todos");
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await _client.SendAsync(trace, TestContext.Current.CancellationToken)).StatusCode);
+
+        using var post = new HttpRequestMessage(HttpMethod.Post, "/no-such-page");
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await _client.SendAsync(post, TestContext.Current.CancellationToken)).StatusCode);
+
+        using var head = new HttpRequestMessage(HttpMethod.Head, "/todos");
+        Assert.Equal(HttpStatusCode.OK, (await _client.SendAsync(head, TestContext.Current.CancellationToken)).StatusCode);
+    }
+
+    [Fact]
     public async Task the_sitemap_lists_the_react_apps_public_pages_then_the_others()
     {
         var sitemap = await _client.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken);

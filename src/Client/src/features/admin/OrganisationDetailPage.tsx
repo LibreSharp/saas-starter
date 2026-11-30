@@ -86,12 +86,12 @@ function BillingSection({ organisation }: { organisation: Detail }) {
             <dt className="text-muted-foreground">Payment provider</dt>
             <dd className="flex gap-3">
               {b.customerUrl && (
-                <a href={b.customerUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+                <a href={b.customerUrl} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">
                   Customer
                 </a>
               )}
               {b.subscriptionUrl && (
-                <a href={b.subscriptionUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+                <a href={b.subscriptionUrl} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">
                   Subscription
                 </a>
               )}
@@ -200,7 +200,7 @@ function InvoicesSection({ organisation }: { organisation: Detail }) {
                 <TableCell>{day(invoice.createdAt)}</TableCell>
                 <TableCell>
                   {invoice.dashboardUrl ? (
-                    <a href={invoice.dashboardUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+                    <a href={invoice.dashboardUrl} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">
                       {invoice.number ?? invoice.id}
                     </a>
                   ) : (

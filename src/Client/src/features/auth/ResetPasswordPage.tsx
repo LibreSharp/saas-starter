@@ -40,7 +40,7 @@ export function ResetPasswordPage() {
     return (
       <AuthCard title="Reset your password">
         <p role="alert" className="text-sm text-destructive">This reset link is incomplete. Open the link from the email again.</p>
-        <Link to="/forgot-password" className="text-sm text-primary hover:underline">Request a new link</Link>
+        <Link to="/forgot-password" className="text-sm text-primary underline underline-offset-4">Request a new link</Link>
       </AuthCard>
     )
   }
@@ -53,6 +53,7 @@ export function ResetPasswordPage() {
           type="password"
           required
           autoComplete="new-password"
+          minLength={8}
           placeholder="New password"
           value={newPassword}
           onChange={(event) => setNewPassword(event.target.value)}
@@ -61,6 +62,7 @@ export function ResetPasswordPage() {
           type="password"
           required
           autoComplete="new-password"
+          minLength={8}
           placeholder="Confirm new password"
           value={confirmPassword}
           onChange={(event) => setConfirmPassword(event.target.value)}
@@ -71,7 +73,7 @@ export function ResetPasswordPage() {
           Set new password
         </Button>
         {error && (
-          <Link to="/forgot-password" className="text-center text-sm text-primary hover:underline">
+          <Link to="/forgot-password" className="text-center text-sm text-primary underline underline-offset-4">
             Request a new link
           </Link>
         )}

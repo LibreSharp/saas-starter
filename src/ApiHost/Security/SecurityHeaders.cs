@@ -29,7 +29,7 @@ public static class SecurityHeaders
         var scripts = string.Concat(sources.Scripts.Select(origin => $" {origin}"))
                       + string.Concat(scriptHashes.Select(hash => $" 'sha256-{hash}'"));
         return $"default-src 'self'; script-src 'self'{scripts}; style-src 'self'; img-src 'self' data:{images}; " +
-               $"font-src 'self'; connect-src 'self'{connections}; object-src 'none'; base-uri 'self'; " +
+               $"font-src 'self'; connect-src 'self'{connections}; object-src 'none'; base-uri 'none'; " +
                "form-action 'self'; frame-ancestors 'none'";
     }
 
@@ -48,6 +48,21 @@ public static class SecurityHeaders
             headers.XFrameOptions = "DENY";
             headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
             headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+            // API responses hold people's data: browsers and proxies mustn't keep a copy, unless
+            // the endpoint says otherwise (as signed file downloads do).
+            if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+            {
+                context.Response.OnStarting(() =>
+                {
+                    if (string.IsNullOrEmpty(context.Response.Headers.CacheControl))
+                    {
+                        context.Response.Headers.CacheControl = "no-store";
+                    }
+
+                    return Task.CompletedTask;
+                });
+            }
+
             await next(context);
         });
     }

@@ -110,7 +110,7 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
         Save these recovery codes somewhere safe, such as your password manager. If you lose your phone, each one lets you
         log in once. They won’t be shown again.
       </p>
-      <ul aria-label="Recovery codes" className="grid grid-cols-2 gap-1 rounded-md bg-muted p-3 font-mono text-sm">
+      <ul aria-label="Recovery codes" className="grid gap-1 sm:grid-cols-2 rounded-md bg-muted p-3 font-mono text-sm">
         {codes.map((code) => (
           <li key={code}>{code}</li>
         ))}
@@ -155,7 +155,7 @@ function TurnedOn({ recoveryCodesLeft, onNewCodes }: { recoveryCodesLeft: number
         <label htmlFor={codeId} className="block text-sm text-muted-foreground">
           To make a change, enter a code from your app (or a recovery code)
         </label>
-        <Input id={codeId} autoComplete="one-time-code" maxLength={20} value={code} onChange={(e) => setCode(e.target.value)} className="w-48" />
+        <Input id={codeId} autoComplete="one-time-code" maxLength={40} value={code} onChange={(e) => setCode(e.target.value)} className="w-72 max-w-full" />
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error.message}</p>}
       <div className="flex flex-wrap gap-2">

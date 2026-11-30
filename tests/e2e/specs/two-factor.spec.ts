@@ -3,14 +3,22 @@ import { expect, test, type Page } from '@playwright/test'
 import { logIn, logOut, openFromNav, signUp } from './helpers'
 
 // Two-factor authentication: set up in Settings from the key shown under the QR code, then asked
-// for at the next login. Codes are worked out here as an authenticator app does (RFC 6238).
+// for at the next login. Codes are worked out here as an authenticator app does (RFC 6238). Each
+// code works only once, so each call gives a code for a different 30-second step, counted from the
+// first code's step, within the minute either side that the app accepts.
+const stepsAfterFirst = [0, 1, -1, 2]
+let firstStep: number | undefined
+let codesGiven = 0
+
 function code(sharedKey: string): string {
+  firstStep ??= Math.floor(Date.now() / 1000 / 30)
+  const step = firstStep + stepsAfterFirst[codesGiven++ % stepsAfterFirst.length]
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
   let bits = ''
   for (const c of sharedKey.replace(/\s/g, '').toUpperCase()) bits += alphabet.indexOf(c).toString(2).padStart(5, '0')
   const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2)))
   const counter = Buffer.alloc(8)
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 1000 / 30)))
+  counter.writeBigUInt64BE(BigInt(step))
   const hash = createHmac('sha1', key).update(counter).digest()
   const at = hash[hash.length - 1] & 0x0f
   return String((hash.readUInt32BE(at) & 0x7fffffff) % 1_000_000).padStart(6, '0')

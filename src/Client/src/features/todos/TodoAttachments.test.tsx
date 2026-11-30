@@ -122,7 +122,7 @@ describe('Todo attachments', () => {
 
 // The file input behind the "Attach file" button (the button opens it).
 function fileInput(): HTMLInputElement {
-  expect(screen.getByRole('button', { name: 'Attach a file to Send the quote' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Attach file to Send the quote' })).toBeInTheDocument()
   return document.querySelector('input[type="file"]')!
 }
 

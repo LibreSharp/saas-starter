@@ -52,6 +52,7 @@ export function AcceptInvitationPage() {
           type="password"
           required
           autoComplete="new-password"
+          minLength={8}
           placeholder="Password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
@@ -60,6 +61,7 @@ export function AcceptInvitationPage() {
           type="password"
           required
           autoComplete="new-password"
+          minLength={8}
           placeholder="Confirm password"
           value={confirmPassword}
           onChange={(event) => setConfirmPassword(event.target.value)}

@@ -29,7 +29,7 @@ export function AttachFileButton({ todoId, title, onError }: { todoId: string; t
         variant="link"
         type="button"
         className="h-auto px-0"
-        aria-label={`Attach a file to ${title}`}
+        aria-label={`Attach file to ${title}`}
         disabled={attach.isPending}
         onClick={() => input.current?.click()}
       >

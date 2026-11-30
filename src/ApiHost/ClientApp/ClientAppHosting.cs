@@ -79,7 +79,9 @@ public static partial class ClientAppHosting
             context.Response.Headers.CacheControl = "no-cache";
             context.Response.Headers.ContentSecurityPolicy = page.ContentSecurityPolicy;
             await context.Response.SendFileAsync(page.File, context.RequestAborted);
-        });
+        })
+        // Pages are only read: other methods (POST, TRACE...) answer 405.
+        .WithMetadata(new HttpMethodMetadata([HttpMethods.Get, HttpMethods.Head]));
     }
 
     private static List<ClientRoute> ReadRoutes(IFileProvider webRoot, ILogger logger)

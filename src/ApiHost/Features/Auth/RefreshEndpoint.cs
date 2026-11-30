@@ -1,4 +1,5 @@
 using ApiHost.Identity;
+using ApiHost.Security;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
@@ -30,6 +31,7 @@ public static class RefreshEndpoint
         IRefreshTokenStore refreshTokenStore,
         IOptions<JwtOptions> jwtOptions,
         TimeProvider clock,
+        ILogger<SecurityEvents> logger,
         CancellationToken cancellationToken)
     {
         var presented = RefreshTokenCookie.Read(httpContext, request.RefreshToken);
@@ -62,6 +64,7 @@ public static class RefreshEndpoint
                 // Long after: someone may have copied it, so treat it as compromised and revoke
                 // all the user's tokens.
                 await refreshTokenStore.RevokeAllForUserAsync(existing.UserId, cancellationToken);
+                SecurityEvents.RefreshTokenReused(logger, existing.UserId);
                 return Unauthorized(httpContext);
             }
         }

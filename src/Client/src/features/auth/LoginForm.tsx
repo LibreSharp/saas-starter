@@ -100,7 +100,7 @@ export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {refusal === 'LockedOut' && (
-        <Link to="/forgot-password" className="text-sm text-primary hover:underline">
+        <Link to="/forgot-password" className="text-sm text-primary underline underline-offset-4">
           Reset your password
         </Link>
       )}

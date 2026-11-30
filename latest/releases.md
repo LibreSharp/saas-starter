@@ -1,0 +1,17 @@
+---
+url: /saas-starter/latest/releases.md
+---
+
+# Release notes
+
+Each version's changes, and what to know when updating an app to it. See [Upgrading](../upgrading/) for how.
+
+* [v0.9.0](./v0.9.0.md)
+* [v0.8.0](./v0.8.0.md)
+* [v0.7.0](./v0.7.0.md)
+* [v0.6.0](./v0.6.0.md)
+* [v0.5.0](./v0.5.0.md)
+* [v0.4.1](./v0.4.1.md)
+* [v0.4.0](./v0.4.0.md)
+
+Versions before v0.4.0 are described in the [roadmap](https://github.com/LibreSharp/saas-starter/blob/main/ROADMAP.md#released).

@@ -1,0 +1,73 @@
+# LibreSharp SaaS Starter
+
+> A SaaS app on free, open-source .NET
+
+A dotnet new template with organisations, billing, accounts and a back office, on WolverineFx, PostgreSQL and React, deployed as one ASP.NET Core app.
+
+## Table of Contents
+
+### Start here
+
+- [ApiHost](/saas-starter/latest/guide/overview.md)
+- [Documentation](/saas-starter/latest/guide.md)
+- [Tutorial: build a feature](/saas-starter/latest/guide/tutorial.md)
+- [Architecture](/saas-starter/latest/guide/architecture.md)
+- [Troubleshooting](/saas-starter/latest/guide/troubleshooting.md)
+
+### Guides
+
+- [Accounts](/saas-starter/latest/guide/accounts.md)
+- [Plans, trials and limits](/saas-starter/latest/guide/billing.md)
+- [Integrations](/saas-starter/latest/guide/integrations.md)
+- [File storage](/saas-starter/latest/guide/file-storage.md)
+- [Analytics and cookie consent](/saas-starter/latest/guide/analytics.md)
+- [Security](/saas-starter/latest/guide/security.md)
+- [Testing](/saas-starter/latest/guide/testing.md)
+- [Observability](/saas-starter/latest/guide/observability.md)
+- [Deployment](/saas-starter/latest/guide/deployment.md)
+
+### How-to guides
+
+- [Add a feature: the checklist](/saas-starter/latest/guide/how-to/add-a-feature.md)
+- [Where to add things](/saas-starter/latest/guide/extending.md)
+- [Run everything with Aspire](/saas-starter/latest/guide/how-to/run-with-aspire.md)
+- [Put Cloudflare in front](/saas-starter/latest/guide/how-to/put-cloudflare-in-front.md)
+- [Change the database schema (EF Core migrations)](/saas-starter/latest/guide/how-to/add-a-migration.md)
+- [Send email through your email provider](/saas-starter/latest/guide/how-to/configure-email.md)
+- [Set up "Continue with Google" and "Continue with GitHub"](/saas-starter/latest/guide/how-to/set-up-external-sign-in.md)
+- [Add a role](/saas-starter/latest/guide/how-to/add-a-role.md)
+- [Make someone an admin](/saas-starter/latest/guide/how-to/make-an-admin.md)
+- [Change the JWT signing key](/saas-starter/latest/guide/how-to/rotate-the-signing-key.md)
+- [Sign in from a mobile or desktop app](/saas-starter/latest/guide/how-to/sign-in-from-a-mobile-app.md)
+
+### Reference
+
+- [Configuration](/saas-starter/latest/guide/reference/configuration.md)
+- [HTTP endpoints](/saas-starter/latest/guide/reference/endpoints.md)
+- [Messages](/saas-starter/latest/guide/reference/messages.md)
+
+### Production
+
+- [Deploying ApiHost to a small server](/saas-starter/latest/guide/deploy-to-a-server.md)
+
+### Upgrading
+
+- [Upgrading an app](/saas-starter/latest/upgrading.md)
+- [Upgrading to v0.9.0](/saas-starter/latest/upgrading/v0.9.0.md)
+- [Upgrading to v0.8.0](/saas-starter/latest/upgrading/v0.8.0.md)
+
+### Release notes
+
+- [Release notes](/saas-starter/latest/releases.md)
+- [v0.9.0](/saas-starter/latest/releases/v0.9.0.md)
+- [v0.8.0](/saas-starter/latest/releases/v0.8.0.md)
+- [v0.7.0](/saas-starter/latest/releases/v0.7.0.md)
+- [v0.6.0](/saas-starter/latest/releases/v0.6.0.md)
+- [v0.5.0](/saas-starter/latest/releases/v0.5.0.md)
+- [v0.4.1](/saas-starter/latest/releases/v0.4.1.md)
+- [v0.4.0](/saas-starter/latest/releases/v0.4.0.md)
+
+### Other
+
+- [Features](/saas-starter/latest/features.md)
+- [Get started](/saas-starter/latest/getting-started.md)

@@ -180,7 +180,19 @@ mode, or the choice in the footer.
   configured address (never the request's host), realtime connections closed when their token
   expires, and startup checks that refuse a weak or development signing key, or a missing
   `App:ClientUrl`, in production.
-- [Security](./guide/security.md) describes each measure and what to do when deploying.
+- With accounts: passwords of 8 characters or more of any kind, refusing the 10,000 most common
+  and ones made from the email or the app's name; sessions that end after 14 days unused and 30
+  days at most; two-factor codes that work once, and recovery codes stored as hashes.
+- Security events in the logs: sign-ins, refused requests, rate limits and reused refresh tokens.
+- [Security](./guide/security.md) describes each measure and what to do when deploying, and
+  [OWASP ASVS level 2](./guide/asvs.md) maps the app to every level 1 and 2 requirement of the
+  standard: met, partly met, left to you, or not applicable.
+
+## Accessibility
+
+- WCAG 2.2 AA on every page, in light and dark: the end-to-end tests check each page with
+  [axe](https://github.com/dequelabs/axe-core), and the header, its menus and the skip link with
+  the keyboard.
 
 ## Deployment
 

@@ -57,9 +57,11 @@ The road to 1.0. The big, breaking changes ship in 0.x releases first, each with
 guide, so any problems they cause can still be fixed with another 0.x release. 1.0 then changes
 almost nothing: it's the promise, made once those releases have shown that the upgrade path works.
 
-### v0.10.0: foundations
+### v0.10.0: foundations, security and accessibility
 
-The changes that would break every app if they came after 1.0.
+The changes that would break every app if they came after 1.0, and what apps that must pass a
+security or accessibility review need from the start. WolverineFx 7 and Marten 10 were planned
+here, but are still release candidates (30 November 2026), so they move to v0.11.0.
 
 - [x] **Each handler of a message in its own chain** (`MultipleHandlerBehavior.Separated`), on
       Wolverine 6 already, so a feature's clean-up of a deleted account or organisation commits
@@ -67,8 +69,6 @@ The changes that would break every app if they came after 1.0.
       handler's session can save only once (it records the message as handled):
       `LeaveOrganisationsOfDeletedAccountHandler`, which saves after each change through
       `IOrganisationStore`, now uses a scope of its own.
-- [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track") once they're released; release
-      candidates as of 30 November 2026.
 - [x] **xUnit v3 and Alba 9:** the test project's shape is part of what apps copy. xUnit v3 runs
       on Microsoft.Testing.Platform, which `global.json` (with the tests) opts `dotnet test` in
       to; the VSTest packages (the test SDK, the Visual Studio runner, coverlet) are gone; tests
@@ -86,22 +86,42 @@ The changes that would break every app if they came after 1.0.
       `upgrade-patch.sh` to the checkout (which now takes a template folder as a version), and
       checks it builds, keeps its data and passes its tests. Not in CI while no apps are built on
       the template yet; it can join CI before 1.0.
+- [x] **A security review** (from v0.11.0): `docs.app/asvs.md` maps the app to OWASP ASVS 5.0.0
+      level 2, every level 1 and 2 requirement met, partly met, left to the app, or not
+      applicable, with why. What it found, fixed:
+      - Passwords: 8 characters of any kind (Identity's default asked for 6 with upper case,
+        digits and symbols), and not one of the 10,000 most common or made from the email or the
+        app's name (`CommonPasswordValidator`, `Accounts:PasswordBlockedWords`).
+      - Sessions: an absolute lifetime (`Jwt:SessionLifetimeDays`, 30), where refresh tokens used to
+        slide for ever.
+      - Two-factor codes work once, and recovery codes are longer (125 bits) and stored only as
+        hashes.
+      - Cookies: `__Secure-` names; HSTS for a year with subdomains; `base-uri 'none'`;
+        `Cache-Control: no-store` on API responses; only HS256 accepted for access tokens; pages
+        answer GET and HEAD only (TRACE answered 200); unparseable query values answer 400.
+      - Security events in the logs: sign-ins, refusals (401/403 on sign-in, every 403, 429) and
+        reused refresh tokens (`Security/SecurityEvents.cs`).
+      - CI checks NuGet and npm packages for known vulnerabilities, on every push and weekly
+        (`vulnerabilities.yml`), and `SECURITY.md` says how to report one.
+- [x] **Accessibility** (from v0.11.0): WCAG 2.2 AA on every page, light and dark, checked by
+      axe in the end-to-end tests (`accessibility.spec.ts`), with the keyboard use of the header
+      and its menus. It found the avatars' initials and links in text that relied on colour
+      alone; a skip link now leads past the header.
+- [x] **Package updates:** WolverineFx 6.66, Marten 9.64, and Node.js 26 (the current LTS) in CI.
 
 ### v0.11.0: ready for everyone
 
-What apps outside English-speaking countries, and apps that must pass a review, need from the
-start. If translations turn out large, they become v0.12.0 on their own.
+What apps outside English-speaking countries need from the start, and the Critter Stack's next
+major versions. If translations turn out large, they become v0.12.0 on their own.
 
 - [ ] **Translations,** in the client (react-i18next) and the server (emails and notifications in
       the recipient's language and time zone), under "Wanted by apps". Moving every string of
       the UI into resource files after 1.0 would make one huge patch for every app; done before,
       apps start that way.
-- [ ] **A security review:** `docs.app/security.md` mapped to OWASP ASVS level 2, with each
-      requirement met, out of scope, or left to the app; vulnerable packages checked in CI
-      (`dotnet list package --vulnerable`, `npm audit`); and a `SECURITY.md` saying how to report
-      a vulnerability.
-- [ ] **Accessibility:** WCAG 2.2 AA on every page, checked by axe in the end-to-end tests, and
-      keyboard use of the header, menus, dialogs and forms.
+- [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track") once they're released; release
+      candidates as of 30 November 2026 (Wolverine 7.0.0-rc.1, Marten 10.0.0-rc.3). Handlers
+      already have separate chains, and query values that don't parse already answer 400 (both
+      Wolverine 7's defaults).
 
 ### v1.0.0: stable
 
@@ -736,6 +756,18 @@ websites. These changes let a library plug in without forking the template:
       and a library adds its own with `PlanFeatures.Add` and `PlanLimits.Add` (and an
       `ILimitUsage` for a Count limit); the app decides which plans include them.
 
+### From the security review (v0.10.0)
+
+What `docs.app/asvs.md` marks "Partly" that the template could do, if apps ask:
+
+- [ ] **Require two-factor authentication of everyone** (`Accounts:RequireTwoFactor`), not only
+      admins and organisations that ask (ASVS 6.3.3).
+- [ ] **Ask for the password again before ending sessions** in Settings (7.5.2).
+- [ ] **Check `Origin` on the SignalR handshake** (4.4.2), though the hub only accepts access
+      tokens, which another site's page doesn't have.
+- [ ] **A default rate limit per user** on every endpoint, not only those that send email or check
+      passwords (2.4.1).
+
 ### Frontend quality (any time)
 
 - [ ] **Translations** with react-i18next (MIT): the interface's text in resource files, a
@@ -787,9 +819,11 @@ websites. These changes let a library plug in without forking the template:
 ## Upgrades to track
 
 - WolverineFx 7 and Marten 10 once stable (both are release candidates as of November 2026).
-  Wolverine 7 removes the combined handler chains; the app already uses separate ones
-  (`MultipleHandlerBehavior.Separated`, v0.10.0), so that part of the upgrade is done.
-- The current Node LTS in CI. (xUnit v3 and Alba 9: done in v0.10.0.)
+  Wolverine 7 removes the combined handler chains and rejects query values that don't parse; the
+  app already uses separate chains and rejects them (v0.10.0), so those parts are done.
+- Node.js 28 in CI when it becomes the LTS (October 2027). (Node.js 26, xUnit v3 and Alba 9: done
+  in v0.10.0.)
+- Mermaid 12 for the docs site's diagrams (11 as of November 2026).
 - TypeScript 7: the client builds with it, but `npm run gen:api` doesn't, because
   openapi-typescript (7.13.0) needs the TypeScript JavaScript API that TypeScript 7 removed
   (tested November 2026). Dependabot skips TypeScript majors until that changes.

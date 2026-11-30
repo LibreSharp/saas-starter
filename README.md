@@ -120,7 +120,9 @@ For example: `dotnet new saas-starter -n MyApp --Auth identity --Persistence efc
 | **Frontend** | React, React Router, TanStack Query, Tailwind CSS and shadcn/ui, dark mode, pre-rendered public pages, and a typed API client |
 | **Privacy** | Cookie consent for analytics; with accounts, download your data, account deletion and versioned terms |
 | **Production** | A container image, Docker Compose with Caddy, health checks, OpenTelemetry, strict security headers and rate limits |
-| **Tests** | xUnit, Alba and Testcontainers against a real PostgreSQL; Vitest; Playwright end to end |
+| **Security** | Reviewed against OWASP ASVS level 2, requirement by requirement; security events in the logs |
+| **Accessibility** | WCAG 2.2 AA on every page, light and dark, checked by axe in the end-to-end tests |
+| **Tests** | xUnit v3, Alba and Testcontainers against a real PostgreSQL; Vitest; Playwright end to end |
 
 Every item, in detail, is on the [Features](https://libresharp.github.io/saas-starter/latest/features)
 page.
@@ -140,6 +142,7 @@ Issues and pull requests are welcome.
   testing a change, regenerating the client's API types, EF Core migrations, and the docs site.
 - [docs/releasing.md](docs/releasing.md): publishing a version to nuget.org.
 - [docs/decisions.md](docs/decisions.md): why things are the way they are.
+- [SECURITY.md](SECURITY.md): how to report a vulnerability, privately.
 
 To try unreleased changes, install the template from a clone: `dotnet new install ./` (and
 `dotnet new uninstall ./` to remove it). The nuget.org page shows `nuget/README.md`.

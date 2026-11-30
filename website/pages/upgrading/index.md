@@ -82,6 +82,8 @@ cd src/Client && npm install && npm run gen:api && npm run lint && npm test
 
 ## Upgrade guides
 
+- [To v0.10.0](./v0.10.0.md): separate handler chains, xUnit v3, and the security review's
+  changes to passwords, sessions and cookies.
 - [To v0.9.0](./v0.9.0.md): documentation, and where the SignalR group names moved.
 - [To v0.8.0](./v0.8.0.md): two-factor authentication and account security.
 

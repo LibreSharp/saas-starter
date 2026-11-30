@@ -86,8 +86,11 @@ and read the app's emails in Mailpit at http://localhost:8025.
 - **Pre-rendered public pages** (React Router's framework mode): the home page is real HTML for
   search engines and link previews, with real 404s, `robots.txt` and `sitemap.xml`.
 - **Security by default:** strict security headers, HTTPS in production, rate limiting and
-  lockout on sign-in, one-time email links built from the configured address, and a Security
-  page in the generated docs.
+  lockout on sign-in, one-time email links built from the configured address, security events in
+  the logs, and a review against OWASP ASVS level 2, requirement by requirement, in the generated
+  docs.
+- **Accessible:** WCAG 2.2 AA on every page, in light and dark, checked by axe in the end-to-end
+  tests, with a skip link and keyboard-friendly menus.
 - **Deployment:** a container image, a production `docker-compose` with PostgreSQL and Caddy for
   HTTPS, health checks and OpenTelemetry.
 - **A typed API client** generated from the OpenAPI document.

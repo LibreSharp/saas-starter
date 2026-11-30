@@ -69,19 +69,37 @@ features.
       and options and writes the difference as a patch, applied with `git apply -3` so the app's
       own changes stay; a guide per version on settings, migrations and code changes, starting
       with v0.8.0. Writing the guide is now part of releasing.
-- [ ] **Leaner docs in the app,** once the site is live: keep what's specific to the app and its
-      options (the README, `AGENTS.md`, configuration and deployment, `extending.md`,
-      `security.md`), and link to the site for the guides.
 - [x] **The template version an app came from,** with its name and options, recorded in the
       app's `.saas-starter.json` (the version is stamped when the package is packed), so
       `upgrade-patch.sh 0.10.0` at the app's root is all an upgrade needs.
-- [ ] **A tutorial:** a real feature end to end: endpoint, message and handler, data with Marten
-      and with EF Core, tests, and the React page.
+- [x] **A tutorial** (`docs.app/tutorial.md`): a Contacts feature end to end: data with Marten
+      or EF Core, endpoints and validation, a background handler, live updates over SignalR,
+      deleting the data with its owner, the React page, and API and client tests. CI applies its
+      code to a generated app in all six combinations and builds and tests it
+      (`scripts/check-tutorial.sh`), so it can't drift from the template. "Add a feature" is now
+      the short checklist. The SignalR group names moved from the Todos to
+      `Realtime/RealtimeGroups.cs`, so a feature doesn't depend on another to send live updates.
+- [x] **Fixed: `npm run gen:api` broke the client's build** in apps without organisations: the
+      client called endpoints those apps don't have (the token refresh without accounts, the
+      organisation export without organisations), which only compiled against the template's
+      full API types. Found by the tutorial's check, which regenerates them.
 - [ ] **Concepts:** how a request, the outbox and durable messages fit together; tenancy and how
       the organisation travels through messages; the sign-in and token lifecycle; plans and
       entitlements.
 - [ ] **Reference:** every configuration setting, endpoint and message in one place, generated
       where possible (from the options classes and the OpenAPI document).
+- [ ] **Troubleshooting:** the first-run problems people hit (Docker not running, a port in use,
+      the wrong Node version, no emails in Mailpit, a 401 after changing the signing key), each
+      with its symptom and fix.
+- [x] **`llms.txt` for the docs site** (`vitepress-plugin-llms`): `llms.txt`, `llms-full.txt`,
+      and a Markdown copy of every page, so AI coding assistants can read the documentation.
+- [ ] **Screenshots** of the app in the README and on the site's home page.
+- [x] **"Edit this page on GitHub" links** on the site, to each page's source (the app's docs
+      are in `docs.app/`), and a weekly check of the docs' web links with lychee (`links.yml`).
+
+Not doing: making the app's own docs leaner. They cover only the options the app was created
+with, coding assistants read them in the repository, and the site is built from them; trimming
+them would mean keeping two copies in step.
 
 ## Released
 
@@ -654,7 +672,8 @@ websites. These changes let a library plug in without forking the template:
 - [ ] **Running more than one instance:** a SignalR backplane (Redis, MIT-licensed client) and
       rate limits shared between instances.
 - [ ] **API types only for the chosen options:** apps without Identity carry the account
-      endpoints' types in `schema.d.ts` (harmless, but untidy).
+      endpoints' types in `schema.d.ts` until they first run `npm run gen:api` (harmless, but
+      untidy; the client no longer depends on them, since v0.9.0).
 
 ## Keep out
 

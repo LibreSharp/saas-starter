@@ -73,6 +73,9 @@ function escapeForVue(text) {
   }).join('\n')
 }
 
+// Each page's source file in the repository, for its "Edit this page" link.
+const sources = {}
+
 async function writePage(sitePath, text) {
   const target = path.join(out, sitePath)
   await fs.mkdir(path.dirname(target), { recursive: true })
@@ -102,6 +105,7 @@ for (const appPath of appDocs) {
   // The note goes after the page's title.
   text = text.replace(/^(# .*\n)\n*/, `$1\n${note}\n`)
   await writePage(appToSite(appPath), text)
+  sources[appToSite(appPath)] = appToTemplate(appPath)
 }
 
 // Release notes.
@@ -112,8 +116,10 @@ for (const release of releases) {
   const text = await fs.readFile(path.join(source, 'docs/releases', `${release}.md`), 'utf8')
   const titled = /^# /.test(text) ? text : `# ${release}\n\n${text}`
   await writePage(`releases/${release}.md`, escapeForVue(rewriteLinks(titled, `docs/releases/${release}.md`)))
+  sources[`releases/${release}.md`] = `docs/releases/${release}.md`
 }
 await writePage('releases/index.md', [
+  '---', 'editLink: false', '---', '',
   '# Release notes', '',
   `Each version's changes, and what to know when updating an app to it. See [Upgrading](../upgrading/) for how.`, '',
   ...releases.map((r) => `- [${r}](./${r}.md)`), '',
@@ -125,6 +131,7 @@ for (const page of await files(path.join(site, 'pages'))) {
   const from = path.join(site, 'pages', page)
   await fs.mkdir(path.dirname(path.join(out, page)), { recursive: true })
   await fs.copyFile(from, path.join(out, page))
+  if (page.endsWith('.md')) sources[page] = `website/pages/${page}`
 }
 
 // The guide's sidebar follows the docs' own index.
@@ -139,11 +146,14 @@ for (const line of index.split('\n')) {
 const upgrading = (await files(path.join(site, 'pages/upgrading')))
   .filter((f) => /^v[\d.]+\.md$/.test(f)).map((f) => f.slice(0, -3))
   .sort((a, b) => b.slice(1).localeCompare(a.slice(1), undefined, { numeric: true }))
+// The docs' own "Start here" (the tutorial and architecture, in newer versions) joins the site's.
+const startHere = guideGroups[0]?.text === 'Start here' ? guideGroups.shift().items : []
 const sidebar = {
   '/guide/': [
     { text: 'Start here', items: [
       { text: 'A generated app', link: '/guide/overview' },
       { text: 'All the docs', link: '/guide/' },
+      ...startHere,
     ] },
     ...guideGroups,
     { text: 'Production', items: [{ text: 'Deploy to a server', link: '/guide/deploy-to-a-server' }] },
@@ -157,5 +167,5 @@ const sidebar = {
     ...releases.map((r) => ({ text: r, link: `/releases/${r}` })),
   ] }],
 }
-await fs.writeFile(path.join(out, 'site.json'), JSON.stringify({ version, sidebar }, null, 2))
+await fs.writeFile(path.join(out, 'site.json'), JSON.stringify({ version, sidebar, sources }, null, 2))
 console.log(`Prepared the docs for ${version} from ${source}: ${appDocs.length} app pages, ${releases.length} release notes.`)

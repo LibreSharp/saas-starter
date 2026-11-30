@@ -27,6 +27,17 @@ test('a condition inside a paragraph shows the whole paragraph for each case', (
   assert.match(out, /::: info Without organisations\nDeleting publishes a message; each feature\ndeletes data.\n:::/)
 })
 
+test('a box straight before a code block keeps the code block whole', () => {
+  const out = transform(md('', '<!--#if (Saas) -->', 'Organisations.', '<!--#endif -->', '<!-- file: a.cs -->', '```csharp', '<!--#if (Saas) -->', 'using X;', '<!--#endif -->', 'class A {}', '```'))
+  assert.match(out, /::: info With organisations\nOrganisations.\n:::/)
+  assert.match(out, /<!-- file: a.cs -->\n\n?::: code-group\n```csharp \[With organisations\]\nusing X;\nclass A \{\}\n```/)
+})
+
+test('a condition inside a list item shows that item once for each case, with a badge', () => {
+  const out = transform(md('', '- First.', '- Second,', '<!--#if (Identity) -->', '  for each user.', '<!--#endif -->', '- Third.', ''))
+  assert.equal(out, md('', '- First.', '- <Badge type="info" text="With accounts" /> Second, for each user.', '- <Badge type="info" text="Without accounts" /> Second,', '- Third.', ''))
+})
+
 test('a code block that differs by option becomes a code group, default options first', () => {
   const out = transform(md('```cs', 'class A', '<!--#if (IsMarten) -->', '  Marten', '<!--#else -->', '  EfCore', '<!--#endif -->', '```'))
   assert.equal(out, md('', '::: code-group', '```cs [Marten]', 'class A', '  Marten', '```', '```cs [EF Core]', 'class A', '  EfCore', '```', ':::', ''))

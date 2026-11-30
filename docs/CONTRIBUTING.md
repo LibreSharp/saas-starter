@@ -69,6 +69,14 @@ the Development setup, as the generated app's `docs/testing.md` describes.
 
 Also check, when relevant:
 
+- **The tutorial** (`docs.app/tutorial.md`), when you change anything it builds on: the Todo
+  files it edits next to, `Program.cs`, the persistence setup, the client's routes and
+  navigation, or the test fixture. `scripts/check-tutorial.sh marten saas` generates an app,
+  applies the tutorial's code to it, and builds and tests it (CI runs all six). It needs ports
+  5432 and 5133 free. Each code block in the tutorial is preceded by a hidden comment that says
+  what to do with it: `<!-- file: path -->` (the block is the whole file) or
+  `<!-- edit: path -->` (the block shows existing lines with new ones among them; see
+  `scripts/apply-tutorial.mjs`).
 - **Generated docs:** generate an app and read its `README.md` and `docs/`: no template markers
   left, and links resolve.
 - **The package:** `dotnet pack LibreSharp.Templates.SaasStarter.csproj -o /tmp/pack`,
@@ -125,7 +133,14 @@ own pages (`website/pages/`: the home page, getting started and the upgrade guid
 `scripts/prepare.mjs` turns the template's `<!--#if -->` blocks into labels, so one page covers
 every option: list items and table rows get a badge, code blocks become tabs, and other text goes
 in a titled box. A new template symbol in the docs needs adding to `scripts/conditionals.mjs`
-(the tests fail until it is).
+(the tests fail until it is). Keep a condition on lines of its own, with a blank line before and
+after it, unless it covers whole list items or table rows: a condition in the middle of a
+paragraph shows the whole paragraph once for each case.
+
+Each page's "Edit this page on GitHub" link goes to its source (`site.json`'s `sources`, written
+by `prepare.mjs`), and `vitepress-plugin-llms` adds `llms.txt`, `llms-full.txt` and a Markdown
+copy of every page for AI assistants. `.github/workflows/links.yml` checks the docs' web links
+every week.
 
 Draw diagrams as Mermaid code blocks (```` ```mermaid ````): GitHub draws them in an app's repository,
 and the site draws them with `vitepress-plugin-mermaid`. Keep a template condition around a whole

@@ -1,7 +1,7 @@
 # Architecture
 
 The Todo feature is a working example of each pattern. Copy it when you add your own features
-(see [Add a feature](how-to/add-a-feature.md)).
+(the [tutorial](tutorial.md) builds one step by step).
 
 ## The big picture
 
@@ -55,6 +55,50 @@ sequenceDiagram
 
 If the transaction rolls back, `TodoCompleted` is never sent; if the app stops before the handler
 runs, it runs after the restart.
+
+## How messages are delivered
+
+What happens to a message after an endpoint or a handler returns it:
+
+```mermaid
+flowchart LR
+    sent["Returned by an endpoint<br/>or a handler"] -- "in the same transaction<br/>as the data" --> stored[("PostgreSQL<br/>outbox and queues")]
+    stored --> handler["Its handler runs"]
+    handler -- "succeeds" --> done["Done; the messages it<br/>returns go the same way"]
+    handler -- "fails" --> retry["Tried again,<br/>by its retry rules"]
+    retry --> handler
+    retry -- "keeps failing" --> dead[("Dead letters<br/>wolverine_dead_letters")]
+    dead -- "replayed" --> stored
+```
+
+- **Stored with the data.** `opts.Policies.AutoApplyTransactions()` commits each endpoint's and
+  handler's changes together with the messages it sends, and `UseDurableLocalQueues()` keeps the
+  queues in PostgreSQL (both in `Program.cs`). A message is never sent for a change that was
+  rolled back, and never lost when the app stops: it's handled after the restart.
+- **Make handlers safe to repeat.** A handler's changes to the database are committed with the
+  message being marked as handled, but work outside the database, such as an email or a call to
+  another service, can happen again if the app stops at the wrong moment. Check the state first,
+  as `TodoReminderDueHandler` skips a Todo that was completed in the meantime.
+- **Retries.** A handler that depends on something that can be briefly unavailable says how to
+  retry in a `Configure(HandlerChain)` method: `Storage/DeleteStoredFiles.cs` tries again after
+  increasing delays when the file store fails.
+<!--#if (Identity) -->
+- **Dead letters.** A message that keeps failing is moved to the `wolverine_dead_letters` table,
+  with the exception, and kept there. Admins see them on the back office's **Failed messages**
+  page, and replay them once the cause is fixed, or discard them ([Accounts](accounts.md#roles-and-the-back-office)).
+<!--#else -->
+- **Dead letters.** A message that keeps failing is moved to the `wolverine_dead_letters` table,
+  with the exception, and kept there until it's replayed or deleted.
+<!--#endif -->
+- **Scheduled messages** are stored the same way, and are sent when they're due, even across
+  restarts.
+<!--#if (Saas) -->
+- **The organisation travels with it.** A message sent while handling a request for an
+  organisation carries its tenant id, so its handler's session or `DbContext` is for the same
+  organisation, and a handler can ask for it as a `TenantId` parameter. Outside a request, say
+  which organisation a message is for: `new DeliveryOptions { TenantId = ... }`, as
+  `OrganisationStore` does when it publishes `OrganisationDeleted`.
+<!--#endif -->
 
 <!--#if (Saas) -->
 ## Organisations and tenancy

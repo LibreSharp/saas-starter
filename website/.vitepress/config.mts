@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitepress'
 import { withMermaid } from 'vitepress-plugin-mermaid'
+import llmstxt from 'vitepress-plugin-llms'
 
 // Written by scripts/prepare.mjs, which runs before every build.
-const { version, sidebar } = JSON.parse(readFileSync(new URL('../src/site.json', import.meta.url), 'utf8'))
+const { version, sidebar, sources } = JSON.parse(readFileSync(new URL('../src/site.json', import.meta.url), 'utf8'))
 const repo = 'https://github.com/LibreSharp/saas-starter'
 const home = 'https://libresharp.github.io/saas-starter'
 
@@ -17,6 +18,13 @@ export default withMermaid(defineConfig({
   cleanUrls: true,
   ignoreDeadLinks: 'localhostLinks',
   head: [['meta', { name: 'docsearch:version', content: version }]],
+  // llms.txt and llms-full.txt: the docs as plain Markdown, for AI coding assistants
+  // (https://llmstxt.org/). Every page also has a .md copy next to it.
+  vite: { plugins: [llmstxt()] },
+  // Pages from the template's app docs live in docs.app/, not website/ (scripts/prepare.mjs).
+  transformPageData(pageData) {
+    pageData.frontmatter.source ??= sources[pageData.relativePath] ?? `website/pages/${pageData.relativePath}`
+  },
   themeConfig: {
     nav: [
       { text: 'Get started', link: '/getting-started' },
@@ -35,6 +43,12 @@ export default withMermaid(defineConfig({
     ],
     sidebar,
     outline: [2, 3],
+    // The page's source on main, which transformPageData (below) puts in its frontmatter. The
+    // pattern runs in the browser, so it can only use the page's data, not this file's variables.
+    editLink: {
+      pattern: ({ frontmatter }) => `https://github.com/LibreSharp/saas-starter/edit/main/${frontmatter.source}`,
+      text: 'Edit this page on GitHub',
+    },
     search: { provider: 'local' },
     socialLinks: [{ icon: 'github', link: repo }],
     footer: {

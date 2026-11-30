@@ -57,7 +57,10 @@ flowchart LR
 ```
 
 Every app has the [architecture](https://libresharp.github.io/saas-starter/latest/guide/architecture)
-explained in its `docs/` folder, with a worked example of each pattern.
+explained in its `docs/` folder, with a worked example of each pattern, and a
+[tutorial](https://libresharp.github.io/saas-starter/latest/guide/tutorial) that builds a feature
+from start to finish. AI coding assistants can read the documentation as
+[llms.txt](https://libresharp.github.io/saas-starter/latest/llms.txt).
 
 ## Try it
 

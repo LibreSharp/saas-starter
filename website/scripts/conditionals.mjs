@@ -234,7 +234,7 @@ function startsBlock(node) {
 }
 
 // A paragraph with a condition inside it, shown whole for each set of options it reads
-// differently for.
+// differently for. A list item with one inside it is shown once for each, with a badge.
 function renderParagraph(segment) {
   const dimensions = dimensionsOf(segment)
   const variants = new Map()
@@ -244,11 +244,18 @@ function renderParagraph(segment) {
     variants.get(text).push(combo)
   }
   if (variants.size === 1) return [...variants.keys()]
+  if (typeof segment[0] === 'string' && LIST_ITEM.test(segment[0])) {
+    return [...variants].flatMap(([text, combos]) => (text ? renderBranch(text.split('\n'), describe(combos, dimensions)) : []))
+  }
   return [...variants].flatMap(([text, combos]) =>
     text ? ['', `::: info ${describe(combos, dimensions)}`, text, ':::', ''] : [])
 }
 
 const isBlank = (line) => typeof line === 'string' && !line.trim()
+
+// A line that can't be part of a paragraph: a code block's fence, or an HTML comment (such as the
+// tutorial's "<!-- file: ... -->").
+const endsParagraph = (line) => typeof line === 'string' && /^\s*(`{3,}|~{3,}|<!--)/.test(line)
 
 export function render(items) {
   const out = []
@@ -257,12 +264,18 @@ export function render(items) {
     if (typeof item !== 'string') {
       const prev = out.at(-1)
       const joinsPrevious = prev !== undefined && prev.trim() && !/^\s*(#|:::|`{3,}|~{3,})/.test(prev)
-      const joinsNext = i + 1 < items.length && !isBlank(items[i + 1])
+      const joinsNext = i + 1 < items.length && !isBlank(items[i + 1]) && !endsParagraph(items[i + 1])
       if ((joinsPrevious || joinsNext) && !startsBlock(item)) {
         let start = out.length
         while (start > 0 && out[start - 1].trim() && !/^\s*(#|:::)/.test(out[start - 1])) start--
+        // Inside a list, only the list item the condition is in.
+        let item = out.length - 1
+        while (item >= start && !LIST_ITEM.test(out[item])) item--
+        const inItem = item >= start
+        if (inItem) start = item
         let end = i
-        while (end + 1 < items.length && !isBlank(items[end + 1])) end++
+        while (end + 1 < items.length && !isBlank(items[end + 1]) && !endsParagraph(items[end + 1])
+          && !(inItem && typeof items[end + 1] === 'string' && LIST_ITEM.test(items[end + 1]))) end++
         out.push(...renderParagraph([...out.splice(start), ...items.slice(i, end + 1)]))
         i = end
         continue

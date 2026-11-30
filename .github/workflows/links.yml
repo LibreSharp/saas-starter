@@ -1,0 +1,37 @@
+# Checks the links in the docs every week, since external pages move without warning: the READMEs,
+# the template's docs, the generated app's docs and the site's pages. (Links between pages of the
+# site are checked on every change, by CI's docs-site job.) A broken link fails the run.
+name: Links
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'   # Mondays, 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # Web links only: the app's docs link to its files by their paths in a generated app
+      # (docs/accounts.md), which aren't where they are here. localhost and example.com links are
+      # for a running app or are examples; the published site's own pages are checked by its build.
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --no-progress
+            --scheme https --scheme http
+            --exclude-loopback
+            --exclude 'example\.(com|org)'
+            --exclude '^https://libresharp\.github\.io/saas-starter/'
+            --exclude '^https://github\.com/LibreSharp/saas-starter/(edit|new)/'
+            README.md ROADMAP.md README.app.md AGENTS.app.md 'docs/**/*.md' 'docs.app/**/*.md'
+            'deploy/**/*.md' nuget/README.md 'website/pages/**/*.md'
+          fail: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

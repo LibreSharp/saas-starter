@@ -79,7 +79,14 @@ upgrade.
 
 - [A generated app](./guide/overview.md): what's in it, how it's laid out, and common tasks.
 - [Architecture](./guide/architecture.md): the patterns the Todo example shows, and how to copy them.
-- [Add a feature](./guide/how-to/add-a-feature.md): an endpoint, its data, its tests and its page.
+- [Tutorial: build a feature](./guide/tutorial.md): a Contacts feature from start to finish: its
+  data, endpoints, background work, live updates, page and tests.
 - [Deploy to a server](./guide/deploy-to-a-server.md): a small VPS with Docker Compose and Caddy.
 
 The same guides are in your app's `docs/` folder, with only the parts for the options you chose.
+
+::: tip For AI coding assistants
+The whole site is available as plain Markdown: [llms.txt](/llms.txt) lists the pages, and
+[llms-full.txt](/llms-full.txt) has them all in one file. Every page also has a `.md` copy at its
+address. In your app, `AGENTS.md` points assistants at the app's own `docs/`.
+:::

@@ -11,6 +11,23 @@ and `features/admin/`. For how each part protects users, see
 
 ## Signing in
 
+```mermaid
+sequenceDiagram
+    participant B as Browser tab
+    participant A as API
+
+    B->>A: POST /api/auth/login
+    A-->>B: access token (kept in memory)<br/>and refresh token (HttpOnly cookie)
+    B->>A: requests, with Authorization: Bearer
+    Note over B,A: 15 minutes later, the access token has expired
+    B->>A: a request
+    A-->>B: 401 Unauthorized
+    B->>A: POST /api/auth/refresh, with the cookie<br/>(one tab at a time)
+    A-->>B: a new access token, and a new cookie<br/>(the old one is revoked)
+    B->>A: the request again
+    Note over B,A: after a reload or in a new tab, the page<br/>refreshes with the cookie as it loads
+```
+
 - **Tokens.** Login returns a short-lived access token (a JWT) and a refresh token. The client
   refreshes automatically when a request gets a 401; each refresh replaces the refresh token.
   Lifetimes are under `Jwt` in `appsettings.json`.

@@ -176,6 +176,7 @@
           "condition": "(!Identity)",
           "exclude": [
             "src/ApiHost/Identity/**",
+            "src/ApiHost/Realtime/RealtimeGroups.cs",
             "src/ApiHost/Notifications/**",
             "src/ApiHost/DataExport/**",
             "src/ApiHost/Features/Account/ExportDataEndpoint.cs",

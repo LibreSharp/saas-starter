@@ -1,5 +1,4 @@
 #if (Identity)
-using ApiHost.Features.Todos;
 using ApiHost.Identity;
 using Microsoft.AspNetCore.Authorization;
 #endif
@@ -27,10 +26,10 @@ public class AppHub(SignalRTransport endpoint) : WolverineHub(endpoint)
 #if (Saas)
         // The organisation in the access token (the browser reconnects when it switches), for
         // changes; and the user, for their own reminders.
-        await Groups.AddToGroupAsync(Context.ConnectionId, TodoNotifications.OrganisationGroup(Context.User!.GetOrganisationId().ToString()));
-        await Groups.AddToGroupAsync(Context.ConnectionId, TodoNotifications.UserGroup(Context.User!.GetUserId()));
+        await Groups.AddToGroupAsync(Context.ConnectionId, RealtimeGroups.Organisation(Context.User!.GetOrganisationId().ToString()));
+        await Groups.AddToGroupAsync(Context.ConnectionId, RealtimeGroups.User(Context.User!.GetUserId()));
 #else
-        await Groups.AddToGroupAsync(Context.ConnectionId, TodoNotifications.UserGroup(Context.User!.GetUserId()));
+        await Groups.AddToGroupAsync(Context.ConnectionId, RealtimeGroups.User(Context.User!.GetUserId()));
 #endif
         await base.OnConnectedAsync();
     }

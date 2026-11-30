@@ -3,7 +3,7 @@
 The app is meant to be built on, and to keep taking fixes from newer versions of the template. That
 goes best when your code lives in files of its own and plugs into the places below, rather than
 being written into the template's files. This page lists those places. For a worked example of a
-whole feature, see [Add a feature](how-to/add-a-feature.md).
+whole feature, see the [tutorial](tutorial.md).
 
 ## Keeping your changes easy to update
 

@@ -74,6 +74,33 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # The tutorial (docs.app/tutorial.md) must keep working as the template changes: its code is
+  # applied to a generated app, which must build, regenerate its API types and pass its tests.
+  tutorial:
+    name: tutorial · ${{ matrix.persistence }} · auth=${{ matrix.auth }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        persistence: [marten, efcore]
+        auth: [none, identity, saas]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/Client/package-lock.json
+
+      - name: Apply the tutorial, build and test
+        run: scripts/check-tutorial.sh ${{ matrix.persistence }} ${{ matrix.auth }} "$RUNNER_TEMP/MyApp"
+
   # --Aspire only adds the AppHost project (development only), so build it for every Persistence
   # and Auth choice rather than rerunning the whole matrix's tests with it.
   aspire:

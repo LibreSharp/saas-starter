@@ -137,8 +137,9 @@ The [docs](docs/README.md) folder explains how the app works and how to change i
 - [Security](docs/security.md): every protection the app has, and a checklist for deploying.
 - [Testing](docs/testing.md), [Observability](docs/observability.md) and
   [Deployment](docs/deployment.md) (with all the production settings).
+- [Tutorial: build a feature](docs/tutorial.md): a Contacts feature from start to finish.
 - How-to guides:
-  - [Add a feature](docs/how-to/add-a-feature.md)
+  - [Add a feature: the checklist](docs/how-to/add-a-feature.md)
   - [Put Cloudflare in front](docs/how-to/put-cloudflare-in-front.md)
 <!--#if (IsEfCore) -->
   - [Change the database schema](docs/how-to/add-a-migration.md)

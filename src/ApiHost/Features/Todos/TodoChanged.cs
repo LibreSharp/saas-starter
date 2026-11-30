@@ -1,5 +1,6 @@
 using Wolverine.Attributes;
 #if (Identity)
+using ApiHost.Realtime;
 using Wolverine.SignalR;
 #endif
 
@@ -14,28 +15,20 @@ public record TodoChanged(Guid TodoId);
 public static class TodoNotifications
 {
 #if (Saas)
-    // Each SignalR connection joins its organisation's group and its user's group
-    // (AppHub.OnConnectedAsync). A change reaches every open tab of that organisation's members
-    // and nobody else's; a reminder reaches only the tabs of the member who asked for it.
-    public static string OrganisationGroup(string organisationId) => $"organisation:{organisationId}";
-
-    public static string UserGroup(string userId) => $"user:{userId}";
-
+    // A change reaches every open tab of the organisation's members and nobody else's; a reminder
+    // reaches only the tabs of the member who asked for it (Realtime/RealtimeGroups.cs).
     public static object Changed(Guid todoId, string organisationId)
-        => new TodoChanged(todoId).ToWebSocketGroup(OrganisationGroup(organisationId));
+        => new TodoChanged(todoId).ToWebSocketGroup(RealtimeGroups.Organisation(organisationId));
 
     public static object Reminder(Todo todo, string userId)
-        => new TodoReminder(todo.Id, todo.Title).ToWebSocketGroup(UserGroup(userId));
+        => new TodoReminder(todo.Id, todo.Title).ToWebSocketGroup(RealtimeGroups.User(userId));
 #elif (Identity)
-    // Each SignalR connection joins its user's group (AppHub.OnConnectedAsync), so a
-    // notification reaches all of that user's tabs and nobody else's.
-    public static string UserGroup(string userId) => $"user:{userId}";
-
+    // A notification reaches all of the owner's tabs and nobody else's (Realtime/RealtimeGroups.cs).
     public static object Changed(Guid todoId, string ownerId)
-        => new TodoChanged(todoId).ToWebSocketGroup(UserGroup(ownerId));
+        => new TodoChanged(todoId).ToWebSocketGroup(RealtimeGroups.User(ownerId));
 
     public static object Reminder(Todo todo)
-        => new TodoReminder(todo.Id, todo.Title).ToWebSocketGroup(UserGroup(todo.OwnerId));
+        => new TodoReminder(todo.Id, todo.Title).ToWebSocketGroup(RealtimeGroups.User(todo.OwnerId));
 #else
     // Sent to every connected browser, by the ToSignalR() routing rule in Program.cs.
     public static object Changed(Guid todoId) => new TodoChanged(todoId);

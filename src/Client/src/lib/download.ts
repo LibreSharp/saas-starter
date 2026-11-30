@@ -1,8 +1,13 @@
 import { api } from './api/client'
+import type { paths } from './api/schema'
+
+// The API's downloads. Only those the app's API has: without organisations, the API types that
+// `npm run gen:api` generates have no organisation export.
+type DownloadPath = Extract<'/api/account/export' | '/api/organisation/export', keyof paths>
 
 // Downloads a file from the API as the signed-in user (the browser can't add the access token to
 // a plain link), and saves it under the name the API gives it.
-export async function downloadFile(path: '/api/account/export' | '/api/organisation/export', fallbackName: string) {
+export async function downloadFile(path: DownloadPath, fallbackName: string) {
   const { data, response } = await api.GET(path, { parseAs: 'blob' })
   if (!response.ok || !data) throw new Error('Could not download the file. Try again in a minute.')
   const name = /filename="?([^";]+)"?/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? fallbackName

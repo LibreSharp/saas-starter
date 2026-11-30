@@ -1,6 +1,6 @@
-using ApiHost.Features.Todos;
 using ApiHost.Identity;
 using ApiHost.Identity.Email;
+using ApiHost.Realtime;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
@@ -53,7 +53,7 @@ public static class NotificationHandler
         };
         await store.AddAsync(notification, options.Value.KeepPerUser, cancellationToken);
 
-        OutgoingMessages messages = [new NotificationAdded(notification.Id).ToWebSocketGroup(TodoNotifications.UserGroup(message.UserId))];
+        OutgoingMessages messages = [new NotificationAdded(notification.Id).ToWebSocketGroup(RealtimeGroups.User(message.UserId))];
         var preferences = await store.PreferencesAsync(message.UserId, cancellationToken);
         if (!preferences.EmailOff.Contains(message.Category, StringComparer.Ordinal))
         {

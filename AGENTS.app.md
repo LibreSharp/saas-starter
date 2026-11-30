@@ -48,6 +48,7 @@ suppressing them, unless `.editorconfig` explains why a rule is off.
 
 - **Vertical slices.** A feature lives in `src/ApiHost/Features/<Name>/`: request records, their
   FluentValidation validators, endpoints, messages and handlers, often in one file.
+  `docs/tutorial.md` builds one end to end; `docs/how-to/add-a-feature.md` is the checklist.
 - **Endpoints** are static methods with `[WolverineGet]`, `[WolverinePost]` and so on. Wolverine
   finds them; don't register them. Inject what the method needs as parameters.
 - **Handlers** are found by name: the class name must end in `Handler` and the method is `Handle`.

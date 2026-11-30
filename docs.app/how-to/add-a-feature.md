@@ -1,160 +1,85 @@
-# Add a feature
+# Add a feature: the checklist
 
-A feature is a folder under `src/ApiHost/Features/` with its endpoints, request records,
-validators, messages and handlers, often in one file each, plus a folder under
-`src/Client/src/features/`. Nothing needs registering: Wolverine finds endpoints by their
-attributes and handlers by name. This guide adds a small "Notes" feature; the Todo feature shows
-every pattern in more depth (see [Architecture](../architecture.md)).
+The steps for adding a feature, in order. The [tutorial](../tutorial.md) goes through each one
+with a worked example, Contacts; the Todo feature shows more patterns
+([Architecture](../architecture.md)).
 
-## 1. The API
+## The API
 
-Create `src/ApiHost/Features/Notes/Notes.cs`:
+A feature is a folder, `src/ApiHost/Features/<Feature>/`. Nothing needs registering: Wolverine
+finds endpoints by their attributes and handlers by their class names.
 
-```csharp
-<!--#if (IsMarten) -->
-using Marten;
-<!--#else -->
-using ApiHost.Data.EfCore;
-using Microsoft.EntityFrameworkCore;
-<!--#endif -->
-<!--#if (Identity) -->
-using System.Security.Claims;
-using ApiHost.Identity;
-using Microsoft.AspNetCore.Authorization;
-<!--#endif -->
-using FluentValidation;
-using Wolverine.Http;
-
-namespace ApiHost.Features.Notes;
-
-public class Note
-{
-    public Guid Id { get; set; }
-    public string Text { get; set; } = string.Empty;
-<!--#if (Identity) -->
-    public string OwnerId { get; set; } = string.Empty;
-<!--#endif -->
-}
-
-public record AddNote(string Text);
-
-// Runs before the endpoint; an invalid request gets a 400 ProblemDetails response.
-public class AddNoteValidator : AbstractValidator<AddNote>
-{
-    public AddNoteValidator() => RuleFor(x => x.Text).NotEmpty().MaximumLength(500);
-}
-
-public static class NoteEndpoints
-{
-<!--#if (Identity) -->
-    [Authorize]
-<!--#endif -->
-    [WolverinePost("/api/notes")]
-<!--#if (IsMarten && Identity) -->
-    public static Note Add(AddNote request, IDocumentSession session, ClaimsPrincipal user)
-    {
-        var note = new Note { Id = Guid.CreateVersion7(), Text = request.Text, OwnerId = user.GetUserId() };
-        session.Store(note);   // saved after the endpoint runs, with any messages it returns
-        return note;
-    }
-<!--#elseif (IsMarten) -->
-    public static Note Add(AddNote request, IDocumentSession session)
-    {
-        var note = new Note { Id = Guid.CreateVersion7(), Text = request.Text };
-        session.Store(note);   // saved after the endpoint runs, with any messages it returns
-        return note;
-    }
+<!--#if (Saas) -->
+- **The data:** a class that implements `ITenanted`, so it belongs to the request's organisation
+  and queries only see that organisation's data.
 <!--#elseif (Identity) -->
-    public static Note Add(AddNote request, AppDbContext db, ClaimsPrincipal user)
-    {
-        var note = new Note { Id = Guid.CreateVersion7(), Text = request.Text, OwnerId = user.GetUserId() };
-        db.Notes.Add(note);    // saved after the endpoint runs, with any messages it returns
-        return note;
-    }
+- **The data:** a class with an `OwnerId`, which every query and change checks.
 <!--#else -->
-    public static Note Add(AddNote request, AppDbContext db)
-    {
-        var note = new Note { Id = Guid.CreateVersion7(), Text = request.Text };
-        db.Notes.Add(note);    // saved after the endpoint runs, with any messages it returns
-        return note;
-    }
+- **The data:** a class with a `Guid Id`.
 <!--#endif -->
-
-<!--#if (Identity) -->
-    [Authorize]
-<!--#endif -->
-    [WolverineGet("/api/notes")]
-<!--#if (IsMarten && Identity) -->
-    public static Task<IReadOnlyList<Note>> List(IQuerySession session, ClaimsPrincipal user)
-    {
-        var ownerId = user.GetUserId();
-        return session.Query<Note>().Where(n => n.OwnerId == ownerId).ToListAsync();
-    }
+<!--#if (IsMarten && Saas) -->
+- **Storage:** Marten creates the table itself; add `opts.Schema.For<T>().MultiTenanted();` in
+  `Data/Marten/MartenPersistence.cs`.
+<!--#elseif (IsMarten && Identity) -->
+- **Storage:** Marten creates the table itself; index the owner in
+  `Data/Marten/MartenPersistence.cs`.
 <!--#elseif (IsMarten) -->
-    public static Task<IReadOnlyList<Note>> List(IQuerySession session)
-        => session.Query<Note>().ToListAsync();
+- **Storage:** Marten creates the table itself.
+<!--#else -->
+- **Storage:** a `DbSet` in `Data/EfCore/AppDbContext.cs`, then [a migration](add-a-migration.md).
+<!--#endif -->
+- **Requests:** a record for each request body, and a FluentValidation validator for it, which
+  runs before the endpoint.
+<!--#if (Identity) -->
+- **Endpoints:** static methods with `[Authorize]` and `[WolverineGet]`, `[WolverinePost]` and the
+  rest. Answer 404, not 403, for something that isn't the caller's, so its existence isn't
+  revealed.
+<!--#else -->
+- **Endpoints:** static methods with `[WolverineGet]`, `[WolverinePost]` and the rest.
+<!--#endif -->
+- **Background work:** return a message from the endpoint, and handle it in a class whose name
+  ends in `Handler`. It's saved with the data (the outbox) and runs even after a restart.
+<!--#if (Identity) -->
+- **Live updates:** a message with `[MessageIdentity("...")]`, routed in `Program.cs` with
+  `opts.PublishMessage<T>().ToSignalR();`, and sent to a group (`Realtime/RealtimeGroups.cs`) with
+  `ToWebSocketGroup`, so only the right people get it.
+<!--#else -->
+- **Live updates:** a message with `[MessageIdentity("...")]`, routed in `Program.cs` with
+  `opts.PublishMessage<T>().ToSignalR();`.
+<!--#endif -->
+<!--#if (Saas) -->
+- **The data's lifetime:** handle `OrganisationDeleted` to delete the organisation's data, and
+  add it to the organisation's data export (`Features/Todos/TodosOrganisationData.cs`).
 <!--#elseif (Identity) -->
-    public static Task<List<Note>> List(AppDbContext db, ClaimsPrincipal user)
-    {
-        var ownerId = user.GetUserId();
-        return db.Notes.Where(n => n.OwnerId == ownerId).ToListAsync();
-    }
+- **The data's lifetime:** handle `AccountDeleted` to delete the user's data, and add it to the
+  user's data export (`Features/Todos/TodosPersonalData.cs`).
+<!--#endif -->
+
+## The client
+
+- With the API running, `npm run gen:api` in `src/Client` updates the API's types.
+- A folder, `src/Client/src/features/<feature>/`, with TanStack Query hooks and the page. Listen
+  for live updates with `useRealtime` (`lib/realtime.ts`).
+- A route module in `src/Client/src/routes/`, which gives the page's title in `handle` (with
+  `index: true` only if search engines should list it, which also pre-renders it).
+<!--#if (Identity) -->
+- Its URL in `src/Client/src/routes.ts`, inside the `require-auth` layout if it needs a login,
+  and in `src/Client/src/pages.ts` (a unit test checks they match).
+- A link in `features/account/AccountNavigation.tsx`.
 <!--#else -->
-    public static Task<List<Note>> List(AppDbContext db) => db.Notes.ToListAsync();
-<!--#endif -->
-}
-```
-
-<!--#if (IsMarten) -->
-Marten stores `Note` as a JSON document and creates its table when the app starts.
-<!--#if (Identity) -->
-Index the owner for fast per-user queries in `Data/Marten/MartenPersistence.cs`:
-`opts.Schema.For<Note>().Index(n => n.OwnerId);`
-<!--#endif -->
-<!--#else -->
-Add the table: in `Data/EfCore/AppDbContext.cs` add `public DbSet<Note> Notes => Set<Note>();`
-(and, with an owner, an index on `OwnerId` in `OnModelCreating`), then
-[add a migration](add-a-migration.md).
+- Its URL in `src/Client/src/routes.ts` and `src/Client/src/pages.ts` (a unit test checks they
+  match).
+- A link in `App.tsx`.
 <!--#endif -->
 
-Other things a feature often needs:
+## Tests
 
-- **Background work:** return a message from the endpoint and handle it in a class whose name ends
-  in `Handler`, like `TodoCompleted` and `TodoCompletedHandler`. It's saved with your data
-  (the outbox) and runs even after a restart.
-- **Live updates:** route a message to browsers with `opts.PublishMessage<YourMessage>().ToSignalR();`
-  in `Program.cs`, and listen for it in the client like `features/todos/useTodoRealtime.ts`.
-<!--#if (Identity) -->
-- **Users' data:** handle `AccountDeleted` and delete the user's notes, like
-  `Features/Todos/DeleteTodosOfDeletedAccountHandler.cs`.
-- **Security:** answer 404, not 403, when someone asks for another user's record, so its
-  existence isn't revealed.
+<!--#if (IncludeTests && Identity) -->
+- API tests in `tests/ApiHost.Tests`: the happy path, validation, and that nobody else can see or
+  change the data.
+<!--#elseif (IncludeTests) -->
+- API tests in `tests/ApiHost.Tests`: the happy path and validation.
 <!--#endif -->
-
-## 2. The client
-
-1. Run the API and update the client's types: `npm run gen:api` in `src/Client`.
-2. Create `src/Client/src/features/notes/` with TanStack Query hooks (copy
-   `features/todos/todoQueries.ts`) and a page component.
-3. Add a route module, `src/Client/src/routes/notes.tsx`, like `routes/todos.tsx`: it
-   default-exports the page and gives its title in `handle` (with `index: true` only if search
-   engines should list it, which also pre-renders it). Add it to `src/Client/src/routes.ts`
-   (`route('notes', 'routes/notes.tsx')`), add its path to `src/Client/src/pages.ts` (a unit
-   test fails until they match), and add a `NavItem` for it in `App.tsx`.
-<!--#if (Identity) -->
-   Put the route inside the `routes/require-auth.tsx` layout if it needs a login, and add the
-   `NavItem` in `features/account/AccountNavigation.tsx`.
-<!--#endif -->
-
-## 3. Tests
-<!--#if (IncludeTests) -->
-
-- An API test in `tests/ApiHost.Tests` (copy `TodoEndpointsTests.cs`): adding, listing and
-  validation.
-<!--#if (Identity) -->
-- That one user can't see another's notes (copy `TodoAuthorizationTests.cs`).
-<!--#endif -->
-<!--#endif -->
-- A client test next to the page (`NotesPage.test.tsx`; copy `features/todos/TodoList.test.tsx`).
+- A client test next to the page, with the API faked by MSW.
 
 See [Testing](../testing.md).

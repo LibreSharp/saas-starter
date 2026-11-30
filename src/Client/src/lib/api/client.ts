@@ -1,13 +1,24 @@
 import createClient from 'openapi-fetch'
 import type { paths } from './schema'
-import { getOrganisationId, getTokens, onSignedInElsewhere, organisationIdOf, setRestoring, setTokens, wasSignedIn } from './authTokens'
+import {
+  getOrganisationId,
+  getTokens,
+  onSignedInElsewhere,
+  organisationIdOf,
+  setRestoring,
+  setTokens,
+  wasSignedIn,
+  type AuthTokens,
+} from './authTokens'
 
 // The page's own origin: the same as a relative URL in the browser, and resolvable in tests.
 // (Empty when the build pre-renders a page in Node, which makes no requests.)
+const baseUrl = typeof window === 'undefined' ? '' : window.location.origin
+
 // fetch is looked up on each call (openapi-fetch would otherwise keep the one that existed when
 // this module loaded), so the unit tests' fake API (MSW) sees the requests.
 export const api = createClient<paths>({
-  baseUrl: typeof window === 'undefined' ? '' : window.location.origin,
+  baseUrl,
   fetch: (request) => globalThis.fetch(request),
 })
 
@@ -26,9 +37,17 @@ function refreshWithCookie(): Promise<'refreshed' | 'refused' | 'failed'> {
   const refresh = async () => {
     try {
       const organisationId = getOrganisationId()
-      const { data } = await api.POST('/api/auth/refresh', { body: organisationId ? { organisationId } : {} })
-      if (!data) return 'refused' as const
-      setTokens(data)
+      // Plain fetch rather than the typed client: an app without accounts has no
+      // /api/auth/refresh (and never gets here, having no tokens), so the API types that
+      // `npm run gen:api` generates for it don't list it.
+      const response = await globalThis.fetch(`${baseUrl}/api/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', [refreshCookieHeader]: 'true' },
+        credentials: 'same-origin',
+        body: JSON.stringify(organisationId ? { organisationId } : {}),
+      })
+      if (!response.ok) return 'refused' as const
+      setTokens((await response.json()) as AuthTokens)
       return 'refreshed' as const
     } catch {
       return 'failed' as const

@@ -87,12 +87,14 @@ public class AccountProtectionTests
     public async Task the_browser_that_registered_is_already_known()
     {
         var email = NewEmail();
-        var registered = await _fixture.Host.Scenario(s =>
+        // Waits for the confirmation email too, which is sent in the background.
+        IScenarioResult? registered = null;
+        await _fixture.Host.ExecuteAndWaitAsync(async () => registered = await _fixture.Host.Scenario(s =>
         {
             s.Post.Json(new RegisterRequest(email, Password)).ToUrl("/api/auth/register");
             s.StatusCodeShouldBe(HttpStatusCode.Created);
-        });
-        var cookie = KnownDeviceCookie(registered);
+        }), timeoutInMilliseconds: 30_000);
+        var cookie = KnownDeviceCookie(registered!);
         Assert.NotNull(cookie);
 
         var query = _fixture.Emails.LinkQuery(email, "/confirm-email");

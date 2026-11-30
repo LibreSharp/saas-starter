@@ -5,9 +5,14 @@ How ApiHost works, how to change it, and how to run it in production. Start with
 with; the [online documentation](https://libresharp.github.io/saas-starter/latest/) covers every
 option, and how to upgrade to newer versions of the template.
 
+## Start here
+
+- [Tutorial: build a feature](tutorial.md): a Contacts feature from start to finish: data,
+  endpoints, validation, a background handler, live updates, the React page, and tests.
+- [Architecture](architecture.md): how the example feature works, pattern by pattern.
+
 ## Guides
 
-- [Architecture](architecture.md): how the example feature works, pattern by pattern.
 <!--#if (Identity) -->
 - [Accounts](accounts.md): sign-in, emails, settings, lockout, roles and the admin page,
   Google/GitHub, passkeys and two-factor authentication.
@@ -30,7 +35,7 @@ option, and how to upgrade to newer versions of the template.
 
 ## How-to guides
 
-- [Add a feature](how-to/add-a-feature.md)
+- [Add a feature: the checklist](how-to/add-a-feature.md)
 - [Where to add things](extending.md): the places an app or a library plugs in, so its code
   survives updates from the template
 <!--#if (Aspire) -->

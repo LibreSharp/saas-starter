@@ -87,7 +87,9 @@ public class WebhookSender(IHttpClientFactory clients, SecretProtection protecti
 public static class PrivateNetworks
 {
     // False for loopback, private, link-local (including cloud metadata at 169.254.169.254),
-    // carrier-grade NAT, multicast and unspecified addresses.
+    // carrier-grade NAT, benchmarking, documentation, multicast and unspecified addresses. IPv6
+    // addresses that carry an IPv4 address (IPv4-mapped, NAT64 and 6to4) are judged by that IPv4
+    // address, so they can't be used to reach a private one; Teredo is refused outright.
     public static bool IsPublic(IPAddress address)
     {
         if (address.IsIPv4MappedToIPv6)
@@ -102,7 +104,7 @@ public static class PrivateNetworks
 
         if (address.AddressFamily == AddressFamily.InterNetworkV6)
         {
-            return !(address.IsIPv6LinkLocal || address.IsIPv6SiteLocal || address.IsIPv6UniqueLocal || address.IsIPv6Multicast);
+            return IsPublicIPv6(address);
         }
 
         var b = address.GetAddressBytes();
@@ -112,6 +114,49 @@ public static class PrivateNetworks
             || (b[0] == 192 && b[1] == 168)
             || (b[0] == 169 && b[1] == 254)
             || (b[0] == 100 && b[1] >= 64 && b[1] <= 127)
+            // 192.0.0.0/24 (protocol assignments) and 192.0.2.0/24 (documentation).
+            || (b[0] == 192 && b[1] == 0 && (b[2] == 0 || b[2] == 2))
+            // 198.18.0.0/15 (benchmarking) and 198.51.100.0/24 (documentation).
+            || (b[0] == 198 && (b[1] == 18 || b[1] == 19 || (b[1] == 51 && b[2] == 100)))
+            // 203.0.113.0/24 (documentation).
+            || (b[0] == 203 && b[1] == 0 && b[2] == 113)
             || b[0] >= 224);
+    }
+
+    private static bool IsPublicIPv6(IPAddress address)
+    {
+        if (address.IsIPv6LinkLocal || address.IsIPv6SiteLocal || address.IsIPv6UniqueLocal || address.IsIPv6Multicast || address.IsIPv6Teredo)
+        {
+            return false;
+        }
+
+        var v6 = address.GetAddressBytes();
+
+        // 2001:db8::/32, documentation only.
+        if (v6[0] == 0x20 && v6[1] == 0x01 && v6[2] == 0x0d && v6[3] == 0xb8)
+        {
+            return false;
+        }
+
+        // NAT64: 64:ff9b::/96 is judged by its IPv4 address (the last 4 bytes); the local-use
+        // 64:ff9b:1::/48 is refused, since what it reaches depends on the local network.
+        if (v6[0] == 0x00 && v6[1] == 0x64 && v6[2] == 0xff && v6[3] == 0x9b)
+        {
+            return v6[4] == 0 && v6[5] == 0 && IsPublic(new IPAddress(v6[12..]));
+        }
+
+        // 6to4 (2002::/16): the IPv4 address is bytes 2 to 5.
+        if (v6[0] == 0x20 && v6[1] == 0x02)
+        {
+            return IsPublic(new IPAddress(v6[2..6]));
+        }
+
+        // The deprecated IPv4-compatible form (::a.b.c.d): judged by its IPv4 address.
+        if (v6[..12].All(b => b == 0))
+        {
+            return IsPublic(new IPAddress(v6[12..]));
+        }
+
+        return true;
     }
 }

@@ -708,6 +708,13 @@ websites. These changes let a library plug in without forking the template:
       deployable, and no Node server. An app or library adds these pages (see "Extension
       points"); they aren't a template option. This replaces the earlier idea of a separate
       Blazor template.
+- [x] **Native mobile apps** (decided November 2026): not in this template. A mobile app gets a
+      repository and package of its own, so the template's CI matrix and upkeep don't grow with
+      it. It reuses the React app inside a native shell (Capacitor, or .NET MAUI's
+      `HybridWebView`) rather than a second UI, such as MAUI Blazor Hybrid, that would repeat
+      every screen in Razor. It signs in against the same API, as
+      `docs/how-to/sign-in-from-a-mobile-app.md` describes. The installable web app with web push
+      (under "Wanted by apps") comes first, and may be all most apps need.
 
 ## Upgrades to track
 

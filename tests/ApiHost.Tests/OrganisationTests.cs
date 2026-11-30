@@ -538,12 +538,13 @@ public class OrganisationTests(AppFixture fixture)
 
         owner = await SwitchAsync(owner, team);
         await ChangeRoleAsync(owner, member.UserId, OrganisationRoles.Owner, HttpStatusCode.NoContent);
+        // Waits for every feature's clean-up, and the deleted organisation's after it.
         await fixture.Host.ExecuteAndWaitAsync(() => fixture.Host.Scenario(s =>
         {
             s.Post.Json(new DeleteAccountRequest(Password)).ToUrl("/api/account/delete");
             s.WithBearerToken(owner.AccessToken);
             s.StatusCodeShouldBe(HttpStatusCode.NoContent);
-        }));
+        }), 30_000);
 
         // The team carries on with its other owner; the deleted user's own organisation is gone.
         member = await SwitchAsync(member, team);
@@ -644,7 +645,8 @@ public class OrganisationTests(AppFixture fixture)
         await AddMemberAsync(team, member, OrganisationRoles.Member);
         await AddMemberAsync(team, admin, OrganisationRoles.Admin);
 
-        await fixture.Host.InvokeMessageAndWaitAsync(new AccountDeleted(owner.UserId));
+        // Published, as the app does: AccountDeleted has a handler per feature, each on its own.
+        await fixture.Host.ExecuteAndWaitAsync(c => c.PublishAsync(new AccountDeleted(owner.UserId)).AsTask(), 30_000);
 
         using var scope = fixture.Host.Services.CreateScope();
         var store = scope.ServiceProvider.GetRequiredService<IOrganisationStore>();

@@ -3,15 +3,36 @@ namespace ApiHost.Billing;
 // What plans can include: features, which are on or off, and limits, which are numbers. A feature
 // is checked with Entitlements.IsEnabledAsync, and a limit with Entitlements.CanAddAsync (Count
 // limits) or TryUseAsync (PerPeriod limits). Add a constant here, then give it to plans below.
+//
+// A library built on the app adds its own with PlanFeatures.Add and PlanLimits.Add when its
+// services are registered (before the app starts), and registers an ILimitUsage for a Count limit;
+// the app then decides which plans include them, in PlanCatalogue. Everything that lists features
+// and limits (Entitlements, the pricing page, the back office, feature flags) reads them from here.
 public static class PlanFeatures
 {
     public const string TodoReminders = "TodoReminders";
 
-    // Shown on the pricing page and in upgrade prompts.
-    public static readonly IReadOnlyDictionary<string, string> Descriptions = new Dictionary<string, string>(StringComparer.Ordinal)
+    private static readonly Dictionary<string, string> AllDescriptions = new(StringComparer.Ordinal)
     {
         [TodoReminders] = "Todo reminders",
     };
+
+    // Shown on the pricing page and in upgrade prompts.
+    public static IReadOnlyDictionary<string, string> Descriptions => AllDescriptions;
+
+    // Adds a feature, such as a library's. Adding the same one again does nothing.
+    public static void Add(string name, string description)
+    {
+        lock (AllDescriptions)
+        {
+            if (AllDescriptions.TryGetValue(name, out var existing) && existing != description)
+            {
+                throw new InvalidOperationException($"The plan feature '{name}' already exists, as '{existing}'.");
+            }
+
+            AllDescriptions[name] = description;
+        }
+    }
 }
 
 public static class LimitKinds
@@ -33,15 +54,50 @@ public static class PlanLimits
     public const string Members = "Members";
     public const string Reminders = "Reminders";
 
-    public static readonly IReadOnlyList<LimitDefinition> All =
+    private static readonly List<LimitDefinition> Definitions =
     [
         new(OpenTodos, LimitKinds.Count, "Open Todos"),
         new(Members, LimitKinds.Count, "Members"),
         new(Reminders, LimitKinds.PerPeriod, "Reminders a month"),
     ];
 
+    public static IReadOnlyList<LimitDefinition> All
+    {
+        get
+        {
+            lock (Definitions)
+            {
+                return [.. Definitions];
+            }
+        }
+    }
+
     public static LimitDefinition Get(string name)
         => All.FirstOrDefault(l => l.Name == name) ?? throw new ArgumentException($"Unknown limit '{name}'", nameof(name));
+
+    // Adds a limit, such as a library's (see PlanFeatures). A Count limit needs an ILimitUsage that
+    // counts it. Adding the same one again does nothing.
+    public static void Add(LimitDefinition limit)
+    {
+        if (limit.Kind is not (LimitKinds.Count or LimitKinds.PerPeriod))
+        {
+            throw new ArgumentException($"A limit's kind is {LimitKinds.Count} or {LimitKinds.PerPeriod}, not '{limit.Kind}'.", nameof(limit));
+        }
+
+        lock (Definitions)
+        {
+            var existing = Definitions.FirstOrDefault(l => l.Name == limit.Name);
+            if (existing is not null && existing != limit)
+            {
+                throw new InvalidOperationException($"The plan limit '{limit.Name}' already exists, as {existing}.");
+            }
+
+            if (existing is null)
+            {
+                Definitions.Add(limit);
+            }
+        }
+    }
 }
 
 // A monthly price in the currency's smallest unit (cents for USD and EUR), as payment providers

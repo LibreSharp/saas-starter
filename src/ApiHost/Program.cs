@@ -63,6 +63,13 @@ builder.Host.UseWolverine(opts =>
     // the entry assembly, which in the tests (xUnit v3 test projects are programs) is the tests'.
     opts.ApplicationAssembly = typeof(Program).Assembly;
 
+    // Each handler of a message gets its own chain, queue, transaction and retries: when an
+    // account or organisation is deleted, each feature's clean-up (AccountDeleted,
+    // OrganisationDeleted) commits, fails and is retried on its own, so one failing doesn't undo
+    // or block the others. (Wolverine 6 combines them into one chain by default; Wolverine 7
+    // removes that mode.)
+    opts.MultipleHandlerBehavior = MultipleHandlerBehavior.Separated;
+
 #if (IsEfCore)
     opts.UseEfCorePersistence(builder.Configuration);
 
@@ -159,10 +166,12 @@ app.MapWolverineEndpoints(opts =>
     opts.UseFluentValidationProblemDetailMiddleware();
 #if (Saas)
 
-    // Multi-tenancy: each request works in the organisation named in its access token. Wolverine
-    // opens Marten sessions and EF Core DbContexts for that tenant, so tenanted data (Todos) is
-    // filtered to it, and messages the request sends carry it on to their handlers.
-    opts.TenantId.IsClaimTypeNamed(OrganisationClaims.OrganisationId);
+    // Multi-tenancy: each request works in one organisation, found by the app's ITenantResolvers
+    // (Organisations/TenantResolution.cs): the one named in its access token, unless an app or
+    // library adds others. Wolverine opens Marten sessions and EF Core DbContexts for that tenant,
+    // so tenanted data (Todos) is filtered to it, and messages the request sends carry it on to
+    // their handlers.
+    opts.TenantId.DetectWith<TenantResolvers>();
 #endif
 });
 

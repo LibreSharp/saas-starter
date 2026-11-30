@@ -79,6 +79,12 @@ flowchart LR
   message being marked as handled, but work outside the database, such as an email or a call to
   another service, can happen again if the app stops at the wrong moment. Check the state first,
   as `TodoReminderDueHandler` skips a Todo that was completed in the meantime.
+- **One message, several handlers.** When more than one feature handles a message (such as
+  `AccountDeleted`), each handler gets its own queue, transaction and retries
+  (`MultipleHandlerBehavior.Separated` in `Program.cs`): one feature's failure doesn't undo or
+  hold up another's. With Marten, a handler's session saves once, at the end, recording the
+  message as handled; a handler that must save more than once (through a store that saves after
+  each change) uses a scope of its own, like `LeaveOrganisationsOfDeletedAccountHandler`.
 - **Retries.** A handler that depends on something that can be briefly unavailable says how to
   retry in a `Configure(HandlerChain)` method: `Storage/DeleteStoredFiles.cs` tries again after
   increasing delays when the file store fails.

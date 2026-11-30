@@ -37,6 +37,7 @@ that file.
 | Stored data | Marten: a document class, with `opts.Schema.For<T>()` in `Data/Marten/MartenPersistence.cs` for its indexes. EF Core: a `DbSet` in `Data/EfCore/AppDbContext.cs`, then a [migration](how-to/add-a-migration.md) |
 | Health checks | `AddHealthChecks()` in `Program.cs`, tagged `ready` if the app can't serve without it ([observability](observability.md)) |
 | Other sites the page may use | `ContentSources` in `Security/SecurityHeaders.cs`, the Content-Security-Policy's origins |
+| Server-rendered public pages | Map them as usual (`MapGet`, Razor components): they take their paths ahead of the React app, with their own status codes, and can set their own Content-Security-Policy. List them in `sitemap.xml` with an `ISitemapSource` (`ClientApp/ClientAppHosting.cs`) |
 <!--#if (Identity) -->
 | Who may call an endpoint | `[Authorize]`, or `[Authorize(Roles = AppRoles.Admin)]`; new roles in `Identity/AppRoles.cs` ([add a role](how-to/add-a-role.md)) |
 | The signed-in user | A `ClaimsPrincipal` parameter, and `user.GetUserId()` |
@@ -53,7 +54,7 @@ that file.
 | An account email | A message and a handler like those in `Identity/Email/AccountEmails.cs` |
 | A security email | A value in `SecurityChange`, and return a `SendSecurityNotice` (`Identity/Email/SecurityNotices.cs`) |
 | Data in "Download your data" | An `IPersonalDataSource`, registered with the feature's services ([download your data](accounts.md#download-your-data)) |
-| Cleaning up when an account is deleted | A handler for `AccountDeleted` (`Features/Todos/DeleteTodosOfDeletedAccountHandler.*.cs`). All the handlers run in one transaction: with Marten, save in a session of your own (`store.LightweightSession()`), not the shared one |
+| Cleaning up when an account is deleted | A handler for `AccountDeleted` (`Features/Todos/DeleteTodosOfDeletedAccountHandler.*.cs`). Each handler runs, commits and retries on its own (`MultipleHandlerBehavior.Separated` in `Program.cs`), so one feature's failure doesn't undo another's clean-up |
 | A back office action | An endpoint with `[Authorize(Roles = AppRoles.Admin)]` that records itself with `IAuditLog.RecordAsync` (`Features/Admin/ManageUserEndpoints.cs`) |
 <!--#endif -->
 <!--#if (Saas) -->
@@ -64,6 +65,7 @@ that file.
 |---|---|
 | Data that belongs to an organisation | Tenanted data, like the Todos: Wolverine passes the organisation as the tenant ([organisations](accounts.md#organisations)) |
 | Cleaning up when an organisation is deleted | A handler for `OrganisationDeleted` (`Features/Todos/DeleteTodosOfDeletedOrganisationHandler.*.cs`) |
+| Another way to find a request's organisation | An `ITenantResolver`, registered as a singleton (`Organisations/TenantResolution.cs`): asked after the access token's, such as by host name for an organisation's public site |
 | Organisation data in the owners' export | An `IOrganisationDataSource` |
 | A feature flag or a limit for plans | The plan catalogue ([plans, trials and limits](billing.md#adding-a-feature-or-a-limit)) |
 | An event other programs can subscribe to | A webhook event type ([integrations](integrations.md)) |

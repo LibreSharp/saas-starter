@@ -61,19 +61,25 @@ almost nothing: it's the promise, made once those releases have shown that the u
 
 The changes that would break every app if they came after 1.0.
 
-- [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track"), with each handler of a message
-      in its own chain (`MultipleHandlerBehavior.Separated`), so a feature's clean-up of a
-      deleted account or organisation commits and retries on its own. Check the deletion tests,
-      and say in the upgrade guide what changes for an app's own handlers.
+- [x] **Each handler of a message in its own chain** (`MultipleHandlerBehavior.Separated`), on
+      Wolverine 6 already, so a feature's clean-up of a deleted account or organisation commits
+      and retries on its own, and Wolverine 7 changes nothing here. It showed that a Marten
+      handler's session can save only once (it records the message as handled):
+      `LeaveOrganisationsOfDeletedAccountHandler`, which saves after each change through
+      `IOrganisationStore`, now uses a scope of its own.
+- [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track") once they're released; release
+      candidates as of 30 November 2026.
 - [x] **xUnit v3 and Alba 9:** the test project's shape is part of what apps copy. xUnit v3 runs
       on Microsoft.Testing.Platform, which `global.json` (with the tests) opts `dotnet test` in
       to; the VSTest packages (the test SDK, the Visual Studio runner, coverlet) are gone; tests
       pass `TestContext.Current.CancellationToken` where they wait. The test project being a
       program showed that Wolverine found the app's code through the entry assembly: the app now
       names it (`opts.ApplicationAssembly`).
-- [ ] **The extension points** (under "Backlog"): swappable tenant resolution, room for other
-      public pages, and one entitlement interface. Libraries built on the template depend on
-      these, so they belong in the stable surface rather than changing it later.
+- [x] **The extension points** (under "Backlog"): swappable tenant resolution
+      (`ITenantResolver`), room for other public pages (`ISitemapSource`, and app-mapped pages
+      ahead of the React app's fallback), and one entitlement interface (`PlanFeatures.Add`,
+      `PlanLimits.Add`). Libraries built on the template depend on these, so they belong in the
+      stable surface rather than changing it later.
 - [x] **A check that the upgrade works,** run by hand before a release:
       `scripts/check-upgrade.sh <persistence> <auth>` generates an app from the last release,
       adds that version's tutorial as the app's own feature, makes data, upgrades it with
@@ -718,16 +724,17 @@ Not for the template, though several of the apps share them:
 Some apps add a shared library on top of a generated app, such as a kit for multi-tenant public
 websites. These changes let a library plug in without forking the template:
 
-- [ ] **Swappable tenant resolution:** today the tenant comes from the organisation claim in the
-      access token. Put that behind one interface, so an app can also find the tenant from the
-      request's host name (for public pages that anonymous visitors see). Wolverine still carries
-      one tenant ID through messages either way.
-- [ ] **Room for other public pages:** the React Router pre-rendering, the single-page app
-      fallback and the 404 handling mustn't assume they own every path outside `/api`.
-      Server-rendered pages that an app adds (for example, Razor components) must be able to
-      take paths of their own, with their own status codes.
-- [ ] **One entitlement interface** (from v0.4.1) that a library can add its own features and
-      limits to.
+- [x] **Swappable tenant resolution** (v0.10.0): `ITenantResolver` (`Organisations/TenantResolution.cs`).
+      The app's resolvers are asked in order, the access token's first; an app or library
+      registers more as singletons, such as one by host name for an organisation's public site.
+      Wolverine still carries one tenant ID through messages.
+- [x] **Room for other public pages** (v0.10.0): pages an app or library maps (Razor
+      components, `MapGet`) take their paths ahead of the React app's fallback, with their own
+      status codes and Content-Security-Policy, and an `ISitemapSource` lists them in
+      `sitemap.xml`. `ClientAppHostingTests` checks it.
+- [x] **One entitlement interface** (v0.10.0): `Entitlements` checks every feature and limit,
+      and a library adds its own with `PlanFeatures.Add` and `PlanLimits.Add` (and an
+      `ILimitUsage` for a Count limit); the app decides which plans include them.
 
 ### Frontend quality (any time)
 
@@ -780,11 +787,9 @@ websites. These changes let a library plug in without forking the template:
 ## Upgrades to track
 
 - WolverineFx 7 and Marten 10 once stable (both are release candidates as of November 2026).
-  Wolverine 7 gives each handler of a message its own chain (`MultipleHandlerBehavior`), which
-  changes how the `AccountDeleted` and `OrganisationDeleted` clean-ups commit and retry: each
-  feature's then runs, and fails, on its own. Check the deletion tests when upgrading, and
-  consider opting in early with `MultipleHandlerBehavior.Separated`.
-- xUnit v3, Alba 9, and the current Node LTS in CI.
+  Wolverine 7 removes the combined handler chains; the app already uses separate ones
+  (`MultipleHandlerBehavior.Separated`, v0.10.0), so that part of the upgrade is done.
+- The current Node LTS in CI. (xUnit v3 and Alba 9: done in v0.10.0.)
 - TypeScript 7: the client builds with it, but `npm run gen:api` doesn't, because
   openapi-typescript (7.13.0) needs the TypeScript JavaScript API that TypeScript 7 removed
   (tested November 2026). Dependabot skips TypeScript majors until that changes.

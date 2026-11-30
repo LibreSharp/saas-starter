@@ -26,6 +26,9 @@ public static class OrganisationSetup
                 PermitLimit = invitationsPerHour,
                 Window = TimeSpan.FromHours(1),
             })));
+        // The organisation each request works in: the access token's first (TenantResolution.cs).
+        services.AddSingleton<ITenantResolver, AccessTokenTenantResolver>();
+        services.AddSingleton<TenantResolvers>();
         services.AddScoped<IOrganisationStore, OrganisationStore>();
         services.AddScoped<OrganisationAccess>();
         services.AddScoped<ApiHost.DataExport.IPersonalDataSource, MembershipsPersonalData>();

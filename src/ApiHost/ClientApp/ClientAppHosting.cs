@@ -8,6 +8,16 @@ using Microsoft.Extensions.FileProviders;
 
 namespace ApiHost.ClientApp;
 
+// Public pages outside the React app (such as server-rendered Razor pages an app or library maps),
+// for sitemap.xml: their paths, such as "/listings/42", after the React app's public pages.
+// Register one with services.AddScoped<ISitemapSource, ...>(). A page the app maps itself (MapGet,
+// Razor components, ...) takes its path ahead of the React app's fallback below, with its own
+// status code; it can set its own Content-Security-Policy header if it needs a different one.
+public interface ISitemapSource
+{
+    IAsyncEnumerable<string> PathsAsync(CancellationToken cancellationToken);
+}
+
 // A page of the React app, from wwwroot/client-routes.json, which the client's build writes from
 // src/Client/src/pages.ts. Index: public, so the build pre-rendered it and sitemap.xml lists it.
 public record ClientRoute(string Path, bool Index);
@@ -97,13 +107,22 @@ public static partial class ClientAppHosting
         app.MapGet("/robots.txt", (HttpContext context) => Results.Text(
             $"User-agent: *\nDisallow: /api/\n\nSitemap: {BaseUrl(context)}/sitemap.xml\n", "text/plain"));
 
-        app.MapGet("/sitemap.xml", (HttpContext context) =>
+        // The React app's public pages, then any other public pages (ISitemapSource).
+        app.MapGet("/sitemap.xml", async (HttpContext context, IEnumerable<ISitemapSource> sources, CancellationToken cancellationToken) =>
         {
             var xml = new StringBuilder("""<?xml version="1.0" encoding="UTF-8"?>""").Append('\n')
                 .Append("""<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">""").Append('\n');
+            void Add(string path) => xml.Append("  <url><loc>").Append(SecurityElement.Escape(BaseUrl(context) + path)).Append("</loc></url>\n");
             foreach (var route in routes.Where(r => r.Index))
             {
-                xml.Append("  <url><loc>").Append(SecurityElement.Escape(BaseUrl(context) + route.Path)).Append("</loc></url>\n");
+                Add(route.Path);
+            }
+            foreach (var source in sources)
+            {
+                await foreach (var path in source.PathsAsync(cancellationToken))
+                {
+                    Add(path);
+                }
             }
 
             return Results.Text(xml.Append("</urlset>\n").ToString(), "application/xml");

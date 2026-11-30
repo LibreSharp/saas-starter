@@ -5,10 +5,17 @@ namespace ApiHost.Organisations;
 // When a user deletes their account, they leave each of their organisations. One they were the
 // only member of is deleted, with its data (the store publishes OrganisationDeleted for its
 // tenant, in the same transaction).
+//
+// The store saves after each change, so it gets a scope (and with Marten, a session) of its own:
+// the session Wolverine gives a handler records the message as handled when it saves, which can
+// only happen once. Running it again after a failure is safe: memberships already removed aren't
+// found again.
 public static class LeaveOrganisationsOfDeletedAccountHandler
 {
-    public static async Task Handle(AccountDeleted message, IOrganisationStore store, CancellationToken cancellationToken)
+    public static async Task Handle(AccountDeleted message, IServiceScopeFactory scopes, CancellationToken cancellationToken)
     {
+        await using var scope = scopes.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<IOrganisationStore>();
         foreach (var membership in await store.MembershipsOfUserAsync(message.UserId, cancellationToken))
         {
             var others = (await store.MembershipsOfOrganisationAsync(membership.OrganisationId, cancellationToken))

@@ -4,9 +4,9 @@ namespace ApiHost.Organisations;
 
 public static class OrganisationClaims
 {
-    // The claim in the access token that names the organisation the user is working in. Wolverine
-    // reads it as the tenant id of every request (Program.cs), so queries of tenanted data (Todos)
-    // only ever see that organisation's.
+    // The claim in the access token that names the organisation the user is working in. It's the
+    // tenant id of every request that has it (AccessTokenTenantResolver), so queries of tenanted
+    // data (Todos) only ever see that organisation's.
     public const string OrganisationId = "org";
 
     // "true" in the access token when the user's account is protected by two-factor

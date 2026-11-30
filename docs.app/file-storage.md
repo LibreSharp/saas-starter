@@ -72,12 +72,11 @@ public static ValueTask Handle(AccountDeleted message, IMessageContext context)
     => context.PublishAsync(new DeleteStoredFiles($"users/{message.UserId}/"));
 ```
 
-Don't call `IFileStorage` in that handler. Wolverine runs every handler of one message as one
-chain, with one transaction and one retry policy, so a storage outage there would fail every
-feature's clean-up with it. `DeleteStoredFiles` is sent only once the data is deleted, and retried
-on its own (after 1 minute, 10 minutes, 1 hour and 6 hours) until the store answers. Publish it;
-don't return it from the handler: a message returned by one handler of a combined chain was
-dropped, along with the whole chain's work (see the note in `Storage/DeleteStoredFiles.cs`).
+Don't call `IFileStorage` in that handler. Each handler of a message runs on its own (its own
+transaction and retries; `MultipleHandlerBehavior.Separated` in `Program.cs`), but a storage outage
+there would still fail and repeat that feature's data clean-up with it. `DeleteStoredFiles` is
+sent only once the data is deleted, and retried on its own (after 1 minute, 10 minutes, 1 hour and
+6 hours) until the store answers.
 
 For a single file that's been replaced, delete it in the background the same way, once the change
 is saved, and check first that nothing uses it any more (`DeletePictureIfUnused` is an example).

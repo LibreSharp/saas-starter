@@ -97,6 +97,31 @@ apps" other than translations. They don't change what apps already have, so they
 
 Newest first. Every item in a released version is done; what is still to do is under "Backlog".
 
+### v0.10.1: a new default design, and fixes from the first app (released 1 December 2026)
+
+An app built on v0.10.0 (Hairy Notes, the template's test app) showed that the default UI felt
+packed, and found three things every app had to fix for itself.
+
+- [x] **A new default design:** a sidebar (a top bar and menu on phones) instead of the header;
+      Settings and the organisation in tabs, each its own URL; pages with one heading, width and
+      spacing (`Page`), sections that lead with what's there and open forms from a button
+      (`Reveal`); visible labels on every form; 40px controls on phones; a home page written for
+      customers; and pricing that recommends a plan.
+- [x] **Fix: `.gitignore` misses the published app's generated code.** `Internal/Generated/` has a
+      slash in the middle, so git matches it only at the repository root, while `dotnet publish`
+      writes to `src/<App>/Internal/Generated/`. Every generated app sees hundreds of untracked
+      files after its first publish. Use `**/Internal/Generated/`. The template's own CI generates
+      apps outside the repository, so it never shows.
+- [x] **A CI workflow in generated apps:** `.github/workflows/ci.yml` that builds with warnings as
+      errors, runs the client's build, tests and lint, the integration tests, and publishes and
+      runs the app in Production for the end-to-end tests against Postgres and Mailpit, as the
+      template's own CI does. Generated apps get only `dependabot.yml`, so every app writes this
+      itself (Hairy Notes adapted the template's `ci.yml`).
+- [x] **A display name separate from the project name:** `-n HairyNotes` makes the app's visible
+      name "HairyNotes" too (page titles, header, Open Graph tags, the two-factor issuer, the
+      email sender), since sourceName must be a valid C# identifier. Now `--DisplayName "Hairy
+      Notes"` (`-D`) sets them all, and `.saas-starter.json` records it for upgrades.
+
 ### v0.10.0: foundations, security and accessibility (released 30 November 2026)
 
 The changes that would break every app if they came after 1.0, and what apps that must pass a

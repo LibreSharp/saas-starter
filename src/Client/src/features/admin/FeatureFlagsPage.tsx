@@ -16,7 +16,7 @@ export function FeatureFlagsPage() {
   const plans = features.data[0]?.plans ?? []
   return (
     <Section
-      title="Feature flags"
+      stacked
       description="The default is what the plans include. An organisation's own setting, on its page, wins over these."
     >
       <ErrorText error={setFeature.error} className="mb-2" />
@@ -39,7 +39,7 @@ export function FeatureFlagsPage() {
                 <OverrideSelect
                   label={`${feature.description} for everyone`}
                   value={feature.global}
-                  defaultLabel="as the plans say"
+                  defaultLabel="plan default"
                   disabled={setFeature.isPending}
                   onChange={(enabled) => setFeature.mutate({ feature: feature.name, scope: 'Global', enabled })}
                 />

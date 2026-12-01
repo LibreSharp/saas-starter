@@ -1,7 +1,7 @@
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 
 // A feature flag override: on, off, or the default (no override). defaultLabel: what the default
-// is, such as "on" or "as the plans say".
+// is, such as "on" or "plan default".
 export function OverrideSelect({
   label,
   value,

@@ -130,13 +130,10 @@ describe('AdminPage', () => {
     await waitFor(() => expect(within(ada).queryByText('2FA')).not.toBeInTheDocument())
   })
 
-  it('changes roles, and shows why a change was refused', async () => {
+  it("changes roles, but not the admin's own Admin role", async () => {
     let saved: unknown
     server.use(
-      http.put('*/api/admin/users/:id/roles', async ({ params, request }) => {
-        if (params.id === 'admin-1') {
-          return HttpResponse.json({ errors: { Roles: ["You can't remove your own Admin role."] } }, { status: 400 })
-        }
+      http.put('*/api/admin/users/:id/roles', async ({ request }) => {
         saved = await request.json()
         return new HttpResponse(null, { status: 204 })
       }),
@@ -146,8 +143,8 @@ describe('AdminPage', () => {
     await userEvent.click(within(await row('ada@example.com')).getByRole('checkbox', { name: 'Admin' }))
     await waitFor(() => expect(saved).toEqual({ roles: ['Admin'] }))
 
-    await userEvent.click(within(await row('admin@example.com')).getByRole('checkbox', { name: 'Admin' }))
-    expect(await screen.findByText("You can't remove your own Admin role.")).toBeInTheDocument()
+    // The API refuses it too; the page doesn't offer it.
+    expect(within(await row('admin@example.com')).getByRole('checkbox', { name: 'Admin' })).toBeDisabled()
   })
 
   it('invites someone with roles', async () => {
@@ -161,8 +158,9 @@ describe('AdminPage', () => {
     renderWithAuth([{ path: '/admin', element: <AdminPage /> }], '/admin')
     await row('ada@example.com')
 
-    const form = screen.getByRole('heading', { name: 'Invite someone' }).closest('section') as HTMLElement
-    await userEvent.type(within(form).getByPlaceholderText('Email'), 'new@example.com')
+    await userEvent.click(await screen.findByRole('button', { name: 'Invite someone' }))
+    const form = screen.getByRole('form', { name: 'Invite someone' })
+    await userEvent.type(within(form).getByLabelText('Email'), 'new@example.com')
     await userEvent.click(within(form).getByRole('checkbox', { name: 'Admin' }))
     await userEvent.click(within(form).getByRole('button', { name: 'Send invitation' }))
 
@@ -179,8 +177,9 @@ describe('AdminPage', () => {
     renderWithAuth([{ path: '/admin', element: <AdminPage /> }], '/admin')
     await row('ada@example.com')
 
-    const form = screen.getByRole('heading', { name: 'Invite someone' }).closest('section') as HTMLElement
-    await userEvent.type(within(form).getByPlaceholderText('Email'), 'ada@example.com')
+    await userEvent.click(await screen.findByRole('button', { name: 'Invite someone' }))
+    const form = screen.getByRole('form', { name: 'Invite someone' })
+    await userEvent.type(within(form).getByLabelText('Email'), 'ada@example.com')
     await userEvent.click(within(form).getByRole('button', { name: 'Send invitation' }))
 
     expect(await screen.findByText('Someone with this email already has an account.')).toBeInTheDocument()

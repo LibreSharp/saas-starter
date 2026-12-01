@@ -2,7 +2,7 @@ using Wolverine.Attributes;
 
 namespace ApiHost.Notifications;
 
-// Something the app tells a user about, such as a Todo reminder: shown in the header's list, and
+// Something the app tells a user about, such as a Todo reminder: shown in the sidebar's list, and
 // also emailed unless the user turned that kind of email off. Not tenanted: it's the user's.
 public class Notification
 {
@@ -55,7 +55,7 @@ public static class NotificationCategories
 // NotificationHandler stores it, updates their open tabs and emails them.
 public record SendNotification(string UserId, string Category, string Title, string? Body = null, string? Link = null);
 
-// Pushed to the user's open tabs over SignalR, so the header's list refreshes; the client matches
+// Pushed to the user's open tabs over SignalR, so the sidebar's list refreshes; the client matches
 // on the stable "notification-added" name.
 [MessageIdentity("notification-added")]
 public record NotificationAdded(Guid Id);

@@ -1,44 +1,60 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import {
+  ListChecksIcon,
+  SettingsIcon,
+  ShieldCheckIcon,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { NavItem } from '../../components/Layout'
+import { NavGroup, NavItem } from '../../components/Layout'
 import { useAuthOptions } from '../auth/authQueries'
-import { useAuth } from '../auth/useAuth'
 import { NotificationBell } from '../notifications/NotificationBell'
 import { useMe } from './accountQueries'
 import { UserMenu } from './UserMenu'
 
-// The header's navigation and account actions: links for signed-in users (Admin only for
-// admins), and the notifications and user menu, or "Log in"/"Register".
-export function Navigation() {
-  const { isAuthenticated } = useAuth()
-  if (!isAuthenticated) return null
-  return <SignedInNavigation />
-}
-
-function SignedInNavigation() {
+// The signed-in app's navigation (the sidebar, components/Layout.tsx): the app's own pages first,
+// then managing it. `manage` adds links at the top of the second group (Organisation).
+// Add your own pages to the first group as you build them.
+export function Navigation({ manage }: { manage?: ReactNode }) {
   const me = useMe()
   return (
     <>
-      <NavItem to="/todos">Todos</NavItem>
-      <NavItem to="/settings">Settings</NavItem>
-      {me.data?.roles.includes('Admin') && <NavItem to="/admin">Admin</NavItem>}
+      <NavGroup>
+        <NavItem to="/todos" icon={ListChecksIcon}>
+          Todos
+        </NavItem>
+      </NavGroup>
+      <NavGroup label="Manage">
+        {manage}
+        <NavItem to="/settings" icon={SettingsIcon}>
+          Settings
+        </NavItem>
+        {me.data?.roles.includes('Admin') && (
+          <NavItem to="/admin" icon={ShieldCheckIcon}>
+            Admin
+          </NavItem>
+        )}
+      </NavGroup>
     </>
   )
 }
 
+// The bottom of the signed-in sidebar (the right of the top bar on narrow screens): the user
+// menu and the notifications.
 export function AccountActions() {
-  const { isAuthenticated } = useAuth()
-  const options = useAuthOptions()
-  if (isAuthenticated)
-    return (
-      <div className="flex items-center gap-1">
-        <NotificationBell />
-        <UserMenu />
-      </div>
-    )
-
   return (
-    <div className="flex items-center gap-3 text-sm">
+    <>
+      <UserMenu />
+      <NotificationBell />
+    </>
+  )
+}
+
+// For someone signed out: "Log in", and "Register" when the app takes registrations.
+export function GuestActions() {
+  const options = useAuthOptions()
+  return (
+    <div className="flex items-center gap-2 text-sm">
       <Button asChild variant="ghost" size="sm">
         <Link to="/login">Log in</Link>
       </Button>

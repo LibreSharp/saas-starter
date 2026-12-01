@@ -16,7 +16,7 @@ export function OrganisationsPage() {
   const organisations = useAdminOrganisations(search, page)
 
   return (
-    <Section title="Organisations">
+    <Section stacked description="Every organisation, with its plan. Open one to change its plan, features or notes.">
       <Input
         type="search"
         placeholder="Search by name"

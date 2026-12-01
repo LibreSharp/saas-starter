@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import type { components } from '../../lib/api/schema'
 import { useMe } from '../account/accountQueries'
 import { UserAvatar } from '../account/UserAvatar'
@@ -8,6 +8,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Section } from '../../components/Section'
+import { SuccessText } from '../../components/Messages'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
+import { Reveal, RevealActions } from '../../components/Reveal'
 
 export type AdminUser = components['schemas']['AdminUser']
 
@@ -16,26 +20,29 @@ function RoleCheckboxes({
   selected,
   onChange,
   disabled,
+  locked,
 }: {
   allRoles: string[]
   selected: string[]
   onChange: (roles: string[]) => void
   disabled?: boolean
+  // Roles that can't be changed here (an admin's own Admin role, so they can't lock themselves out).
+  locked?: string[]
 }) {
+  const id = useId()
   return (
     <div className="flex flex-wrap gap-3">
       {allRoles.map((role) => (
-        <label key={role} className="flex items-center gap-1 text-sm">
-          <input
-            type="checkbox"
+        <div key={role} className="flex items-center gap-1.5">
+          <Checkbox
+            id={`${id}-${role}`}
             checked={selected.includes(role)}
-            disabled={disabled}
-            onChange={(event) =>
-              onChange(event.target.checked ? [...selected, role] : selected.filter((r) => r !== role))
-            }
+            disabled={disabled || locked?.includes(role)}
+            title={locked?.includes(role) ? `You can't remove your own ${role} role` : undefined}
+            onCheckedChange={(checked) => onChange(checked === true ? [...selected, role] : selected.filter((r) => r !== role))}
           />
-          {role}
-        </label>
+          <Label htmlFor={`${id}-${role}`}>{role}</Label>
+        </div>
       ))}
     </div>
   )
@@ -47,7 +54,7 @@ function InviteForm({ allRoles }: { allRoles: string[] }) {
   const [roles, setRoles] = useState<string[]>([])
   const [sentTo, setSentTo] = useState<string | null>(null)
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent, close: () => void) {
     event.preventDefault()
     invite.mutate(
       { email, roles },
@@ -56,32 +63,31 @@ function InviteForm({ allRoles }: { allRoles: string[] }) {
           setSentTo(email)
           setEmail('')
           setRoles([])
+          close()
         },
       },
     )
   }
 
   return (
-    <Section title="Invite someone" description="They get an email with a link to choose a password.">
-      <form onSubmit={submit} className="space-y-3">
-        <div className="flex gap-2">
-          <Input
-            type="email"
-            required
-            placeholder="Email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            className="flex-1"
-          />
-          <Button type="submit" disabled={invite.isPending}>
-            Send invitation
-          </Button>
-        </div>
-        <RoleCheckboxes allRoles={allRoles} selected={roles} onChange={setRoles} />
-        {invite.error && <p role="alert" className="text-sm text-destructive">{invite.error.message}</p>}
-        {invite.isSuccess && sentTo && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">Invitation sent to {sentTo}.</p>}
-      </form>
-    </Section>
+    <div className="space-y-3">
+      {invite.isSuccess && sentTo && <SuccessText>Invitation sent to {sentTo}.</SuccessText>}
+      <Reveal label="Invite someone">
+        {(close) => (
+          <form aria-label="Invite someone" onSubmit={(e) => submit(e, close)} className="space-y-3">
+            <p className="text-sm text-muted-foreground">They get an email with a link to choose a password.</p>
+            <Input type="email" required placeholder="Email" aria-label="Email" value={email} onChange={(event) => setEmail(event.target.value)} />
+            <RoleCheckboxes allRoles={allRoles} selected={roles} onChange={setRoles} />
+            {invite.error && <p role="alert" className="text-sm text-destructive">{invite.error.message}</p>}
+            <RevealActions close={close}>
+              <Button type="submit" disabled={invite.isPending}>
+                Send invitation
+              </Button>
+            </RevealActions>
+          </form>
+        )}
+      </Reveal>
+    </div>
   )
 }
 
@@ -118,17 +124,28 @@ function UserRow({
   const error = lock.error ?? setRoles.error ?? endSessions.error ?? resend.error ?? turnOffTwoFactor.error
 
   return (
-    <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-4">
+    <li className="flex items-start gap-3 py-3 sm:gap-4">
       <UserAvatar email={user.email} name={user.displayName} pictureUrl={user.pictureUrl} />
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium">{user.email}</div>
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="min-w-0 truncate text-sm font-medium">{user.email}</span>
+          <Status user={user} />
+          {user.twoFactorEnabled && <Badge variant="outline" title="Two-factor authentication is on">2FA</Badge>}
+        </div>
         {user.displayName && <div className="truncate text-sm text-muted-foreground">{user.displayName}</div>}
         {error && <p role="alert" className="text-sm text-destructive">{error.message}</p>}
         {endSessions.isSuccess && <p role="status" className="text-sm text-muted-foreground">Signed out everywhere.</p>}
         {resend.isSuccess && <p role="status" className="text-sm text-muted-foreground">Confirmation email sent.</p>}
         {turnOffTwoFactor.isSuccess && <p role="status" className="text-sm text-muted-foreground">Two-factor authentication turned off.</p>}
         {details?.(user)}
-        <div className="mt-1 flex gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <RoleCheckboxes
+            allRoles={allRoles}
+            selected={user.roles}
+            disabled={setRoles.isPending}
+            locked={isSelf ? ['Admin'] : undefined}
+            onChange={(roles) => setRoles.mutate({ id: user.id, roles })}
+          />
           <Button variant="link" size="sm" className="h-auto px-0" disabled={endSessions.isPending} onClick={() => endSessions.mutate(user.id)}>
             End sessions
           </Button>
@@ -151,22 +168,14 @@ function UserRow({
           )}
         </div>
       </div>
-      <div className="flex gap-1">
-        <Status user={user} />
-        {user.twoFactorEnabled && <Badge variant="outline" title="Two-factor authentication is on">2FA</Badge>}
-      </div>
-      <RoleCheckboxes
-        allRoles={allRoles}
-        selected={user.roles}
-        disabled={setRoles.isPending}
-        onChange={(roles) => setRoles.mutate({ id: user.id, roles })}
-      />
-      <Button variant="outline" size="sm"
+      <Button
+        variant="outline"
+        size="sm"
         type="button"
         disabled={isSelf || lock.isPending}
         title={isSelf ? "You can't lock your own account" : undefined}
         onClick={() => lock.mutate({ id: user.id, lock: !locked })}
-        className="w-20"
+        className="w-20 shrink-0"
       >
         {locked ? 'Unlock' : 'Lock'}
       </Button>
@@ -185,9 +194,10 @@ export function AdminPage({ details }: { details?: (user: AdminUser) => ReactNod
   const total = Number(users.data?.total ?? 0)
 
   return (
-    <div className="space-y-6">
-      <InviteForm allRoles={allRoles} />
-      <Section title="Users">
+    <Section stacked description="Everyone with an account: their roles, sign-ins and locks.">
+        <div className="mb-4">
+          <InviteForm allRoles={allRoles} />
+        </div>
         <Input
           type="search"
           placeholder="Search by email"
@@ -211,7 +221,6 @@ export function AdminPage({ details }: { details?: (user: AdminUser) => ReactNod
             <Pager total={total} noun="user" page={page} pageSize={users.data.pageSize} onChange={setPage} />
           </>
         )}
-      </Section>
-    </div>
+    </Section>
   )
 }

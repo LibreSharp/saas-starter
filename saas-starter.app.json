@@ -3,6 +3,7 @@
   "template": "LibreSharp.Templates.SaasStarter",
   "version": "TEMPLATE_VERSION_VALUE",
   "name": "ApiHost",
+  "displayName": "Api Host",
   "options": {
     "Persistence": "TEMPLATE_OPTION_PERSISTENCE",
     "Auth": "TEMPLATE_OPTION_AUTH",

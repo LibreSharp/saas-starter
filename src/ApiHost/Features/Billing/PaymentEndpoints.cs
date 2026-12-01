@@ -86,8 +86,8 @@ public static class PaymentEndpoints
             account?.CustomerId,
             user?.Email,
             state.TrialEndsAt,
-            new Uri($"{clientUrl}/organisation?billing=success"),
-            new Uri($"{clientUrl}/organisation")), cancellationToken);
+            new Uri($"{clientUrl}/organisation/billing?billing=success"),
+            new Uri($"{clientUrl}/organisation/billing")), cancellationToken);
         return TypedResults.Ok(new PaymentPageResponse(url.ToString()));
     }
 
@@ -120,7 +120,7 @@ public static class PaymentEndpoints
             return IdentityResultExtensions.ValidationProblem("Organisation", "This organisation hasn't subscribed yet.");
         }
 
-        var url = await provider.CreatePortalAsync(account.CustomerId, new Uri($"{ClientUrl.For(configuration, httpContext)}/organisation"), cancellationToken);
+        var url = await provider.CreatePortalAsync(account.CustomerId, new Uri($"{ClientUrl.For(configuration, httpContext)}/organisation/billing"), cancellationToken);
         return TypedResults.Ok(new PaymentPageResponse(url.ToString()));
     }
 

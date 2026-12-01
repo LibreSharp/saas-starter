@@ -106,6 +106,7 @@ Mailpit at http://localhost:8025.
 | `--Persistence` | `marten`, `efcore` | `marten` | Marten (documents and event sourcing) or EF Core, both on PostgreSQL |
 | `--IncludeTests` | `true`, `false` | `true` | API, client and end-to-end tests |
 | `--Aspire` | `true`, `false` | `false` | An Aspire AppHost that starts everything for development |
+| `--DisplayName` | text | the `-n` name | The name people see (page titles, the sidebar, emails, authenticator apps), such as `"Hairy Notes"` |
 
 For example: `dotnet new saas-starter -n MyApp --Auth identity --Persistence efcore`.
 

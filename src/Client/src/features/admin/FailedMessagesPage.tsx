@@ -18,7 +18,7 @@ export function FailedMessagesPage() {
   const discard = useDiscardMessages()
 
   return (
-    <Section title="Failed messages" description="Background work that failed every attempt. Replay a message once its cause is fixed.">
+    <Section stacked description="Background work that failed every attempt. Replay a message once its cause is fixed.">
       <ErrorText error={messages.error ?? replay.error ?? discard.error} />
       {replay.isSuccess && <Notice className="mb-3">Sent again. It may take a few seconds to run.</Notice>}
       {messages.data && (

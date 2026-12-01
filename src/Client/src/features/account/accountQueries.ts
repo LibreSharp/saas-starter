@@ -146,7 +146,7 @@ export function useRemoveExternalLogin() {
 
 // Leaves the app to link a provider: a full-page navigation can't send the access token, so ask
 // for a short-lived ticket first (see ExternalLinkTickets in the API). The provider sends the
-// browser back to /settings#linked=... or /settings#error=...
+// browser back to /settings/security#linked=... or /settings/security#error=...
 export async function startLinkingExternalLogin(provider: string) {
   const { data } = await api.POST('/api/account/external-logins/link-ticket')
   if (!data) throw new Error('Could not start linking.')

@@ -6,6 +6,7 @@ import { problemMessage } from '../../lib/api/problemDetails'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AuthCard } from './AuthCard'
+import { FormField } from '../../components/FormField'
 
 // Opened from the invitation email an admin sent: /accept-invitation?userId=...&email=...&token=...
 // Choosing a password finishes the account and signs the person in.
@@ -48,24 +49,26 @@ export function AcceptInvitationPage() {
     <AuthCard title="Accept your invitation">
       <form onSubmit={submit} className="flex flex-col gap-3">
         {email && <p className="text-sm text-muted-foreground">Choose a password for {email}.</p>}
-        <Input
-          type="password"
-          required
-          autoComplete="new-password"
-          minLength={8}
-          placeholder="Password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <Input
-          type="password"
-          required
-          autoComplete="new-password"
-          minLength={8}
-          placeholder="Confirm password"
-          value={confirmPassword}
-          onChange={(event) => setConfirmPassword(event.target.value)}
-        />
+        <FormField label="Password">
+          <Input
+            type="password"
+            required
+            autoComplete="new-password"
+            minLength={8}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </FormField>
+        <FormField label="Confirm password">
+          <Input
+            type="password"
+            required
+            autoComplete="new-password"
+            minLength={8}
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+          />
+        </FormField>
         {mismatch && <p role="alert" className="text-sm text-destructive">The passwords don't match.</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button type="submit" disabled={submitting || mismatch}>

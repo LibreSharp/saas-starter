@@ -40,8 +40,8 @@ export async function emailSubjects(to: string): Promise<string[]> {
 
 export async function register(page: Page, email: string) {
   await page.goto('/register')
-  await page.getByPlaceholder('Email').fill(email)
-  await page.getByPlaceholder('Password').fill(password)
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByText(`sent a confirmation link to ${email}`)).toBeVisible()
 }
@@ -53,19 +53,24 @@ export async function confirmEmail(page: Page, email: string) {
 
 export async function logIn(page: Page, email: string, pass = password) {
   await page.goto('/login')
-  await page.getByPlaceholder('Email').fill(email)
-  await page.getByPlaceholder('Password').fill(pass)
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByLabel('Password', { exact: true }).fill(pass)
   await page.getByRole('button', { name: 'Log in', exact: true }).click()
 }
 
-// Opens a signed-in page through the header's navigation, as a user would. (page.goto works too:
+// Opens a signed-in page through the sidebar's navigation, as a user would. (page.goto works too:
 // a reload signs back in with the refresh cookie, a moment later.)
-export async function openFromNav(page: Page, name: 'Todos' | 'Settings' | 'Admin') {
+export async function openFromNav(page: Page, name: 'Todos' | 'Organisation' | 'Settings' | 'Admin') {
   await page.getByRole('banner').getByRole('navigation').getByRole('link', { name, exact: true }).click()
 }
 
+// Opens one of a page's tabs (Settings, Organisation and Admin have them), by its name.
+export async function openTab(page: Page, tabs: 'Settings' | 'Organisation' | 'Admin', name: string) {
+  await page.getByRole('navigation', { name: tabs }).getByRole('link', { name, exact: true }).click()
+}
+
 export async function logOut(page: Page) {
-  // The user menu: the button with the user's name in the header.
+  // The user menu: the button with the user's name at the bottom of the sidebar.
   await page.getByRole('banner').locator('[data-menu="account"]').click()
   await page.getByRole('menuitem', { name: 'Log out' }).click()
   await expect(page).toHaveURL(/\/login$/)
@@ -88,8 +93,8 @@ export const adminPassword = process.env.E2E_ADMIN_PASSWORD ?? password
 // Logs in as the admin, signing up first if the account doesn't exist yet (the first test to run).
 export async function logInAsAdmin(page: Page) {
   await page.goto('/login')
-  await page.getByPlaceholder('Email').fill(adminEmail)
-  await page.getByPlaceholder('Password').fill(adminPassword)
+  await page.getByLabel('Email', { exact: true }).fill(adminEmail)
+  await page.getByLabel('Password', { exact: true }).fill(adminPassword)
   await page.getByRole('button', { name: 'Log in', exact: true }).click()
   const loggedIn = await page
     .getByRole('heading', { name: 'Todos' })

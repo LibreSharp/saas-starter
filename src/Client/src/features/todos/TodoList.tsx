@@ -5,6 +5,7 @@ import { AttachFileButton, AttachmentList } from './TodoAttachments'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { Page } from '../../components/Page'
 
 // "Remind me" choices, in minutes.
 const reminderChoices = [
@@ -43,8 +44,7 @@ export function TodoList({ remindersEnabled = true, reminderUpsell, notice, onRe
   }
 
   return (
-    <div className="mx-auto max-w-xl px-6 py-10">
-      <h1 className="mb-4 text-2xl font-semibold">Todos</h1>
+    <Page title="Todos">
 
       {notice}
 
@@ -102,6 +102,13 @@ export function TodoList({ remindersEnabled = true, reminderUpsell, notice, onRe
         <p role="alert" className="text-destructive">
           {todos.error.message}
         </p>
+      ) : todos.data.length === 0 ? (
+        <div className="rounded-lg border border-dashed px-6 py-10 text-center">
+          <p className="font-medium">Nothing to do yet</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+            Add a todo above. It shows up straight away in your other open tabs, and you can set a reminder or attach a file to it.
+          </p>
+        </div>
       ) : (
         <ul className="space-y-2">
           {todos.data.map((todo) => (
@@ -149,6 +156,6 @@ export function TodoList({ remindersEnabled = true, reminderUpsell, notice, onRe
           ))}
         </ul>
       )}
-    </div>
+    </Page>
   )
 }

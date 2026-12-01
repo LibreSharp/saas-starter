@@ -2,6 +2,7 @@ import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import { NotFound } from '../../components/NotFound'
 import { useMe, useTwoFactor } from '../account/accountQueries'
 import { useAuth } from './useAuth'
+import { Page } from '../../components/Page'
 
 // What the login page remembers: where to go after logging in, and a message to show (for
 // example after registering or resetting a password).
@@ -50,15 +51,14 @@ function RequireAdminTwoFactor() {
   if (twoFactor.isPending) return null
   if (twoFactor.data?.neededForBackOffice) {
     return (
-      <div className="mx-auto max-w-xl space-y-3 px-6 py-10">
-        <h1 className="text-2xl font-semibold">Set up two-factor authentication</h1>
-        <p className="text-muted-foreground">
-          The back office needs two-factor authentication on your account. Set it up in Settings, then come back here.
-        </p>
-        <Link to="/settings" className="text-primary underline underline-offset-4">
+      <Page
+        title="Set up two-factor authentication"
+        description="The back office needs two-factor authentication on your account. Set it up in Settings, then come back here."
+      >
+        <Link to="/settings/security" className="text-sm text-primary underline underline-offset-4">
           Go to Settings
         </Link>
-      </div>
+      </Page>
     )
   }
   return <Outlet />

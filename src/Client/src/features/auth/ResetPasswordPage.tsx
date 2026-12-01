@@ -6,6 +6,7 @@ import type { AuthLocationState } from './routeGuards'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AuthCard } from './AuthCard'
+import { FormField } from '../../components/FormField'
 
 // Opened from the link in the password reset email: /reset-password?email=...&token=...
 export function ResetPasswordPage() {
@@ -49,24 +50,26 @@ export function ResetPasswordPage() {
     <AuthCard title="Choose a new password">
       <form onSubmit={submit} className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">For {email}</p>
-        <Input
-          type="password"
-          required
-          autoComplete="new-password"
-          minLength={8}
-          placeholder="New password"
-          value={newPassword}
-          onChange={(event) => setNewPassword(event.target.value)}
-        />
-        <Input
-          type="password"
-          required
-          autoComplete="new-password"
-          minLength={8}
-          placeholder="Confirm new password"
-          value={confirmPassword}
-          onChange={(event) => setConfirmPassword(event.target.value)}
-        />
+        <FormField label="New password">
+          <Input
+            type="password"
+            required
+            autoComplete="new-password"
+            minLength={8}
+            value={newPassword}
+            onChange={(event) => setNewPassword(event.target.value)}
+          />
+        </FormField>
+        <FormField label="Confirm new password">
+          <Input
+            type="password"
+            required
+            autoComplete="new-password"
+            minLength={8}
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+          />
+        </FormField>
         {mismatch && <p role="alert" className="text-sm text-destructive">The passwords don't match.</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button type="submit" disabled={submitting || mismatch}>

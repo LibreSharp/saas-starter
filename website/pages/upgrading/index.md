@@ -27,7 +27,7 @@ An app created from v0.9.0 or later records the template version, its name and t
 created with in `.saas-starter.json`, at its root. Run the script there with the version you want:
 
 ```bash
-./upgrade-patch.sh 0.10.0
+./upgrade-patch.sh 0.10.1
 ```
 
 Without `.saas-starter.json`, give both versions, the app's name, and the options you used with
@@ -44,7 +44,7 @@ On Windows, run it in Git Bash or WSL.
 On a clean working tree, at the root of your app's repository:
 
 ```bash
-git switch -c upgrade-to-0.10.0
+git switch -c upgrade-to-0.10.1
 git apply -3 upgrade.patch
 git status
 ```
@@ -79,6 +79,8 @@ cd src/Client && npm install && npm run gen:api && npm run lint && npm test
 
 ## Upgrade guides
 
+- [To v0.10.1](./v0.10.1.md): the sidebar layout, Settings and the organisation in tabs, and a
+  CI workflow.
 - [To v0.10.0](./v0.10.0.md): separate handler chains, xUnit v3, and the security review's
   changes to passwords, sessions and cookies.
 

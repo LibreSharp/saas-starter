@@ -66,7 +66,7 @@ describe('route guards', () => {
     server.use(meHandler({ roles: ['Admin'] }), twoFactor(true))
     renderWithAuth(routes, '/admin')
     expect(await screen.findByRole('heading', { name: 'Set up two-factor authentication' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Go to Settings' })).toHaveAttribute('href', '/settings')
+    expect(screen.getByRole('link', { name: 'Go to Settings' })).toHaveAttribute('href', '/settings/security')
     expect(screen.queryByText('Admin page')).not.toBeInTheDocument()
   })
 

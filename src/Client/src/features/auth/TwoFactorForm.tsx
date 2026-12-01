@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input'
 import { api } from '../../lib/api/client'
 import { setTokens } from '../../lib/api/authTokens'
 import { problemMessage } from '../../lib/api/problemDetails'
+import { FormField } from '../../components/FormField'
 
 // The second step of signing in with two-factor authentication on, after the password or Google
 // and GitHub: a code from the authenticator app, or a recovery code, with the ticket the first
@@ -43,17 +44,18 @@ export function TwoFactorForm({ ticket, onSuccess, onRestart }: { ticket: string
           ? 'Enter one of the recovery codes you saved when you set up two-factor authentication. Each works once.'
           : 'Enter the 6-digit code from your authenticator app.'}
       </p>
-      <Input
-        required
-        autoFocus
-        aria-label={useRecoveryCode ? 'Recovery code' : 'Authentication code'}
-        placeholder={useRecoveryCode ? 'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX' : '123456'}
-        autoComplete="one-time-code"
-        inputMode={useRecoveryCode ? 'text' : 'numeric'}
-        maxLength={40}
-        value={code}
-        onChange={(event) => setCode(event.target.value)}
-      />
+      <FormField label={useRecoveryCode ? 'Recovery code' : 'Authentication code'}>
+        <Input
+          required
+          autoFocus
+          placeholder={useRecoveryCode ? 'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX' : '123456'}
+          autoComplete="one-time-code"
+          inputMode={useRecoveryCode ? 'text' : 'numeric'}
+          maxLength={40}
+          value={code}
+          onChange={(event) => setCode(event.target.value)}
+        />
+      </FormField>
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 

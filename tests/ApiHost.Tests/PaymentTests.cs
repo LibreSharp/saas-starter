@@ -93,7 +93,7 @@ public class PaymentTests(AppFixture fixture)
         Assert.Equal("EUR", checkout.Currency);
         Assert.Equal(owner.Email, checkout.Email);
         Assert.NotNull(checkout.TrialEndsAt);
-        Assert.Equal("/organisation", checkout.SuccessUrl.AbsolutePath);
+        Assert.Equal("/organisation/billing", checkout.SuccessUrl.AbsolutePath);
     }
 
     [Fact]

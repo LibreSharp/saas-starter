@@ -30,11 +30,28 @@ public class OrganisationAccess(IOrganisationStore store, IMessageBus bus, TimeP
             return chosen.OrganisationId;
         }
 
-        // Named after the user. An email can be longer than an organisation's name may be.
-        var name = (user.DisplayName ?? user.Email ?? "My organisation").Trim();
-        var personal = await CreateAsync(name.Length > OrganisationNames.MaxLength ? name[..OrganisationNames.MaxLength].TrimEnd() : name, user.Id, cancellationToken);
+        var personal = await CreateAsync(PersonalName(user), user.Id, cancellationToken);
         return personal.Id;
     }
+
+    // A new account's own organisation, named after the user ("Ada's organisation", or the part of
+    // their email before the @, capitalised); they can rename it. Shortened to fit an organisation's
+    // name.
+    public static string PersonalName(ApplicationUser user)
+    {
+        const string suffix = "'s organisation";
+        var owner = (string.IsNullOrWhiteSpace(user.DisplayName) ? Capitalise(user.Email?.Split('@')[0]) : user.DisplayName)?.Trim();
+        if (string.IsNullOrEmpty(owner))
+        {
+            return "My organisation";
+        }
+
+        var room = OrganisationNames.MaxLength - suffix.Length;
+        return (owner.Length > room ? owner[..room].TrimEnd() : owner) + suffix;
+    }
+
+    private static string? Capitalise(string? word) =>
+        string.IsNullOrEmpty(word) ? word : char.ToUpperInvariant(word[0]) + word[1..];
 
     // A new organisation, owned by the user who creates it.
     public async Task<Organisation> CreateAsync(string name, string ownerUserId, CancellationToken cancellationToken)
@@ -102,7 +119,7 @@ public class OrganisationAccess(IOrganisationStore store, IMessageBus bus, TimeP
         foreach (var manager in managers)
         {
             await bus.PublishAsync(new SendNotification(
-                manager.UserId, NotificationCategories.Members, $"{invitation.Email} joined {name}", $"They joined as {invitation.Role}.", "/organisation"));
+                manager.UserId, NotificationCategories.Members, $"{invitation.Email} joined {name}", $"They joined as {invitation.Role}.", "/organisation/members"));
         }
     }
 

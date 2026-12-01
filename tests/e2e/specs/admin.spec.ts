@@ -16,8 +16,9 @@ test('an admin invites someone, who chooses a password from the email and is sig
   await openUsers(page)
 
   const invited = newEmail('invited')
-  const invite = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Invite someone' }) })
-  await invite.getByPlaceholder('Email').fill(invited)
+  await page.getByRole('button', { name: 'Invite someone' }).click()
+  const invite = page.getByRole('form', { name: 'Invite someone' })
+  await invite.getByLabel('Email', { exact: true }).fill(invited)
   await invite.getByRole('button', { name: 'Send invitation' }).click()
   await expect(page.getByText(`Invitation sent to ${invited}.`)).toBeVisible()
 
@@ -26,8 +27,8 @@ test('an admin invites someone, who chooses a password from the email and is sig
 
   const guest = await (await browser.newContext()).newPage()
   await guest.goto(await linkFromEmail(invited, '/accept-invitation'))
-  await guest.getByPlaceholder('Password', { exact: true }).fill(password)
-  await guest.getByPlaceholder('Confirm password').fill(password)
+  await guest.getByLabel('Password', { exact: true }).fill(password)
+  await guest.getByLabel('Confirm password', { exact: true }).fill(password)
   await guest.getByRole('button', { name: 'Create my account' }).click()
   await expect(guest.getByRole('heading', { name: 'Todos' })).toBeVisible()
   // Not an admin.

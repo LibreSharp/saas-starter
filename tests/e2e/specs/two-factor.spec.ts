@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
-import { logIn, logOut, openFromNav, signUp } from './helpers'
+import { logIn, logOut, openFromNav, openTab, signUp } from './helpers'
 
 // Two-factor authentication: set up in Settings from the key shown under the QR code, then asked
 // for at the next login. Codes are worked out here as an authenticator app does (RFC 6238). Each
@@ -33,6 +33,7 @@ async function expectSignedIn(page: Page) {
 test('two-factor authentication is set up in Settings, then asked for at login', async ({ page }) => {
   const email = await signUp(page)
   await openFromNav(page, 'Settings')
+  await openTab(page, 'Settings', 'Security')
 
   await page.getByRole('button', { name: 'Set up two-factor authentication' }).click()
   await expect(page.getByRole('img', { name: 'QR code for your authenticator app' })).toBeVisible()
@@ -63,6 +64,7 @@ test('two-factor authentication is set up in Settings, then asked for at login',
 
   // Turned off with a code, the password is enough again.
   await openFromNav(page, 'Settings')
+  await openTab(page, 'Settings', 'Security')
   await page.getByLabel(/To make a change/).fill(code(sharedKey))
   await page.getByRole('button', { name: 'Turn off' }).click()
   await expect(page.getByRole('button', { name: 'Set up two-factor authentication' })).toBeVisible()

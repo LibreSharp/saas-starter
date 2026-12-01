@@ -14,13 +14,13 @@ which choice includes them:
 ## What it looks like
 
 A generated app with `--Auth saas` (the default). Every page follows the device's light or dark
-mode, or the choice in the footer.
+mode, or the choice in the footer (or, signed in, in Settings).
 
 | | |
 |---|---|
-| ![Todos, with live updates and reminders](/screenshots/todos-light.png) | ![Todos in dark mode](/screenshots/todos-dark.png) |
-| ![An organisation: its plan, trial and limits, and members](/screenshots/organisation-light.png) | ![The back office's dashboard](/screenshots/admin-dark.png) |
-| ![Settings: profile, password, sign-in methods and more](/screenshots/settings-light.png) | ![Pricing, from the plan catalogue](/screenshots/pricing-dark.png) |
+| ![Todos, with live updates and reminders, beside the sidebar](/screenshots/todos-light.png) | ![Todos in dark mode](/screenshots/todos-dark.png) |
+| ![An organisation's settings, in tabs: general, members, billing and integrations](/screenshots/organisation-light.png) | ![The back office's dashboard](/screenshots/admin-dark.png) |
+| ![Settings, in tabs: profile, security and preferences](/screenshots/settings-light.png) | ![Pricing, from the plan catalogue](/screenshots/pricing-dark.png) |
 
 ## Backend
 
@@ -63,9 +63,11 @@ mode, or the choice in the footer.
 ## Frontend
 
 - **React, Vite, TypeScript, Tailwind CSS and [shadcn/ui](https://ui.shadcn.com/)** (MIT), with
-  an app shell (header, user menu, home page, footer, not-found page). Every page is built from
+  an app shell (a header on public pages; with accounts, a sidebar with the navigation, organisation
+  switcher and user menu, and a drawer on phones), a `Page` frame with tabs for sub-pages, a home
+  page, footer and not-found page. Every page is built from
   shadcn/ui components (they're the app's own files, in `components/ui`) and the theme's
-  colours, with **dark mode** that follows the operating system, or the choice in the footer.
+  colours, with **dark mode** that follows the operating system, or the person's own choice.
 - **React Router** (framework mode, as a single-page app) with real URLs; with accounts,
   signed-out users are sent to `/login` and back to the page they wanted.
 - **Pre-rendered public pages:** the home page is real HTML at build time, so search engines and
@@ -96,9 +98,9 @@ mode, or the choice in the footer.
   `AccountDeleted` message each feature handles).
 - **Profile pictures:** upload one in Settings (cropped and resized in the browser, so the server
   needs no image library), else their initials (or their Gravatar, if you turn it on);
-  shown in the header, member lists and the admin page. With `saas`, owners and admins
+  shown in the sidebar, member lists and the admin page. With `saas`, owners and admins
   set the organisation's logo, shown in the switcher.
-- **Notifications:** a list under a bell in the header (Todo reminders, and with `saas` people
+- **Notifications:** a list under a bell in the sidebar (Todo reminders, and with `saas` people
   joining an organisation you manage), pushed live over SignalR and emailed through the outbox,
   with email choices in Settings and a one-click unsubscribe link (RFC 8058) that needs no login.
 - **Download your data:** everything stored about the user as one JSON file, to go with account
@@ -127,7 +129,7 @@ mode, or the choice in the footer.
   through messages, and Marten's (or Wolverine's EF Core) conjoined tenancy keeps each
   organisation's data apart, with no filters to forget in endpoints.
 - **Every account gets its own organisation;** users create more, are invited into others, and
-  switch between them in the header. Removing a member takes effect at once.
+  switch between them at the top of the sidebar. Removing a member takes effect at once.
 - **Roles:** Owner, Admin and Member, with at least one owner always.
 - **Invitations by email:** existing users accept after logging in; new users create their
   account from the link, which confirms their email. Invitations are limited per user and per

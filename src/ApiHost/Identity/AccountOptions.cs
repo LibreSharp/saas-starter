@@ -19,7 +19,7 @@ public class AccountOptions
     public bool RequireTwoFactorForAdmins { get; set; }
 
     // The name an authenticator app shows next to the account (two-factor authentication).
-    public string TwoFactorIssuer { get; set; } = "ApiHost";
+    public string TwoFactorIssuer { get; set; } = "Api Host";
 
     // When true, new passwords that are known from data breaches are refused, checked with Have I
     // Been Pwned without sending the password (Identity/BreachedPasswords.cs). Off by default, as it

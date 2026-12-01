@@ -1,7 +1,9 @@
 import { useMatches } from 'react-router'
 
-// The app's name, shown in every page title.
-export const appName = 'ApiHost'
+// The app's name as people see it: in every page title, the header and the sidebar. It comes
+// from --DisplayName (or the project's name) when the app is created; the server's is
+// Accounts:TwoFactorIssuer and Email:Smtp:From.
+export const appName = "Api Host"
 
 // What a route declares about its page, in its `handle` (see routes/): the title, and whether
 // search engines may index it. Pages stay out of search results unless they say `index: true`;

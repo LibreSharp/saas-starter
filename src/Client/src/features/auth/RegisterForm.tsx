@@ -6,6 +6,7 @@ import { LegalDocuments } from '../legal/LegalLinks'
 import { useLegalOptions } from '../legal/legalQueries'
 import { useAuthOptions } from './authQueries'
 import { useAuth } from './useAuth'
+import { FormField } from '../../components/FormField'
 
 export function RegisterForm({ onSuccess }: { onSuccess?: (email: string) => void }) {
   const { register } = useAuth()
@@ -48,25 +49,25 @@ export function RegisterForm({ onSuccess }: { onSuccess?: (email: string) => voi
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <Input
-        type="email"
-        required
-        aria-label="Email"
-        placeholder="Email"
-        autoComplete="email"
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
-      />
-      <Input
-        type="password"
-        required
-        aria-label="Password"
-        placeholder="Password"
-        autoComplete="new-password"
-        minLength={8}
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-      />
+      <FormField label="Email">
+        <Input
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+      </FormField>
+      <FormField label="Password">
+        <Input
+          type="password"
+          required
+          autoComplete="new-password"
+          minLength={8}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+      </FormField>
 
       {legal?.enabled && (
         <div className="flex items-start gap-2 text-sm">

@@ -68,20 +68,20 @@ test('signed-out visitors are sent to log in, then back where they were going', 
 
   await page.goto('/settings')
   await expect(page).toHaveURL(/\/login$/)
-  await page.getByPlaceholder('Email').fill(email)
-  await page.getByPlaceholder('Password').fill(password)
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Log in', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
 })
 
-test('the display name changed in Settings shows in the header', async ({ page }) => {
+test('the display name changed in Settings shows in the user menu', async ({ page }) => {
   await signUp(page)
   await openFromNav(page, 'Settings')
   await page.getByLabel('Display name (optional)').fill('Ada Lovelace')
   await page.getByRole('button', { name: 'Save profile' }).click()
 
   await expect(page.getByText('Profile saved.')).toBeVisible()
-  await expect(page.getByRole('banner').getByText('Ada Lovelace')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Ada Lovelace' })).toBeVisible()
 })
 
 test('a sign-in from another browser is emailed, but not one from the browser that signed up', async ({ page, browser }) => {
@@ -115,7 +115,7 @@ test('changing the email asks for the password', async ({ page }) => {
   await expect(profile.getByText(`open the link we've sent to ${newAddress}`)).toBeVisible()
 })
 
-test('an uploaded profile picture is cropped, resized and shown in the header', async ({ page }) => {
+test('an uploaded profile picture is cropped, resized and shown in the user menu', async ({ page }) => {
   await signUp(page)
   await openFromNav(page, 'Settings')
 
@@ -143,13 +143,13 @@ test('a forgotten password is reset from the emailed link', async ({ page }) => 
   await logOut(page)
 
   await page.goto('/forgot-password')
-  await page.getByPlaceholder('Email').fill(email)
+  await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByRole('button', { name: 'Send reset link' }).click()
   await expect(page.getByRole('status')).toContainText(email)
 
   await page.goto(await linkFromEmail(email, '/reset-password'))
-  await page.getByPlaceholder('New password', { exact: true }).fill('N3w-P@ssword!')
-  await page.getByPlaceholder('Confirm new password').fill('N3w-P@ssword!')
+  await page.getByLabel('New password', { exact: true }).fill('N3w-P@ssword!')
+  await page.getByLabel('Confirm new password', { exact: true }).fill('N3w-P@ssword!')
   await page.getByRole('button', { name: 'Set new password' }).click()
   await expect(page.getByText('Your password has been reset.')).toBeVisible()
 

@@ -92,7 +92,7 @@ Pushed to the open tabs over SignalR (`/api/hub`); the client recognises each by
 | Name | Message | Notes |
 |---|---|---|
 <!--#if (Identity) -->
-| `notification-added` | `NotificationAdded` | Pushed to the user's open tabs over SignalR, so the header's list refreshes; the client matches on the stable "notification-added" name. ([Notification.cs](../../src/ApiHost/Notifications/Notification.cs)) |
+| `notification-added` | `NotificationAdded` | Pushed to the user's open tabs over SignalR, so the sidebar's list refreshes; the client matches on the stable "notification-added" name. ([Notification.cs](../../src/ApiHost/Notifications/Notification.cs)) |
 <!--#endif -->
 | `todo-changed` | `TodoChanged` | Pushed to browsers over SignalR (see Realtime/AppHub.cs) whenever a Todo is created or completed, so every open tab refreshes its list. The client matches on the stable "todo-changed" name (the CloudEvents "type"), not on the .NET type name. ([TodoChanged.cs](../../src/ApiHost/Features/Todos/TodoChanged.cs)) |
 | `todo-reminder` | `TodoReminder` | Pushed to the browser over SignalR when a reminder is due; the client matches on the stable "todo-reminder" name. ([RemindTodo.cs](../../src/ApiHost/Features/Todos/RemindTodo.cs)) |

@@ -33,7 +33,7 @@ export function DashboardPage() {
   const d = dashboard.data
   const revenue = d.monthlyRevenue.length === 0 ? formatPrice(0, 'USD') : d.monthlyRevenue.map((r) => formatPrice(r.monthlyAmount, r.currency)).join(' + ')
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
       <Stat label="Monthly recurring revenue" value={revenue} note={`${d.payingOrganisations} paying organisations`} />
       <Stat label="Organisations" value={d.organisations} note={`${d.newOrganisations} new in the last 30 days`} to="/admin/organisations" />
       <Stat label="Active organisations" value={d.activeOrganisations} note="Used in the last 30 days" />

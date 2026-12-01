@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { logOut, openFromNav, signUp } from './helpers'
+import { logOut, openFromNav, openTab, signUp } from './helpers'
 
 // Passkeys, with Chrome's virtual authenticator standing in for a fingerprint or security key.
 
@@ -19,7 +19,9 @@ test('a passkey added in Settings logs in without a password', async ({ page }) 
 
   await signUp(page)
   await openFromNav(page, 'Settings')
-  await page.getByPlaceholder('Name, e.g. Laptop').fill('Virtual key')
+  await openTab(page, 'Settings', 'Security')
+  await page.getByRole('button', { name: 'Add a passkey' }).click()
+  await page.getByLabel('A name for it, to tell your passkeys apart').fill('Virtual key')
   await page.getByRole('button', { name: 'Add a passkey' }).click()
   await expect(page.getByText('Passkey added.')).toBeVisible()
   await expect(page.getByText('Virtual key')).toBeVisible()

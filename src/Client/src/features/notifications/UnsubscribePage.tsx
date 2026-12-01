@@ -16,7 +16,7 @@ export function UnsubscribePage() {
       {unsubscribe.isSuccess ? (
         <p role="status">
           You won't get emails about “{unsubscribe.data.description.toLowerCase()}” any more. They still appear under the bell
-          when you're logged in. To change this later, go to <Link to="/settings" className="underline">Settings</Link>.
+          when you're logged in. To change this later, go to <Link to="/settings/preferences" className="underline">Settings</Link>.
         </p>
       ) : (
         <>

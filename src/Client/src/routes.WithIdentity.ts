@@ -23,7 +23,13 @@ export default [
   // Pages that need a login; a signed-out user is sent to /login and brought back.
   layout('routes/require-auth.tsx', [
     route('todos', 'routes/todos.tsx'),
-    route('settings', 'routes/settings.tsx'),
+    // Settings: its tabs, inside its frame.
+    layout('routes/settings.tsx', [
+      route('settings', 'routes/settings-profile.tsx'),
+      route('settings/security', 'routes/settings-security.tsx'),
+      route('settings/notifications', 'routes/settings-notifications.tsx'),
+      route('settings/preferences', 'routes/settings-preferences.tsx'),
+    ]),
     // The back office: its sections, inside its frame (tabs).
     layout('routes/require-admin.tsx', [
       layout('routes/admin.tsx', [

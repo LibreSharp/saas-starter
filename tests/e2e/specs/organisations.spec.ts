@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { linkFromEmail, logInAsAdmin, newEmail, openFromNav, password, signUp } from './helpers'
+import { linkFromEmail, logInAsAdmin, newEmail, openFromNav, openTab, password, signUp } from './helpers'
 
 // --Auth saas only (excluded otherwise by template.json): an owner creates an organisation and
 // invites a teammate by email; the teammate creates their account from the link, and they share
@@ -9,11 +9,15 @@ test('a teammate joins from the invitation email and shares the organisation’s
   await signUp(owner)
 
   const team = `Team ${Date.now()}`
-  await owner.getByRole('link', { name: 'Manage' }).click()
+  // A new organisation, from the switcher's menu.
+  await owner.getByRole('button', { name: /^Organisation:/ }).click()
+  await owner.getByRole('menuitem', { name: 'New organisation' }).click()
   await owner.getByLabel('New organisation name').fill(team)
   await owner.getByRole('button', { name: 'Create' }).click()
-  await expect(owner.getByLabel('Organisation', { exact: true })).toHaveValue(/.+/)
+  await expect(owner.getByRole('button', { name: `Organisation: ${team}` })).toBeVisible()
   await expect(owner.getByRole('heading', { name: team })).toBeVisible()
+
+  await openTab(owner, 'Organisation', 'Members')
 
   const teammate = newEmail('teammate')
   await owner.getByLabel('Email to invite').fill(teammate)
@@ -27,7 +31,7 @@ test('a teammate joins from the invitation email and shares the organisation’s
   await guest.getByRole('button', { name: 'Create account and join' }).click()
   await expect(guest.getByRole('heading', { name: 'Todos' })).toBeVisible()
 
-  // The owner is told, under the bell in the header (pushed live).
+  // The owner is told, under the bell in the sidebar (pushed live).
   await owner.getByRole('button', { name: 'Notifications, 1 unread' }).click()
   await expect(owner.getByRole('menuitem', { name: new RegExp(`${teammate} joined ${team}`) })).toBeVisible()
   await owner.keyboard.press('Escape')
@@ -39,9 +43,8 @@ test('a teammate joins from the invitation email and shares the organisation’s
   await expect(owner.getByText(title)).toBeVisible()
 
   // Back in the owner's own organisation, the team's todo isn't there.
-  const personal = owner.getByLabel('Organisation', { exact: true })
-  const ownOrganisation = await personal.locator('option').filter({ hasNotText: team }).first().getAttribute('value')
-  await personal.selectOption(ownOrganisation!)
+  await owner.getByRole('button', { name: `Organisation: ${team}` }).click()
+  await owner.getByRole('menuitemradio').filter({ hasNotText: team }).first().click()
   await expect(owner.getByText('Loading…')).toBeHidden()
   await expect(owner.getByText(title)).toHaveCount(0)
 })
@@ -55,10 +58,12 @@ test('an admin finds an organisation in the back office and gives it a plan', as
   await openFromNav(admin, 'Admin')
   await expect(admin.getByText('Monthly recurring revenue')).toBeVisible()
   await admin.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Organisations' }).click()
-  // A new account's organisation is named after its email.
-  await admin.getByPlaceholder('Search by name').fill(email)
-  await admin.getByRole('link', { name: email }).click()
-  await expect(admin.getByRole('heading', { name: email })).toBeVisible()
+  // A new account's organisation is named after it: the part of its email before the @.
+  const local = email.split('@')[0]
+  const organisation = `${local[0].toUpperCase()}${local.slice(1)}'s organisation`
+  await admin.getByPlaceholder('Search by name').fill(organisation)
+  await admin.getByRole('link', { name: organisation }).click()
+  await expect(admin.getByRole('heading', { name: organisation })).toBeVisible()
 
   await admin.getByRole('button', { name: 'Change the trial' }).click()
   await expect(admin.getByText(/Done: Pro until/)).toBeVisible()
@@ -69,8 +74,9 @@ test('an owner creates an API key that a script then uses', async ({ browser, re
   const owner = await (await browser.newContext()).newPage()
   await signUp(owner)
 
-  await owner.getByRole('link', { name: 'Manage' }).click()
-  await owner.getByRole('link', { name: 'Manage integrations' }).click()
+  await openFromNav(owner, 'Organisation')
+  await openTab(owner, 'Organisation', 'Integrations')
+  await owner.getByRole('button', { name: 'New API key' }).click()
   await owner.getByLabel('Key name').fill('Nightly import')
   await owner.getByLabel('Scope').selectOption('write')
   await owner.getByRole('button', { name: 'Create key' }).click()

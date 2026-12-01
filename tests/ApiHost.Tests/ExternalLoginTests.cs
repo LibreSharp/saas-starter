@@ -267,7 +267,7 @@ public class ExternalLoginTests
             s.Get.Url("/api/auth/external/Google?link=not-a-ticket");
             s.StatusCodeShouldBe(HttpStatusCode.Redirect);
         });
-        Assert.StartsWith("http://localhost:5173/settings#error=", forged.Context.Response.Headers.Location.ToString(), StringComparison.Ordinal);
+        Assert.StartsWith("http://localhost:5173/settings/security#error=", forged.Context.Response.Headers.Location.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

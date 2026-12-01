@@ -120,11 +120,26 @@ the API and the Vite dev server, then in `tests/e2e`: `E2E_BASE_URL=http://local
 <!--#endif -->
 
 `specs/accessibility.spec.ts` checks every page against WCAG 2.2 AA with
-[axe](https://github.com/dequelabs/axe-core), in light and dark, and keyboard use of the header and
-its menus. Add each page you build to its lists. axe finds what can be checked automatically
+[axe](https://github.com/dequelabs/axe-core), in light and dark, and keyboard use of the navigation
+and its menus. Add each page you build to its lists. axe finds what can be checked automatically
 (contrast, names, labels, roles, headings), about half of what WCAG asks: also try new pages with
 only the keyboard, and with a screen reader.
 
 A failed test keeps a trace in `tests/e2e/test-results/`; open it with
 `npx playwright show-trace <path>/trace.zip`.
 <!--#endif -->
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request, on GitHub Actions:
+it builds the API with warnings as errors, builds the client and runs its unit tests and lint,
+<!--#if (IncludeTests) -->
+runs the API integration tests, then publishes the app, starts it in Production against a
+PostgreSQL service and runs the end-to-end tests against it. A failed run shows the app's log and
+keeps the end-to-end traces as an artifact.
+<!--#else -->
+then publishes the app and starts it in Production against a PostgreSQL service, checking that it
+serves its pages. A failed run shows the app's log.
+<!--#endif -->
+
+On another CI service, run the same commands: the workflow is the recipe.

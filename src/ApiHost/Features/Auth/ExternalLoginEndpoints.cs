@@ -49,7 +49,7 @@ public static class ExternalLoginEndpoints
             linkUserId = linkTickets.ReadUserId(link);
             if (linkUserId is null)
             {
-                return ToClient(configuration, httpContext, "settings", ("error", "That link request expired. Please try again."));
+                return ToClient(configuration, httpContext, "settings/security", ("error", "That link request expired. Please try again."));
             }
         }
 
@@ -80,7 +80,7 @@ public static class ExternalLoginEndpoints
         await httpContext.SignOutAsync(IdentityConstants.ExternalScheme);
         if (info is null)
         {
-            return (ToClient(configuration, httpContext, linkUserId is null ? "external-login" : "settings",
+            return (ToClient(configuration, httpContext, linkUserId is null ? "external-login" : "settings/security",
                 ("error", "Signing in with that provider didn't work. Please try again.")), []);
         }
 
@@ -91,9 +91,9 @@ public static class ExternalLoginEndpoints
             var alreadyLinked = user is not null && (await userManager.GetLoginsAsync(user)).Any(l => l.LoginProvider == info.LoginProvider);
             var linkError = user is null ? "Your account no longer exists." : await externalLogins.LinkAsync(user, info);
             return linkError is null
-                ? (ToClient(configuration, httpContext, "settings", ("linked", provider)),
+                ? (ToClient(configuration, httpContext, "settings/security", ("linked", provider)),
                     alreadyLinked ? [] : [Linked(user!, provider, configuration, httpContext)])
-                : (ToClient(configuration, httpContext, "settings", ("error", linkError)), []);
+                : (ToClient(configuration, httpContext, "settings/security", ("error", linkError)), []);
         }
 
         var result = await externalLogins.SignInAsync(info, cancellationToken);

@@ -7,6 +7,8 @@ import { setTokens } from '../../lib/api/authTokens'
 import { isCancelled, loginWithPasskey, passkeysSupported } from '../../lib/passkeys'
 import { TwoFactorForm } from './TwoFactorForm'
 import { useAuth, type LoginRefusal } from './useAuth'
+import { SuccessText } from '../../components/Messages'
+import { FormField } from '../../components/FormField'
 
 // The demo login the API creates in Development (see .env.development). Both values are
 // undefined in a production build, so nothing is pre-filled there.
@@ -79,24 +81,24 @@ export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
         </p>
       )}
 
-      <Input
-        type="email"
-        required
-        aria-label="Email"
-        placeholder="Email"
-        autoComplete="email"
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
-      />
-      <Input
-        type="password"
-        required
-        aria-label="Password"
-        placeholder="Password"
-        autoComplete="current-password"
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-      />
+      <FormField label="Email">
+        <Input
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+      </FormField>
+      <FormField label="Password">
+        <Input
+          type="password"
+          required
+          autoComplete="current-password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+      </FormField>
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {refusal === 'LockedOut' && (
@@ -106,7 +108,7 @@ export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
       )}
       {refusal === 'EmailNotConfirmed' &&
         (resent ? (
-          <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">We've sent a new confirmation link to {email}.</p>
+          <SuccessText>We've sent a new confirmation link to {email}.</SuccessText>
         ) : (
           <Button
             type="button"

@@ -26,9 +26,21 @@ export default [
   // Pages that need a login; a signed-out user is sent to /login and brought back.
   layout('routes/require-auth.tsx', [
     route('todos', 'routes/todos.tsx'),
-    route('settings', 'routes/settings.tsx'),
-    route('organisation', 'routes/organisation.tsx'),
-    route('organisation/integrations', 'routes/organisation-integrations.tsx'),
+    // Settings: its tabs, inside its frame.
+    layout('routes/settings.tsx', [
+      route('settings', 'routes/settings-profile.tsx'),
+      route('settings/security', 'routes/settings-security.tsx'),
+      route('settings/notifications', 'routes/settings-notifications.tsx'),
+      route('settings/preferences', 'routes/settings-preferences.tsx'),
+    ]),
+    // The current organisation: its tabs, inside its frame.
+    layout('routes/organisation.tsx', [
+      route('organisation', 'routes/organisation-general.tsx'),
+      route('organisation/members', 'routes/organisation-members.tsx'),
+      route('organisation/billing', 'routes/organisation-billing.tsx'),
+      route('organisation/integrations', 'routes/organisation-integrations.tsx'),
+    ]),
+    route('organisation/new', 'routes/organisation-new.tsx'),
     // The back office: its sections, inside its frame (tabs).
     layout('routes/require-admin.tsx', [
       layout('routes/admin.tsx', [

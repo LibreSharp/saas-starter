@@ -1,0 +1,149 @@
+name: CI
+
+#if (IncludeTests)
+# Builds and tests the app on every push and pull request: the API's integration tests, the
+# client's unit tests and lint, and the end-to-end tests in Chrome against the published app.
+#else
+# Builds the app on every push and pull request, runs the client's unit tests and lint, and
+# publishes the app and checks that it starts and serves its pages.
+#endif
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    # The database for the published app (the integration tests start their own with
+    # Testcontainers).
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: apihost
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+#if (Identity)
+      # Catches the published app's emails, which the end-to-end tests read (confirmation links).
+      mailpit:
+        image: axllent/mailpit:v1.34.0
+        ports:
+          - 1025:1025
+          - 8025:8025
+#endif
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+#if (IncludeTests)
+          cache-dependency-path: |
+            src/Client/package-lock.json
+            tests/e2e/package-lock.json
+#else
+          cache-dependency-path: src/Client/package-lock.json
+#endif
+
+      - name: Build API (warnings are errors)
+        run: dotnet build ApiHost.slnx -warnaserror
+
+      # Vitest and React Testing Library, with the API faked by MSW; and oxlint.
+      - name: Client build, unit tests and lint
+        working-directory: src/Client
+        run: |
+          npm ci
+          npm run build
+          npm test
+          npm run lint
+
+#if (IncludeTests)
+      # Testcontainers starts a throwaway Postgres; GitHub's Ubuntu runners have Docker.
+      - name: API integration tests
+        run: dotnet test --solution ApiHost.slnx --no-build --output Detailed
+
+#endif
+      # Publish like a real deployment (pre-generated Wolverine code, bundled React client) and
+      # start it in Production: it fails at startup if any generated code is missing.
+      - name: Publish and run
+        env:
+          ASPNETCORE_ENVIRONMENT: Production
+          ASPNETCORE_URLS: http://localhost:5000
+#if (IsMarten)
+          ConnectionStrings__Marten: Host=localhost;Database=apihost;Username=postgres;Password=postgres
+#endif
+#if (IsEfCore)
+          ConnectionStrings__Postgres: Host=localhost;Database=apihost;Username=postgres;Password=postgres
+#endif
+#if (Identity)
+          # A throwaway key for CI only: production's comes from your secrets (deploy/env.example).
+          Jwt__SigningKey: ci-only-signing-key-that-is-long-enough-0123456789
+          # Required outside Development with accounts: the address in email links.
+          App__ClientUrl: http://localhost:5000
+          # For the end-to-end tests: email through Mailpit, an admin account, and a higher sign-in
+          # rate limit, since every test comes from one address.
+          Email__Smtp__Host: localhost
+          Email__Smtp__Port: "1025"
+          Email__Smtp__Security: None
+          Email__Smtp__From: no-reply@example.com
+          Accounts__AdminEmails__0: admin-e2e@example.com
+          Accounts__AuthAttemptsPerMinute: "1000"
+#endif
+        run: |
+          dotnet publish src/ApiHost -c Release -o "$RUNNER_TEMP/publish"
+          (cd "$RUNNER_TEMP/publish" && dotnet ApiHost.dll > "$RUNNER_TEMP/app.log" 2>&1 &)
+          curl -fsS -o /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:5000/health/ready \
+            || { echo "The published app did not become ready."; cat "$RUNNER_TEMP/app.log"; exit 1; }
+          curl -fs http://localhost:5000/ | grep -q "<h1" \
+            || { echo "GET / isn't pre-rendered: no heading in its HTML."; exit 1; }
+
+#if (IncludeTests)
+      # Playwright in Chrome (installed on GitHub's runners) against the app published above.
+      - name: End-to-end tests
+        working-directory: tests/e2e
+        env:
+          E2E_BASE_URL: http://localhost:5000
+#if (Identity)
+          MAILPIT_URL: http://localhost:8025
+#endif
+        run: |
+          npm ci
+          npx playwright test
+
+#endif
+      - name: Show the app's log
+        if: failure()
+        run: cat "$RUNNER_TEMP/app.log" || true
+#if (IncludeTests)
+
+      - name: Upload end-to-end traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-traces
+          path: tests/e2e/test-results/
+          if-no-files-found: ignore
+#endif

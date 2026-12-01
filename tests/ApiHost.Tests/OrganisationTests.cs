@@ -127,16 +127,27 @@ public class OrganisationTests(AppFixture fixture)
     }
 
     [Fact]
-    public async Task a_new_account_with_a_long_email_gets_an_organisation_named_within_the_limit()
+    public async Task a_new_account_gets_an_organisation_named_after_it_within_the_limit()
     {
-        // Longer than an organisation's name may be (emails can be up to 256 characters).
-        var email = $"{Guid.NewGuid():N}{Guid.NewGuid():N}@{new string('a', 50)}.example.com";
+        // Longer than an organisation's name may be (emails can be up to 256 characters): the
+        // name comes from the part before the @, capitalised.
+        var local = $"{Guid.NewGuid():N}";
+        var email = $"{local}@{new string('a', 100)}.example.com";
         Assert.True(email.Length > OrganisationNames.MaxLength);
 
         var session = await SignUpAsync(email);
 
         var own = Assert.Single(await SignInOrganisationsAsync(session));
-        Assert.Equal(email[..OrganisationNames.MaxLength], own.Name);
+        Assert.Equal($"{char.ToUpperInvariant(local[0])}{local[1..]}'s organisation", own.Name);
+    }
+
+    [Fact]
+    public void a_long_display_name_is_shortened_to_fit_an_organisation_name()
+    {
+        var name = OrganisationAccess.PersonalName(new ApplicationUser { DisplayName = new string('a', 200), Email = "a@example.com" });
+
+        Assert.Equal(OrganisationNames.MaxLength, name.Length);
+        Assert.EndsWith("'s organisation", name, StringComparison.Ordinal);
     }
 
     [Fact]

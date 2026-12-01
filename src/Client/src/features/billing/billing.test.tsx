@@ -109,7 +109,7 @@ describe('BillingSection payments', () => {
 
   it('thanks the owner when they come back from checkout', async () => {
     server.use(billingHandler({ status: 'Active', trialEndsAt: null, hasCustomer: true }))
-    renderPage(<BillingSection />, '/organisation?billing=success')
+    renderPage(<BillingSection />, '/organisation/billing?billing=success')
 
     expect(await screen.findByRole('status')).toHaveTextContent("you're on the Pro plan")
   })

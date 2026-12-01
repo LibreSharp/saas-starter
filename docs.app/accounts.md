@@ -87,11 +87,17 @@ sequenceDiagram
 
 ## Settings
 
-At `/settings`, users choose a profile picture, change their display name and email, change their password (which signs
-out their other sessions), add, rename and remove passkeys, turn
-[two-factor authentication](#two-factor-authentication) on and off, link and unlink Google/GitHub, see
-and sign out their [sessions](#sessions), choose whether they get product news, and delete their
-account. Settings won't remove the last way a user can sign in.
+Settings has three tabs, each its own URL (`features/account/SettingsLayout.tsx`):
+
+- **Profile** (`/settings`): a profile picture, the display name and the email.
+- **Security** (`/settings/security`): the password (changing it signs out the other sessions),
+  passkeys, [two-factor authentication](#two-factor-authentication), [sessions](#sessions), and
+  linking Google/GitHub.
+- **Preferences** (`/settings/preferences`): which emails the user gets, the theme, cookies,
+  product news and terms, downloading their data, and deleting the account
+  (`/settings/notifications` redirects here).
+
+Settings won't remove the last way a user can sign in.
 
 ### Confirming it's you
 
@@ -162,7 +168,7 @@ preferences you add, such as a language or time zone.
 button (when analytics is on), product news, and when the terms were accepted (when they're set). Add new
 preferences there (`features/account/PreferencesSection.tsx`).
 
-The theme (System, Light or Dark, in the footer and Settings) works for everyone: the browser remembers it,
+The theme (System, Light or Dark: in the footer of public pages, and in Settings) works for everyone: the browser remembers it,
 and with an account it's saved in the preferences too, so it follows people to their other
 devices. When someone signs in, the theme saved in their preferences wins; if there's none, the
 browser's is saved.
@@ -219,10 +225,10 @@ the account.
 ## Profile pictures
 
 <!--#if (Saas) -->
-People's pictures appear in the header's menu, the member list and the admin page, and the
+People's pictures appear in the sidebar's user menu, the member list and the admin page, and the
 organisation's logo in the switcher. A person's picture is, in order:
 <!--#else -->
-People's pictures appear in the header's menu and the admin page. Each is, in order:
+People's pictures appear in the sidebar's user menu and the admin page. Each is, in order:
 <!--#endif -->
 
 1. **The picture they uploaded** in Settings. The browser crops the middle square of the file and
@@ -242,7 +248,7 @@ People's pictures appear in the header's menu and the admin page. Each is, in or
 3. **Their initials.**
 
 <!--#if (Saas) -->
-Owners and admins set an organisation's logo on `/organisation` the same way
+Owners and admins set an organisation's logo on `/organisation` (its General tab) the same way
 (`PUT /api/organisation/logo`).
 
 <!--#endif -->
@@ -274,7 +280,7 @@ hours).
 
 ## Notifications
 
-The bell in the header lists the user's latest notifications, such as a Todo reminder that came
+The bell in the sidebar lists the user's latest notifications, such as a Todo reminder that came
 due, with the number unread. They arrive live (over the realtime connection) and are kept per
 user (`Notifications:KeepPerUser`, 100). Each one is also emailed, unless the user turned that
 kind off in Settings ("Email notifications") or with the link at the bottom of the email. The link
@@ -441,8 +447,9 @@ Data belongs to organisations, the app's tenants. The code is in `src/ApiHost/Or
 (the model, its store, and choosing a session's organisation) and `Features/Organisations/`
 (the endpoints); the pages are in `src/Client/src/features/organisations/`.
 
-- **Everyone has one.** A new account gets its own organisation, named after the user. Users can
-  create more, and be invited into others; the switcher in the header picks the current one.
+- **Everyone has one.** A new account gets its own organisation, named after the user ("Ada's
+  organisation"). Users can create more, and be invited into others; the switcher at the top of the
+  sidebar picks the current one.
 - **The access token names the organisation** (the `org` claim), chosen when the token is issued:
   the one the session was in, or the one the user used last. Switching issues new tokens.
   Every request checks that the user is still a member, so removing someone, or deleting the

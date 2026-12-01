@@ -3,9 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { server } from '../../test/server'
-import { renderPage } from '../../test/render'
+import { renderRoutes } from '../../test/render'
 import { signIn } from '../auth/testing'
+import { OrganisationLayout } from '../organisations/OrganisationPage'
 import { IntegrationsPage } from './IntegrationsPage'
+
+// The Integrations tab, inside the organisation's frame (which loads the organisation).
+const renderIntegrations = () =>
+  renderRoutes([{ path: '/', element: <OrganisationLayout />, children: [{ index: true, element: <IntegrationsPage /> }] }])
 
 const organisation = (role: string) => http.get('*/api/organisation', () => HttpResponse.json({ id: 'org-1', name: 'Acme', role }))
 
@@ -32,9 +37,10 @@ describe('IntegrationsPage', () => {
         return HttpResponse.json({ apiKey: { ...apiKey, scope: 'read' }, key: 'sk_AbCd1234secret' })
       }),
     )
-    renderPage(<IntegrationsPage />)
+    renderIntegrations()
 
-    await userEvent.type(await screen.findByLabelText('Key name'), 'Deploys')
+    await userEvent.click(await screen.findByRole('button', { name: 'New API key' }))
+    await userEvent.type(screen.getByLabelText('Key name'), 'Deploys')
     await userEvent.click(screen.getByRole('button', { name: 'Create key' }))
 
     expect(await screen.findByLabelText(/Your new key “Deploys”/)).toHaveTextContent('sk_AbCd1234secret')
@@ -52,7 +58,7 @@ describe('IntegrationsPage', () => {
         return new HttpResponse(null, { status: 204 })
       }),
     )
-    renderPage(<IntegrationsPage />)
+    renderIntegrations()
 
     await userEvent.click(await screen.findByRole('button', { name: 'Rotate' }))
     expect(await screen.findByLabelText(/Your new key/)).toHaveTextContent('sk_rotated')
@@ -70,9 +76,10 @@ describe('IntegrationsPage', () => {
         return HttpResponse.json({ webhook, secret: 'whsec_shown' })
       }),
     )
-    renderPage(<IntegrationsPage />)
+    renderIntegrations()
 
-    await userEvent.type(await screen.findByLabelText('Webhook URL'), 'https://example.com/hooks')
+    await userEvent.click(await screen.findByRole('button', { name: 'Add a webhook' }))
+    await userEvent.type(screen.getByLabelText('Webhook URL'), 'https://example.com/hooks')
     await userEvent.click(await screen.findByRole('checkbox', { name: /A Todo was added/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Add webhook' }))
 
@@ -93,7 +100,7 @@ describe('IntegrationsPage', () => {
         return new HttpResponse(null, { status: 202 })
       }),
     )
-    renderPage(<IntegrationsPage />)
+    renderIntegrations()
 
     await userEvent.click(await screen.findByRole('button', { name: 'Deliveries' }))
     const item = (await screen.findByText('Failed (500), 2 tries')).closest('li')!
@@ -104,13 +111,13 @@ describe('IntegrationsPage', () => {
 
   it('keeps secrets to owners, and integrations to owners and admins', async () => {
     server.use(organisation('Admin'))
-    const { unmount } = renderPage(<IntegrationsPage />)
+    const { unmount } = renderIntegrations()
     expect(await screen.findByRole('heading', { name: 'API keys' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Secrets' })).not.toBeInTheDocument()
     unmount()
 
     server.use(organisation('Member'))
-    renderPage(<IntegrationsPage />)
+    renderIntegrations()
     expect(await screen.findByText('Only owners and admins can manage integrations.')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'API keys' })).not.toBeInTheDocument()
   })

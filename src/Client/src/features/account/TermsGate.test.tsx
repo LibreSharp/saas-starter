@@ -106,8 +106,8 @@ describe('Signing up with terms', () => {
     )
     renderWithAuth([{ path: '/register', element: <RegisterPage /> }, { path: '/login', element: <p>Page /login</p> }], '/register')
 
-    await userEvent.type(screen.getByPlaceholderText('Email'), 'ada@example.com')
-    await userEvent.type(screen.getByPlaceholderText('Password'), 'P@ssword123!')
+    await userEvent.type(screen.getByLabelText('Email'), 'ada@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'P@ssword123!')
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Accept the terms of service and privacy policy to create an account.')
     expect(sent).toBeNull()

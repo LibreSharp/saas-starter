@@ -14,8 +14,8 @@ function renderLogin() {
 }
 
 async function submit(email = 'ada@example.com', password = 'secret') {
-  await userEvent.type(screen.getByPlaceholderText('Email'), email)
-  await userEvent.type(screen.getByPlaceholderText('Password'), password)
+  await userEvent.type(screen.getByLabelText('Email'), email)
+  await userEvent.type(screen.getByLabelText('Password'), password)
   await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
 }
 
@@ -168,7 +168,7 @@ describe('LoginForm', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
       await userEvent.click(await screen.findByRole('button', { name: 'Log in again' }))
 
-      expect(screen.getByPlaceholderText('Password')).toHaveValue('')
+      expect(screen.getByLabelText('Password')).toHaveValue('')
     })
   })
 })

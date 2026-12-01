@@ -1,8 +1,8 @@
 import { Link, useSearchParams } from 'react-router'
 import { ErrorText, Notice } from '../../components/Messages'
+import { Section } from '../../components/Section'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
 import { daysLeft, useBilling, useCheckout, usePortal } from './billingQueries'
@@ -15,7 +15,7 @@ const statusText: Record<string, string> = {
   Free: 'Free',
 }
 
-// The organisation's plan on /organisation: the plan, any trial, how much of each limit is used,
+// The organisation's plan on /organisation/billing: the plan, any trial, how much of each limit is used,
 // and (for owners) upgrading or managing the subscription on the payment provider's pages.
 export function BillingSection() {
   const [params] = useSearchParams()
@@ -27,30 +27,42 @@ export function BillingSection() {
   const { planName, status, trialEndsAt, periodEnd, cancelAtPeriodEnd, limits, canManage, paymentsEnabled, hasCustomer } = billing.data
   const subscribed = status === 'Active' || status === 'PastDue'
   return (
-    <Card aria-labelledby="billing-heading" role="region">
-      <CardHeader>
-        <CardTitle id="billing-heading" className="flex items-center gap-2 text-lg">
-          {planName} plan
-          <Badge variant={status === 'PastDue' ? 'destructive' : 'secondary'}>{statusText[status] ?? status}</Badge>
-        </CardTitle>
-        {status === 'Trial' && (
-          <CardDescription>
-            {daysLeft(trialEndsAt)} days of the trial left. Then this organisation moves to the Free plan; nothing is deleted.
-          </CardDescription>
-        )}
-        {status === 'PastDue' && <CardDescription>Update your payment details to keep this plan.</CardDescription>}
-        {cancelAtPeriodEnd && <CardDescription>Cancelled: ends on {new Date(periodEnd).toLocaleDateString()}.</CardDescription>}
-      </CardHeader>
-      <CardContent>
-        <ul className="space-y-3">
+    <>
+      <Section title="Plan" description="What this organisation can use, and what it pays.">
+        <div className="space-y-4">
+          <div className="space-y-1">
+            <p className="flex items-center gap-2 text-lg font-semibold">
+              {planName}
+              <Badge variant={status === 'PastDue' ? 'destructive' : 'secondary'}>{statusText[status] ?? status}</Badge>
+            </p>
+            {status === 'Trial' && (
+              <p className="text-sm text-pretty text-muted-foreground">
+                {daysLeft(trialEndsAt)} days of the trial left. Then this organisation moves to the Free plan; nothing is deleted.
+              </p>
+            )}
+            {status === 'PastDue' && <p className="text-sm text-muted-foreground">Update your payment details to keep this plan.</p>}
+            {cancelAtPeriodEnd && <p className="text-sm text-muted-foreground">Cancelled: ends on {new Date(periodEnd).toLocaleDateString()}.</p>}
+          </div>
+          {backFromCheckout && (
+            <Notice>{subscribed ? `Thank you: you're on the ${planName} plan.` : 'Thank you. Your plan changes as soon as the payment is confirmed…'}</Notice>
+          )}
+          {canManage && paymentsEnabled && (subscribed && hasCustomer ? <ManageBilling /> : <Upgrade currentPlanId={billing.data.planId} status={status} />)}
+          {!canManage && <p className="text-sm text-muted-foreground">Only the organisation's owners can change its plan.</p>}
+          <Button asChild variant="link" className="h-auto px-0">
+            <Link to="/pricing">Compare plans</Link>
+          </Button>
+        </div>
+      </Section>
+      <Section title="Usage" description="How much of each of the plan's limits is used.">
+        <ul className="space-y-4">
           {limits.map((limit) => {
             const max = limit.limit === null ? null : Number(limit.limit)
             const used = Number(limit.used)
             return (
               <li key={limit.name} className="text-sm">
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-4">
                   <span>{limit.description}</span>
-                  <span className={cn(limit.reached ? 'text-destructive' : limit.nearLimit ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground')}>
+                  <span className={cn('tabular-nums', limit.reached ? 'text-destructive' : limit.nearLimit ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground')}>
                     {used.toLocaleString()} of {formatLimit(limit.limit)}
                   </span>
                 </div>
@@ -58,27 +70,15 @@ export function BillingSection() {
                   <Progress
                     aria-label={limit.description}
                     value={Math.min(100, (used / max) * 100)}
-                    className={cn('mt-1', limit.reached ? '[&>*]:bg-destructive' : limit.nearLimit && '[&>*]:bg-amber-500')}
+                    className={cn('mt-1.5', limit.reached ? '[&>*]:bg-destructive' : limit.nearLimit && '[&>*]:bg-amber-500')}
                   />
                 )}
               </li>
             )
           })}
         </ul>
-      </CardContent>
-      <CardFooter className="flex-col items-start gap-3">
-        {backFromCheckout && (
-          <Notice className="w-full">
-            {subscribed ? `Thank you: you're on the ${planName} plan.` : 'Thank you. Your plan changes as soon as the payment is confirmed…'}
-          </Notice>
-        )}
-        {canManage && paymentsEnabled && (subscribed && hasCustomer ? <ManageBilling /> : <Upgrade currentPlanId={billing.data.planId} status={status} />)}
-        {!canManage && <p className="text-sm text-muted-foreground">Only the organisation's owners can change its plan.</p>}
-        <Button asChild variant="link" className="h-auto px-0">
-          <Link to="/pricing">Compare plans</Link>
-        </Button>
-      </CardFooter>
-    </Card>
+      </Section>
+    </>
   )
 }
 

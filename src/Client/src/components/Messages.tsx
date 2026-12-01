@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { CheckIcon } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { cn } from '@/lib/utils'
 
@@ -9,6 +10,17 @@ export function ErrorText({ error, className }: { error: Error | null | undefine
       {error.message}
     </p>
   ) : null
+}
+
+// That something worked, under the form or button that did it: with a tick, so it doesn't rely on
+// its colour alone.
+export function SuccessText({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <p role="status" className={cn('flex items-start gap-1.5 text-sm text-emerald-700 dark:text-emerald-300', className)}>
+      <CheckIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      <span>{children}</span>
+    </p>
+  )
 }
 
 // A message on its own line: a confirmation ("Check your email"), a warning, or an error.

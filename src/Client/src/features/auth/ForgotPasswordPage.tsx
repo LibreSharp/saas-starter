@@ -5,6 +5,7 @@ import { problemMessage } from '../../lib/api/problemDetails'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AuthCard } from './AuthCard'
+import { FormField } from '../../components/FormField'
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -36,13 +37,14 @@ export function ForgotPasswordPage() {
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">Enter your email and we'll send you a link to choose a new password.</p>
-          <Input
-            type="email"
-            required
-            placeholder="Email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
+          <FormField label="Email">
+            <Input
+              type="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </FormField>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <Button type="submit" disabled={submitting}>
             Send reset link

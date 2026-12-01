@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -7,7 +6,7 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { ErrorText, Notice } from '../../components/Messages'
 import { Section } from '../../components/Section'
-import { canManageMembers, useCurrentOrganisation } from '../organisations/organisationQueries'
+import { canManageMembers, useOrganisation } from '../organisations/organisationQueries'
 import {
   scopes,
   useApiKeys,
@@ -28,6 +27,8 @@ import {
   useWebhookSecret,
   type Scope,
 } from './integrationQueries'
+import { Reveal, RevealActions } from '../../components/Reveal'
+import { cn } from '@/lib/utils'
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -35,36 +36,39 @@ const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
 // /organisation/integrations: how other programs work with the organisation's data. Owners and
 // admins manage API keys and webhooks; owners manage secrets. The API enforces who may do what.
 export function IntegrationsPage() {
-  const organisation = useCurrentOrganisation()
-  if (organisation.isPending) return <p className="mx-auto max-w-3xl px-6 py-10 text-muted-foreground">Loading…</p>
-  if (organisation.isError) return <div className="mx-auto max-w-3xl px-6 py-10"><ErrorText error={organisation.error} /></div>
-
-  const role = organisation.data.role
+  const { role } = useOrganisation()
+  if (!canManageMembers(role)) return <Notice tone="warning">Only owners and admins can manage integrations.</Notice>
   return (
-    <div key={organisation.data.id} className="mx-auto max-w-3xl space-y-6 px-6 py-10">
-      <div>
-        <Link to="/organisation" className="text-sm text-muted-foreground hover:text-foreground">← {organisation.data.name}</Link>
-        <h1 className="mt-1 text-2xl font-semibold">Integrations</h1>
-      </div>
-      {canManageMembers(role) ? (
-        <>
-          <ApiKeysSection />
-          <McpSection />
-          <WebhooksSection />
-          {role === 'Owner' && <SecretsSection />}
-        </>
-      ) : (
-        <Notice tone="warning">Only owners and admins can manage integrations.</Notice>
-      )}
-    </div>
+    <>
+      <ApiKeysSection />
+      <McpSection />
+      <WebhooksSection />
+      {role === 'Owner' && <SecretsSection />}
+    </>
+  )
+}
+
+// Copies a value to the clipboard, saying so once it has.
+function CopyButton({ value, label, className }: { value: string; label?: string; className?: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className={className}
+      onClick={() => void navigator.clipboard?.writeText(value).then(() => setCopied(true))}
+    >
+      {copied ? 'Copied' : 'Copy'}
+      {label && <span className="sr-only"> {label}</span>}
+    </Button>
   )
 }
 
 // A key or secret that's shown once: with a copy button, and a warning to keep it now.
-function ShownOnce({ label, value }: { label: string; value: string }) {
+function ShownOnce({ label, value, className = 'mt-4' }: { label: string; value: string; className?: string }) {
   const [copied, setCopied] = useState(false)
   return (
-    <div className="mt-4 space-y-2 rounded-md border bg-muted p-3 text-sm">
+    <div className={cn('space-y-2 rounded-md border bg-muted p-3 text-sm', className)}>
       <p className="font-medium">{label}</p>
       <div className="flex gap-2">
         <code className="flex-1 overflow-x-auto rounded bg-background px-2 py-1" aria-label={label}>{value}</code>
@@ -90,10 +94,10 @@ function ApiKeysSection() {
   const [expires, setExpires] = useState('')
   const issued = create.data ?? rotate.data
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent, close: () => void) {
     event.preventDefault()
     rotate.reset()
-    create.mutate({ name, scope, expiresInDays: expires ? Number(expires) : null }, { onSuccess: () => setName('') })
+    create.mutate({ name, scope, expiresInDays: expires ? Number(expires) : null }, { onSuccess: () => { setName(''); close() } })
   }
 
   return (
@@ -101,26 +105,11 @@ function ApiKeysSection() {
       title="API keys"
       description="For scripts and other services: send a key as “Authorization: Bearer sk_…”. A key acts as you in this organisation, and can only reach the Todos API and the MCP endpoint."
     >
-      <form onSubmit={submit} className="flex flex-wrap gap-2">
-        <Label htmlFor="key-name" className="sr-only">Key name</Label>
-        <Input id="key-name" required maxLength={100} placeholder="Name, such as “Deploy script”" value={name} onChange={(e) => setName(e.target.value)} className="min-w-48 flex-1" />
-        <Label htmlFor="key-scope" className="sr-only">Scope</Label>
-        <NativeSelect id="key-scope" value={scope} onChange={(e) => setScope(e.target.value as Scope)}>
-          {scopes.map((s) => <NativeSelectOption key={s} value={s}>{s === 'read' ? 'Read only' : 'Read and write'}</NativeSelectOption>)}
-        </NativeSelect>
-        <Label htmlFor="key-expires" className="sr-only">Expires</Label>
-        <NativeSelect id="key-expires" value={expires} onChange={(e) => setExpires(e.target.value)}>
-          <NativeSelectOption value="">Never expires</NativeSelectOption>
-          <NativeSelectOption value="30">Expires in 30 days</NativeSelectOption>
-          <NativeSelectOption value="90">Expires in 90 days</NativeSelectOption>
-          <NativeSelectOption value="365">Expires in a year</NativeSelectOption>
-        </NativeSelect>
-        <Button type="submit" disabled={create.isPending}>Create key</Button>
-      </form>
-      <ErrorText error={create.error ?? rotate.error ?? revoke.error ?? keys.error} className="mt-2" />
-      {issued && <ShownOnce label={`Your new key “${issued.apiKey.name}”: copy it now, it won't be shown again.`} value={issued.key} />}
+      <ErrorText error={create.error ?? rotate.error ?? revoke.error ?? keys.error} className="mb-3" />
+      {issued && <ShownOnce className="mb-4" label={`Your new key “${issued.apiKey.name}”: copy it now, it won't be shown again.`} value={issued.key} />}
+      {keys.data?.length === 0 && <p className="mb-4 text-sm text-muted-foreground">No API keys yet.</p>}
       {keys.data && keys.data.length > 0 && (
-        <ul className="mt-4 divide-y divide-border">
+        <ul className="mb-4 divide-y divide-border">
           {keys.data.map((key) => (
             <li key={key.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
               <span>
@@ -145,6 +134,30 @@ function ApiKeysSection() {
           ))}
         </ul>
       )}
+      <Reveal label="New API key">
+        {(close) => (
+          <form onSubmit={(e) => submit(e, close)} className="space-y-3">
+            <Label htmlFor="key-name" className="sr-only">Key name</Label>
+            <Input id="key-name" required maxLength={100} placeholder="Name, such as “Deploy script”" value={name} onChange={(e) => setName(e.target.value)} />
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Label htmlFor="key-scope" className="sr-only">Scope</Label>
+              <NativeSelect id="key-scope" className="w-full" value={scope} onChange={(e) => setScope(e.target.value as Scope)}>
+                {scopes.map((s) => <NativeSelectOption key={s} value={s}>{s === 'read' ? 'Read only' : 'Read and write'}</NativeSelectOption>)}
+              </NativeSelect>
+              <Label htmlFor="key-expires" className="sr-only">Expires</Label>
+              <NativeSelect id="key-expires" className="w-full" value={expires} onChange={(e) => setExpires(e.target.value)}>
+                <NativeSelectOption value="">Never expires</NativeSelectOption>
+                <NativeSelectOption value="30">Expires in 30 days</NativeSelectOption>
+                <NativeSelectOption value="90">Expires in 90 days</NativeSelectOption>
+                <NativeSelectOption value="365">Expires in a year</NativeSelectOption>
+              </NativeSelect>
+            </div>
+            <RevealActions close={close}>
+              <Button type="submit" disabled={create.isPending}>Create key</Button>
+            </RevealActions>
+          </form>
+        )}
+      </Reveal>
       <p className="mt-4 text-xs text-muted-foreground">Rotating makes a new key; the old one keeps working for a day, so programs can switch over.</p>
     </Section>
   )
@@ -161,7 +174,10 @@ function McpSection() {
       <p className="mb-2 text-sm">
         Server address: <code className="rounded bg-muted px-1">{url}</code>
       </p>
-      <pre className="overflow-x-auto rounded-md bg-muted p-3 text-xs">{config}</pre>
+      <div className="relative">
+        <pre className="overflow-x-auto rounded-md bg-muted p-3 pr-20 text-xs">{config}</pre>
+        <CopyButton value={config} label="the MCP settings" className="absolute top-2 right-2" />
+      </div>
     </Section>
   )
 }
@@ -174,9 +190,9 @@ function WebhooksSection() {
   const [description, setDescription] = useState('')
   const [chosen, setChosen] = useState<string[]>([])
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent, close: () => void) {
     event.preventDefault()
-    create.mutate({ url, description, events: chosen, enabled: true }, { onSuccess: () => { setUrl(''); setDescription(''); setChosen([]) } })
+    create.mutate({ url, description, events: chosen, enabled: true }, { onSuccess: () => { setUrl(''); setDescription(''); setChosen([]); close() } })
   }
 
   return (
@@ -184,33 +200,42 @@ function WebhooksSection() {
       title="Webhooks"
       description="This app sends an HTTP POST to your URL when something happens, signed the Standard Webhooks way so you can check it came from here. Failed deliveries are retried for about 10 hours."
     >
-      <form onSubmit={submit} className="space-y-3">
-        <div className="flex flex-wrap gap-2">
-          <Label htmlFor="webhook-url" className="sr-only">Webhook URL</Label>
-          <Input id="webhook-url" type="url" required placeholder="https://example.com/webhooks" value={url} onChange={(e) => setUrl(e.target.value)} className="min-w-64 flex-1" />
-          <Label htmlFor="webhook-description" className="sr-only">Description</Label>
-          <Input id="webhook-description" maxLength={200} placeholder="Description (optional)" value={description} onChange={(e) => setDescription(e.target.value)} className="flex-1" />
-        </div>
-        <fieldset className="flex flex-wrap gap-4 text-sm">
-          <legend className="mb-1 text-muted-foreground">Events (none ticked: all of them)</legend>
-          {events.data?.map((e) => (
-            <span key={e.type} className="flex items-center gap-2">
-              <Checkbox
-                id={`event-${e.type}`}
-                checked={chosen.includes(e.type)}
-                onCheckedChange={(checked) => setChosen((current) => (checked === true ? [...current, e.type] : current.filter((t) => t !== e.type)))}
-              />
-              <Label htmlFor={`event-${e.type}`}>{e.description} <code className="text-xs text-muted-foreground">{e.type}</code></Label>
-            </span>
-          ))}
-        </fieldset>
-        <Button type="submit" disabled={create.isPending}>Add webhook</Button>
-      </form>
-      <ErrorText error={create.error ?? webhooks.error} className="mt-2" />
-      {create.data && <ShownOnce label="The webhook's signing secret, to check signatures with (you can show it again later):" value={create.data.secret} />}
-      <ul className="mt-4 space-y-4">
-        {webhooks.data?.map((webhook) => <WebhookItem key={webhook.id} webhook={webhook} />)}
-      </ul>
+      <ErrorText error={create.error ?? webhooks.error} className="mb-3" />
+      {create.data && <ShownOnce className="mb-4" label="The webhook's signing secret, to check signatures with (you can show it again later):" value={create.data.secret} />}
+      {webhooks.data?.length === 0 && <p className="mb-4 text-sm text-muted-foreground">No webhooks yet.</p>}
+      {webhooks.data && webhooks.data.length > 0 && (
+        <ul className="mb-4 space-y-4">
+          {webhooks.data.map((webhook) => <WebhookItem key={webhook.id} webhook={webhook} />)}
+        </ul>
+      )}
+      <Reveal label="Add a webhook">
+        {(close) => (
+          <form onSubmit={(e) => submit(e, close)} className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <Label htmlFor="webhook-url" className="sr-only">Webhook URL</Label>
+              <Input id="webhook-url" type="url" required placeholder="https://example.com/webhooks" value={url} onChange={(e) => setUrl(e.target.value)} className="min-w-56 flex-1" />
+              <Label htmlFor="webhook-description" className="sr-only">Description</Label>
+              <Input id="webhook-description" maxLength={200} placeholder="Description (optional)" value={description} onChange={(e) => setDescription(e.target.value)} className="min-w-48 flex-1" />
+            </div>
+            <fieldset className="flex flex-wrap gap-4 text-sm">
+              <legend className="mb-1 text-muted-foreground">Events (none ticked: all of them)</legend>
+              {events.data?.map((e) => (
+                <span key={e.type} className="flex items-center gap-2">
+                  <Checkbox
+                    id={`event-${e.type}`}
+                    checked={chosen.includes(e.type)}
+                    onCheckedChange={(checked) => setChosen((current) => (checked === true ? [...current, e.type] : current.filter((t) => t !== e.type)))}
+                  />
+                  <Label htmlFor={`event-${e.type}`}>{e.description} <code className="text-xs text-muted-foreground">{e.type}</code></Label>
+                </span>
+              ))}
+            </fieldset>
+            <RevealActions close={close}>
+              <Button type="submit" disabled={create.isPending}>Add webhook</Button>
+            </RevealActions>
+          </form>
+        )}
+      </Reveal>
     </Section>
   )
 }
@@ -302,9 +327,9 @@ function SecretsSection() {
   const [name, setName] = useState('')
   const [value, setValue] = useState('')
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent, close: () => void) {
     event.preventDefault()
-    set.mutate({ name, value }, { onSuccess: () => { setName(''); setValue('') } })
+    set.mutate({ name, value }, { onSuccess: () => { setName(''); setValue(''); close() } })
   }
 
   return (
@@ -312,17 +337,11 @@ function SecretsSection() {
       title="Secrets"
       description="Keys and tokens for other services that this app uses on the organisation's behalf. They're stored encrypted and never shown again: setting one with the same name replaces it."
     >
-      <form onSubmit={submit} className="flex flex-wrap gap-2">
-        <Label htmlFor="secret-name" className="sr-only">Secret name</Label>
-        <Input id="secret-name" required pattern="[a-z0-9][a-z0-9\-]{0,63}" title="Lower case letters, digits and dashes" placeholder="Name, such as openai-api-key" value={name} onChange={(e) => setName(e.target.value)} className="flex-1" />
-        <Label htmlFor="secret-value" className="sr-only">Value</Label>
-        <Input id="secret-value" type="password" required autoComplete="off" placeholder="Value" value={value} onChange={(e) => setValue(e.target.value)} className="flex-1" />
-        <Button type="submit" disabled={set.isPending}>Save secret</Button>
-      </form>
-      <ErrorText error={set.error ?? remove.error ?? secrets.error} className="mt-2" />
-      {set.isSuccess && <Notice className="mt-2">Secret saved.</Notice>}
+      <ErrorText error={set.error ?? remove.error ?? secrets.error} className="mb-3" />
+      {set.isSuccess && <Notice className="mb-3">Secret saved.</Notice>}
+      {secrets.data?.length === 0 && <p className="mb-4 text-sm text-muted-foreground">No secrets yet.</p>}
       {secrets.data && secrets.data.length > 0 && (
-        <ul className="mt-4 divide-y divide-border">
+        <ul className="mb-4 divide-y divide-border">
           {secrets.data.map((s) => (
             <li key={s.name} className="flex items-center justify-between py-2 text-sm">
               <span>
@@ -334,6 +353,21 @@ function SecretsSection() {
           ))}
         </ul>
       )}
+      <Reveal label="Add a secret">
+        {(close) => (
+          <form onSubmit={(e) => submit(e, close)} className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <Label htmlFor="secret-name" className="sr-only">Secret name</Label>
+              <Input id="secret-name" required pattern="[a-z0-9][a-z0-9\-]{0,63}" title="Lower case letters, digits and dashes" placeholder="Name, such as openai-api-key" value={name} onChange={(e) => setName(e.target.value)} className="min-w-48 flex-1" />
+              <Label htmlFor="secret-value" className="sr-only">Value</Label>
+              <Input id="secret-value" type="password" required autoComplete="off" placeholder="Value" value={value} onChange={(e) => setValue(e.target.value)} className="min-w-48 flex-1" />
+            </div>
+            <RevealActions close={close}>
+              <Button type="submit" disabled={set.isPending}>Save secret</Button>
+            </RevealActions>
+          </form>
+        )}
+      </Reveal>
     </Section>
   )
 }

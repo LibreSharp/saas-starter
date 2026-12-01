@@ -54,14 +54,14 @@ public static class SecurityNoticeHandler
         var ifYou = message.Change switch
         {
             SecurityChange.AccountLocked => $"If this was you, wait until then, or reset your password at {message.ClientUrl}/forgot-password.",
-            SecurityChange.RecoveryCodeUsed when message.Detail == "0" => $"If this was you, make new recovery codes in Settings at {message.ClientUrl}/settings now: you have none left.",
+            SecurityChange.RecoveryCodeUsed when message.Detail == "0" => $"If this was you, make new recovery codes in Settings at {message.ClientUrl}/settings/security now: you have none left.",
             _ => "If this was you, there's nothing more to do.",
         };
         var ifNotYou = message.Change switch
         {
             SecurityChange.PasswordReset => "If you didn't do this, contact us straight away.",
-            SecurityChange.NewSignIn => $"If this wasn't you, sign that device out straight away in Settings at {message.ClientUrl}/settings, change your password, and turn on two-factor authentication.",
-            SecurityChange.RecoveryCodeUsed => $"If this wasn't you, someone has your password and a recovery code: change your password and make new recovery codes in Settings at {message.ClientUrl}/settings straight away, and sign out any device you don't know.",
+            SecurityChange.NewSignIn => $"If this wasn't you, sign that device out straight away in Settings at {message.ClientUrl}/settings/security, change your password, and turn on two-factor authentication.",
+            SecurityChange.RecoveryCodeUsed => $"If this wasn't you, someone has your password and a recovery code: change your password and make new recovery codes in Settings at {message.ClientUrl}/settings/security straight away, and sign out any device you don't know.",
             SecurityChange.AccountLocked => "If this wasn't you, someone may be trying to guess your password. Make sure it's long and not used anywhere else, and turn on two-factor authentication in Settings.",
             _ => $"If you didn't do this, reset your password straight away at {message.ClientUrl}/forgot-password, and contact us.",
         };

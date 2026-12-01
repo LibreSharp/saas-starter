@@ -5,7 +5,18 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { server } from '../../test/server'
 import { authOptionsHandler, meHandler, renderWithAuth, signIn } from '../auth/testing'
 import { gravatarUrl, initials } from './pictures'
-import { SettingsPage } from './SettingsPage'
+import { PreferenceSettings, ProfileSettings, SecuritySettings } from './SettingsPage'
+
+// Every Settings tab at once, so each test finds its section without opening the tab.
+function SettingsPage() {
+  return (
+    <>
+      <ProfileSettings />
+      <SecuritySettings />
+      <PreferenceSettings />
+    </>
+  )
+}
 
 describe('initials', () => {
   it('takes the first letters of up to two words, or of the email', () => {

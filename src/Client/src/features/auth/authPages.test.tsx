@@ -24,8 +24,8 @@ describe('RegisterPage', () => {
     )
     renderWithAuth([{ path: '/register', element: <RegisterPage /> }, ...elsewhere], '/register')
 
-    await userEvent.type(screen.getByPlaceholderText('Email'), 'ada@example.com')
-    await userEvent.type(screen.getByPlaceholderText('Password'), 'x')
+    await userEvent.type(screen.getByLabelText('Email'), 'ada@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'x')
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Passwords must be at least 6 characters.')
@@ -35,8 +35,8 @@ describe('RegisterPage', () => {
     server.use(authOptionsHandler(), http.post('*/api/auth/register', () => new HttpResponse(null, { status: 201 })))
     const { router } = renderWithAuth([{ path: '/register', element: <RegisterPage /> }, ...elsewhere], '/register')
 
-    await userEvent.type(screen.getByPlaceholderText('Email'), 'ada@example.com')
-    await userEvent.type(screen.getByPlaceholderText('Password'), 'P@ssword123!')
+    await userEvent.type(screen.getByLabelText('Email'), 'ada@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'P@ssword123!')
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
     expect(await screen.findByText('Page /login')).toBeInTheDocument()
@@ -56,8 +56,8 @@ describe('RegisterPage', () => {
 
     const news = await screen.findByRole('checkbox', { name: /Send me product news/ })
     expect(news).not.toBeChecked()
-    await userEvent.type(screen.getByPlaceholderText('Email'), 'ada@example.com')
-    await userEvent.type(screen.getByPlaceholderText('Password'), 'P@ssword123!')
+    await userEvent.type(screen.getByLabelText('Email'), 'ada@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'P@ssword123!')
     await userEvent.click(news)
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
@@ -122,7 +122,7 @@ describe('email links', () => {
     server.use(http.post('*/api/auth/forgot-password', () => new HttpResponse(null, { status: 202 })))
     renderWithAuth([{ path: '/forgot-password', element: <ForgotPasswordPage /> }], '/forgot-password')
 
-    await userEvent.type(screen.getByPlaceholderText('Email'), 'ada@example.com')
+    await userEvent.type(screen.getByLabelText('Email'), 'ada@example.com')
     await userEvent.click(screen.getByRole('button', { name: 'Send reset link' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('If an account exists for ada@example.com')
@@ -141,8 +141,8 @@ describe('email links', () => {
       '/reset-password?email=ada%40example.com&token=t1',
     )
 
-    await userEvent.type(screen.getByPlaceholderText('New password'), 'N3w-P@ssword!')
-    await userEvent.type(screen.getByPlaceholderText('Confirm new password'), 'N3w-P@ssword!')
+    await userEvent.type(screen.getByLabelText('New password'), 'N3w-P@ssword!')
+    await userEvent.type(screen.getByLabelText('Confirm new password'), 'N3w-P@ssword!')
     await userEvent.click(screen.getByRole('button', { name: 'Set new password' }))
 
     expect(await screen.findByText('Page /login')).toBeInTheDocument()
@@ -153,8 +153,8 @@ describe('email links', () => {
   it('stops a reset when the passwords differ', async () => {
     renderWithAuth([{ path: '/reset-password', element: <ResetPasswordPage /> }], '/reset-password?email=a%40b.c&token=t1')
 
-    await userEvent.type(screen.getByPlaceholderText('New password'), 'one')
-    await userEvent.type(screen.getByPlaceholderText('Confirm new password'), 'two')
+    await userEvent.type(screen.getByLabelText('New password'), 'one')
+    await userEvent.type(screen.getByLabelText('Confirm new password'), 'two')
 
     expect(screen.getByRole('alert')).toHaveTextContent("The passwords don't match.")
     expect(screen.getByRole('button', { name: 'Set new password' })).toBeDisabled()
@@ -170,8 +170,8 @@ describe('AcceptInvitationPage', () => {
     )
 
     expect(screen.getByText('Choose a password for ada@example.com.')).toBeInTheDocument()
-    await userEvent.type(screen.getByPlaceholderText('Password'), 'P@ssword123!')
-    await userEvent.type(screen.getByPlaceholderText('Confirm password'), 'P@ssword123!')
+    await userEvent.type(screen.getByLabelText('Password'), 'P@ssword123!')
+    await userEvent.type(screen.getByLabelText('Confirm password'), 'P@ssword123!')
     await userEvent.click(screen.getByRole('button', { name: 'Create my account' }))
 
     expect(await screen.findByText('Page /todos')).toBeInTheDocument()

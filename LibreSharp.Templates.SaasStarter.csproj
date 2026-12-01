@@ -36,6 +36,8 @@
     <Content Include="Directory.Packages.props" />
     <Content Include=".editorconfig" />
     <Content Include="dependabot.app.yml" />
+    <!-- Becomes .github/workflows/ci.yml in the generated app (see template.json). -->
+    <Content Include="ci.app.yml" />
     <Content Include="AGENTS.app.md" />
     <Content Include="CLAUDE.app.md" />
     <!-- Root dotfiles for the generated app (EnableDefaultItems is off, so list them). -->

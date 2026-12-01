@@ -46,6 +46,7 @@ and read the app's emails in Mailpit at http://localhost:8025.
 | `--Auth` | `none`, `identity`, `saas` | `saas` | `identity`: accounts with ASP.NET Core Identity and JWT, email confirmation, roles and a back office, Google/GitHub sign-in and passkeys. `saas`: accounts plus organisations, with members, roles and invitations, plans, trials, limits, Stripe billing and a back office for customers |
 | `--IncludeTests` | `true`, `false` | `true` | Integration tests against a real Postgres |
 | `--Aspire` | `true`, `false` | `false` | An Aspire AppHost that starts everything for development, with the Aspire dashboard |
+| `--DisplayName` | text | the `-n` name | The name people see (page titles, the sidebar, emails, authenticator apps), such as `"Hairy Notes"` |
 
 ## What you get
 

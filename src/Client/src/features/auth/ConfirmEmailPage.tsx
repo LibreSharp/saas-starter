@@ -6,6 +6,7 @@ import { problemMessage } from '../../lib/api/problemDetails'
 import { accountKeys } from '../account/accountQueries'
 import { useAuth } from './useAuth'
 import { AuthCard } from './AuthCard'
+import { SuccessText } from '../../components/Messages'
 
 type Status = { state: 'working' } | { state: 'done' } | { state: 'failed'; error: string }
 
@@ -55,7 +56,7 @@ export function ConfirmEmailPage() {
       status={status}
       success={
         <>
-          <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">Your email address is confirmed.</p>
+          <SuccessText>Your email address is confirmed.</SuccessText>
           <Link to="/login" className="text-sm text-primary underline underline-offset-4">
             Log in
           </Link>
@@ -88,9 +89,7 @@ export function ConfirmEmailChangePage() {
       status={status}
       success={
         <>
-          <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">
-            Your email address is now {email}. Use it to log in.
-          </p>
+          <SuccessText>Your email address is now {email}. Use it to log in.</SuccessText>
           <Link to={isAuthenticated ? '/settings' : '/login'} className="text-sm text-primary underline underline-offset-4">
             {isAuthenticated ? 'Back to settings' : 'Log in'}
           </Link>

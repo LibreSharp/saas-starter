@@ -60,8 +60,9 @@ test('signed-in pages are accessible', async ({ page, request }) => {
 
   await signUp(page)
   await addTodoWithAFile(page)
-  const pages = ['/todos', '/settings']
-  if (organisations) pages.push('/organisation', '/organisation/integrations')
+  const pages = ['/todos', '/settings', '/settings/security', '/settings/preferences']
+  if (organisations)
+    pages.push('/organisation', '/organisation/members', '/organisation/billing', '/organisation/integrations', '/organisation/new')
   for (const path of pages) await expectAccessible(page, path)
 })
 

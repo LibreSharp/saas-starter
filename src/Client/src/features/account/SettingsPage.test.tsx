@@ -5,7 +5,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getTokens } from '../../lib/api/authTokens'
 import { server } from '../../test/server'
 import { authOptionsHandler, meHandler, removePasskeyBrowser, renderWithAuth, signIn, stubPasskeyBrowser, testTokens } from '../auth/testing'
-import { SettingsPage } from './SettingsPage'
+import { PreferenceSettings, ProfileSettings, SecuritySettings } from './SettingsPage'
+
+// Every Settings tab at once, so each test finds its section without opening the tab.
+function SettingsPage() {
+  return (
+    <>
+      <ProfileSettings />
+      <SecuritySettings />
+      <PreferenceSettings />
+    </>
+  )
+}
 
 const newTokens = { ...testTokens, accessToken: 'access-2', refreshToken: 'refresh-2' }
 
@@ -103,10 +114,11 @@ describe('SettingsPage', () => {
       server.use(http.post('*/api/account/password', () => HttpResponse.json(newTokens)))
       renderSettings()
 
-      await userEvent.type(await screen.findByLabelText('Current password'), 'old')
+      await userEvent.click(await screen.findByRole('button', { name: 'Change password' }))
+      await userEvent.type(screen.getByLabelText('Current password'), 'old')
       await userEvent.type(screen.getByLabelText('New password'), 'N3w-P@ssword!')
       await userEvent.type(screen.getByLabelText('Confirm new password'), 'N3w-P@ssword!')
-      await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Save new password' }))
 
       expect(await screen.findByText(/Password changed/)).toBeInTheDocument()
       expect(getTokens()).toEqual(newTokens)
@@ -120,10 +132,11 @@ describe('SettingsPage', () => {
       )
       renderSettings()
 
-      await userEvent.type(await screen.findByLabelText('Current password'), 'wrong')
+      await userEvent.click(await screen.findByRole('button', { name: 'Change password' }))
+      await userEvent.type(screen.getByLabelText('Current password'), 'wrong')
       await userEvent.type(screen.getByLabelText('New password'), 'N3w-P@ssword!')
       await userEvent.type(screen.getByLabelText('Confirm new password'), 'N3w-P@ssword!')
-      await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Save new password' }))
 
       expect(await screen.findByText('Incorrect password.')).toBeInTheDocument()
       expect(getTokens()).toEqual(testTokens)
@@ -135,7 +148,8 @@ describe('SettingsPage', () => {
       server.use(http.post('*/api/account/delete', () => new HttpResponse(null, { status: 204 })))
       const { router } = renderSettings()
 
-      await userEvent.type(await screen.findByLabelText("Your password, to confirm it's you"), 'P@ssword123!')
+      await userEvent.click(await screen.findByRole('button', { name: 'Delete my account' }))
+      await userEvent.type(screen.getByLabelText("Your password, to confirm it's you"), 'P@ssword123!')
       await userEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
 
       expect(await screen.findByText('Home page')).toBeInTheDocument()
@@ -155,6 +169,7 @@ describe('SettingsPage', () => {
       renderSettings()
 
       const section = (await screen.findByRole('heading', { name: 'Delete account' })).closest('section')!
+      await userEvent.click(await within(section).findByRole('button', { name: 'Delete my account' }))
       await userEvent.type(within(section).getByLabelText("Your password, to confirm it's you"), 'P@ssword123!')
       await userEvent.type(within(section).getByLabelText('Code from your authenticator app (or a recovery code)'), '123456')
       await userEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
@@ -170,7 +185,8 @@ describe('SettingsPage', () => {
       )
       renderSettings()
 
-      const typed = await screen.findByLabelText('Type your email address to confirm')
+      await userEvent.click(await screen.findByRole('button', { name: 'Delete my account' }))
+      const typed = screen.getByLabelText('Type your email address to confirm')
       const button = screen.getByRole('button', { name: 'Delete my account' })
       expect(button).toBeDisabled()
       await userEvent.type(typed, 'ada@example.com')
@@ -185,7 +201,8 @@ describe('SettingsPage', () => {
       )
       renderSettings()
 
-      await userEvent.type(await screen.findByLabelText("Your password, to confirm it's you"), 'wrong')
+      await userEvent.click(await screen.findByRole('button', { name: 'Delete my account' }))
+      await userEvent.type(screen.getByLabelText("Your password, to confirm it's you"), 'wrong')
       await userEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
 
       expect(await screen.findByText('The password is incorrect.')).toBeInTheDocument()
@@ -196,7 +213,7 @@ describe('SettingsPage', () => {
   describe('passkeys', () => {
     it("aren't offered where the browser can't use them", async () => {
       renderSettings()
-      await screen.findByLabelText('Current password')
+      await screen.findByRole('button', { name: 'Change password' })
       expect(screen.queryByRole('heading', { name: 'Passkeys' })).not.toBeInTheDocument()
     })
 
@@ -221,7 +238,8 @@ describe('SettingsPage', () => {
       renderSettings()
 
       expect(await screen.findByText('Laptop')).toBeInTheDocument()
-      await userEvent.type(screen.getByPlaceholderText('Name, e.g. Laptop'), 'Phone')
+      await userEvent.click(screen.getByRole('button', { name: 'Add a passkey' }))
+      await userEvent.type(screen.getByLabelText('A name for it, to tell your passkeys apart'), 'Phone')
       await userEvent.click(screen.getByRole('button', { name: 'Add a passkey' }))
       expect(await screen.findByText('Passkey added.')).toBeInTheDocument()
       expect(await screen.findByText('Phone')).toBeInTheDocument()
@@ -255,7 +273,7 @@ describe('SettingsPage', () => {
   describe('sign-in methods', () => {
     it("aren't shown when no provider is configured or linked", async () => {
       renderSettings()
-      await screen.findByLabelText('Current password')
+      await screen.findByRole('button', { name: 'Change password' })
       expect(screen.queryByRole('heading', { name: 'Sign-in methods' })).not.toBeInTheDocument()
     })
 

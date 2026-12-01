@@ -1,6 +1,6 @@
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
-import { ErrorText } from '../../components/Messages'
+import { ErrorText, SuccessText } from '../../components/Messages'
 import { Section } from '../../components/Section'
 import { useEmailPreferences, useUpdateEmailPreferences } from './notificationQueries'
 
@@ -11,7 +11,7 @@ export function EmailPreferencesSection() {
   const update = useUpdateEmailPreferences()
 
   return (
-    <Section title="Email notifications" description="Notifications always appear under the bell in the header. Choose which are emailed too.">
+    <Section title="Email notifications" description="Notifications always appear under the bell. Choose which are emailed too.">
       {preferences.isPending && <p className="text-muted-foreground">Loading…</p>}
       <ErrorText error={preferences.error ?? update.error} />
       <ul className="space-y-3">
@@ -27,6 +27,7 @@ export function EmailPreferencesSection() {
           </li>
         ))}
       </ul>
+      {update.isSuccess && !update.isPending && <SuccessText className="mt-3">Saved.</SuccessText>}
     </Section>
   )
 }

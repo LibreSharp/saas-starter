@@ -16,15 +16,13 @@ import { usePreferences, useSaveProductNews } from './accountQueries'
 export function PreferencesSection() {
   const themeId = useId()
   return (
-    <Section title="Preferences">
+    <Section title="Preferences" description="The theme, cookies, product news, and the terms you accepted.">
       <div className="space-y-6">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
           <label htmlFor={themeId} className="text-sm">
             Theme
           </label>
-          <div className="w-40">
-            <ThemeSelect id={themeId} size="default" />
-          </div>
+          <ThemeSelect id={themeId} size="default" />
         </div>
         <CookiePreference />
         <ProductNewsPreference />

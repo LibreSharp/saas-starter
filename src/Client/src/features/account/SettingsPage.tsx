@@ -29,6 +29,8 @@ import { Input } from '@/components/ui/input'
 import { Section } from '../../components/Section'
 import { DownloadDataSection } from '../notifications/DownloadDataSection'
 import { EmailPreferencesSection } from '../notifications/EmailPreferencesSection'
+import { Reveal, RevealActions } from '../../components/Reveal'
+import { SuccessText } from '../../components/Messages'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -41,7 +43,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 function Result({ error, success }: { error: Error | null; success?: string | false }) {
   if (error) return <p role="alert" className="text-sm text-destructive">{error.message}</p>
-  if (success) return <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">{success}</p>
+  if (success) return <SuccessText>{success}</SuccessText>
   return null
 }
 
@@ -121,7 +123,7 @@ function ProfileSection() {
     : 'Profile saved.'
 
   return (
-    <Section title="Profile">
+    <Section title="Profile" description="Your picture and name, as others in the app see them, and the email you log in with.">
       <PicturePicker
         label="picture"
         preview={<UserAvatar size="lg" className="size-16" email={me.data.email} name={me.data.displayName} pictureUrl={me.data.pictureUrl} />}
@@ -167,7 +169,7 @@ function PasswordSection() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const mismatch = confirmPassword.length > 0 && confirmPassword !== newPassword
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent, close: () => void) {
     event.preventDefault()
     if (mismatch) return
     change.mutate(
@@ -177,29 +179,41 @@ function PasswordSection() {
           setCurrentPassword('')
           setNewPassword('')
           setConfirmPassword('')
+          close()
         },
       },
     )
   }
 
   return (
-    <Section title="Change password">
-      <form onSubmit={submit} className="space-y-4">
-        <Field label="Current password">
-          <Input type="password" required autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
-        </Field>
-        <Field label="New password">
-          <Input type="password" required autoComplete="new-password" minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-        </Field>
-        <Field label="Confirm new password">
-          <Input type="password" required autoComplete="new-password" minLength={8} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
-        </Field>
-        {mismatch && <p role="alert" className="text-sm text-destructive">The new passwords don't match.</p>}
-        <Result error={change.error} success={change.isSuccess && 'Password changed. Your other sessions have been signed out.'} />
-        <Button type="submit" disabled={change.isPending || mismatch}>
-          Change password
-        </Button>
-      </form>
+    <Section title="Password" description="Changing it signs out your other sessions.">
+      {change.isSuccess && (
+        <div className="mb-3">
+          <Result error={null} success="Password changed. Your other sessions have been signed out." />
+        </div>
+      )}
+      <Reveal label="Change password" adds={false}>
+        {(close) => (
+          <form onSubmit={(e) => submit(e, close)} className="space-y-4">
+            <Field label="Current password">
+              <Input type="password" required autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+            </Field>
+            <Field label="New password">
+              <Input type="password" required autoComplete="new-password" minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+            </Field>
+            <Field label="Confirm new password">
+              <Input type="password" required autoComplete="new-password" minLength={8} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+            </Field>
+            {mismatch && <p role="alert" className="text-sm text-destructive">The new passwords don't match.</p>}
+            <Result error={change.error} />
+            <RevealActions close={close}>
+              <Button type="submit" disabled={change.isPending || mismatch}>
+                Save new password
+              </Button>
+            </RevealActions>
+          </form>
+        )}
+      </Reveal>
     </Section>
   )
 }
@@ -254,36 +268,37 @@ function PasskeysSection() {
 
   if (!passkeysSupported()) return null
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent, close: () => void) {
     event.preventDefault()
-    add.mutate(name, { onSuccess: () => setName('') })
+    add.mutate(name, { onSuccess: () => { setName(''); close() } })
   }
 
   return (
-    <Section title="Passkeys">
-      <p className="mb-4 text-sm text-muted-foreground">
-        Log in with your fingerprint, face or device PIN instead of a password. A passkey stays on your device (or in
-        your password manager) and works only on this site.
-      </p>
+    <Section
+      title="Passkeys"
+      description="Log in with your fingerprint, face or device PIN instead of a password. A passkey stays on your device (or in your password manager) and works only on this site."
+    >
       <ul className="mb-4 space-y-2">
         {passkeys.data?.map((passkey) => <PasskeyRow key={passkey.id} passkey={passkey} />)}
         {passkeys.data?.length === 0 && <li className="text-sm text-muted-foreground">No passkeys yet.</li>}
       </ul>
-      <form onSubmit={submit} className="flex gap-2">
-        <Input
-          placeholder="Name, e.g. Laptop"
-          value={name}
-          maxLength={100}
-          onChange={(e) => setName(e.target.value)}
-          className="flex-1"
-        />
-        <Button type="submit" disabled={add.isPending}>
-          Add a passkey
-        </Button>
-      </form>
-      <div className="mt-3">
+      <div className="mb-3 empty:hidden">
         <Result error={add.error && !isCancelled(add.error) ? add.error : null} success={add.isSuccess && 'Passkey added.'} />
       </div>
+      <Reveal label="Add a passkey">
+        {(close) => (
+          <form onSubmit={(e) => submit(e, close)} className="space-y-4">
+            <Field label="A name for it, to tell your passkeys apart">
+              <Input placeholder="Name, e.g. Laptop" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
+            </Field>
+            <RevealActions close={close}>
+              <Button type="submit" disabled={add.isPending}>
+                Add a passkey
+              </Button>
+            </RevealActions>
+          </form>
+        )}
+      </Reveal>
     </Section>
   )
 }
@@ -313,7 +328,7 @@ function SignInMethodsSection() {
   const unlinked = providers.filter((p) => !linked.some((l) => l.provider === p.name))
 
   return (
-    <Section title="Sign-in methods">
+    <Section title="Sign-in methods" description="Accounts elsewhere that you can log in with.">
       <ul className="mb-4 space-y-2">
         {linked.map((login) => (
           <li key={login.provider} className="flex items-center justify-between text-sm">
@@ -378,10 +393,9 @@ function DeleteAccountSection() {
   }
 
   return (
-    <Section title="Delete account" tone="danger">
-      <p className="mb-4 text-sm text-muted-foreground">
-        This permanently deletes your account and all your todos. It can't be undone.
-      </p>
+    <Section title="Delete account" tone="danger" description="This permanently deletes your account and all your todos. It can't be undone.">
+      <Reveal label="Delete my account" adds={false} tone="danger">
+        {(close) => (
       <form onSubmit={submit} className="space-y-4">
         <ConfirmItsYou
           hasPassword={hasPassword}
@@ -397,31 +411,42 @@ function DeleteAccountSection() {
           </Field>
         )}
         <Result error={deleteAccount.error} />
-        <Button variant="destructive"
-          type="submit"
-          disabled={deleteAccount.isPending || !emailMatches}
-        >
-          Delete my account
-        </Button>
+        <RevealActions close={close}>
+          <Button variant="destructive" type="submit" disabled={deleteAccount.isPending || !emailMatches}>
+            Delete my account
+          </Button>
+        </RevealActions>
       </form>
+        )}
+      </Reveal>
     </Section>
   )
 }
 
-export function SettingsPage() {
+// The Settings pages' contents, one per tab (SettingsLayout): routes/settings-*.tsx.
+export function ProfileSettings() {
+  return <ProfileSection />
+}
+
+export function SecuritySettings() {
   return (
-    <div className="mx-auto max-w-xl space-y-6 px-6 py-10">
-      <h1 className="text-2xl font-semibold">Settings</h1>
-      <ProfileSection />
+    <>
       <PasswordSection />
       <PasskeysSection />
       <TwoFactorSection />
       <SessionsSection />
       <SignInMethodsSection />
+    </>
+  )
+}
+
+export function PreferenceSettings() {
+  return (
+    <>
       <EmailPreferencesSection />
       <PreferencesSection />
       <DownloadDataSection />
       <DeleteAccountSection />
-    </div>
+    </>
   )
 }

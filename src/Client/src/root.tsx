@@ -23,12 +23,12 @@ export function Layout({ children }: { children: ReactNode }) {
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         {/* For search results and link previews. Describe your product here. Each page sets its
             own <title> (components/PageMeta.tsx). */}
-        <meta name="description" content="ApiHost: a full-stack app built with Wolverine and React." />
+        <meta name="description" content="Api Host: a full-stack app built with Wolverine and React." />
         <meta name="theme-color" content="#4f46e5" />
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="ApiHost" />
-        <meta property="og:title" content="ApiHost" />
-        <meta property="og:description" content="ApiHost: a full-stack app built with Wolverine and React." />
+        <meta property="og:site_name" content="Api Host" />
+        <meta property="og:title" content="Api Host" />
+        <meta property="og:description" content="Api Host: a full-stack app built with Wolverine and React." />
         <meta name="twitter:card" content="summary" />
         <Meta />
         <Links />

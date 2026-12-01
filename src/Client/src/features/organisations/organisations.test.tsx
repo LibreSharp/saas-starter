@@ -7,7 +7,24 @@ import { server } from '../../test/server'
 import { meHandler, renderWithAuth, signIn } from '../auth/testing'
 import { billingHandler } from '../billing/testing'
 import { JoinPage } from './JoinPage'
-import { OrganisationPage } from './OrganisationPage'
+import { GeneralSettings, MemberSettings, OrganisationLayout } from './OrganisationPage'
+
+// The organisation's General and Members tabs at once, inside its frame.
+const organisationPage = {
+  path: '/',
+  element: <OrganisationLayout />,
+  children: [
+    {
+      index: true,
+      element: (
+        <>
+          <GeneralSettings />
+          <MemberSettings />
+        </>
+      ),
+    },
+  ],
+}
 import { OrganisationSwitcher } from './OrganisationSwitcher'
 
 const organisations = [
@@ -31,7 +48,8 @@ describe('OrganisationSwitcher', () => {
     )
     renderWithAuth([{ path: '/', element: <OrganisationSwitcher /> }])
 
-    await userEvent.selectOptions(await screen.findByLabelText('Organisation'), 'Team')
+    await userEvent.click(await screen.findByRole('button', { name: /^Organisation:/ }))
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Team' }))
 
     await waitFor(() => expect(getTokens()?.accessToken).toBe('access-2'))
     expect(switchedWith).toEqual({ organisationId: 'org-2' })
@@ -48,7 +66,8 @@ describe('OrganisationSwitcher', () => {
     )
     renderWithAuth([{ path: '/', element: <OrganisationSwitcher /> }])
 
-    await userEvent.selectOptions(await screen.findByLabelText('Organisation'), 'Team (needs two-factor)')
+    await userEvent.click(await screen.findByRole('button', { name: /^Organisation:/ }))
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: /Team.*needs two-factor/ }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('This organisation requires two-factor authentication.')
   })
@@ -81,9 +100,9 @@ describe('OrganisationPage', () => {
         return new HttpResponse(null, { status: 204 })
       }),
     )
-    renderWithAuth([{ path: '/', element: <OrganisationPage /> }])
+    renderWithAuth([organisationPage])
 
-    expect(await screen.findByText(/· 2FA/)).toBeInTheDocument()
+    expect(await screen.findByText(/two-factor authentication is on/)).toBeInTheDocument()
     const checkbox = screen.getByLabelText('Require two-factor authentication for every member')
     expect(checkbox).not.toBeChecked()
     await userEvent.click(checkbox)
@@ -94,7 +113,7 @@ describe('OrganisationPage', () => {
 
   it('lets an admin manage members but not owners, and not invite owners', async () => {
     server.use(http.get('*/api/organisation', () => HttpResponse.json({ id: 'org-2', name: 'Team', role: 'Admin' })))
-    renderWithAuth([{ path: '/', element: <OrganisationPage /> }])
+    renderWithAuth([organisationPage])
 
     expect(await screen.findByLabelText('Role of m@example.com')).toBeInTheDocument()
     expect(screen.queryByLabelText('Role of owner@example.com')).not.toBeInTheDocument()
@@ -114,7 +133,7 @@ describe('OrganisationPage', () => {
         return new HttpResponse(null, { status: 202 })
       }),
     )
-    renderWithAuth([{ path: '/', element: <OrganisationPage /> }])
+    renderWithAuth([organisationPage])
 
     await userEvent.type(await screen.findByLabelText('Email to invite'), 'new@example.com')
     await userEvent.selectOptions(screen.getByLabelText('Role'), 'Admin')

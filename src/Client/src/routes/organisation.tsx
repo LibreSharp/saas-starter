@@ -1,6 +1,7 @@
 import type { PageHandle } from '../components/PageMeta'
-import { OrganisationPage } from '../features/organisations/OrganisationPage'
+import { OrganisationLayout } from '../features/organisations/OrganisationPage'
 
+// The current organisation: its tabs are the routes inside it (routes.ts).
 export const handle: PageHandle = { title: 'Organisation' }
 
-export default OrganisationPage
+export default OrganisationLayout

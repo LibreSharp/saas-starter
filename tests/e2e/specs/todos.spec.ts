@@ -5,7 +5,7 @@ import { attachDownloadAndRemoveAFile } from './helpers'
 
 test('the home page renders', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: /Welcome to/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 })
 
 test('todos are added, completed, and appear in other tabs as they change', async ({ page, context }) => {

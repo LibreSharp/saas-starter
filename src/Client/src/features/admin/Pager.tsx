@@ -17,11 +17,12 @@ export function Pager({
   // The OpenAPI document allows numbers as strings, so convert them.
   const count = Number(total)
   const pageCount = Math.max(1, Math.ceil(count / Number(pageSize)))
+  // Nothing to page through: the list says it's empty.
+  if (count === 0) return null
   return (
     <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
       <span>
-        {count} {noun}
-        {count === 1 ? '' : 's'} · page {page} of {pageCount}
+        {count} {count === 1 ? noun : plural(noun)} · page {page} of {pageCount}
       </span>
       <div className="flex gap-2">
         <Button variant="outline" size="sm" type="button" disabled={page <= 1} onClick={() => onChange(page - 1)}>
@@ -33,4 +34,9 @@ export function Pager({
       </div>
     </div>
   )
+}
+
+// "entry" → "entries", "user" → "users".
+function plural(noun: string) {
+  return /[^aeiou]y$/.test(noun) ? `${noun.slice(0, -1)}ies` : `${noun}s`
 }

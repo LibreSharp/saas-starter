@@ -11,7 +11,11 @@ export function AuditLog({ targetId, title = 'Audit log' }: { targetId?: string;
   const [page, setPage] = useState(1)
   const audit = useAuditLog(page, targetId)
   return (
-    <Section title={title} description={targetId ? undefined : 'Who changed what in the back office, and when.'}>
+    <Section
+      title={targetId ? title : undefined}
+      description={targetId ? undefined : 'Who changed what in the back office, and when.'}
+      stacked={!targetId}
+    >
       <ErrorText error={audit.error} />
       {audit.data && (
         <>

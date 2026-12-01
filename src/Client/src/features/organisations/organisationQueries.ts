@@ -1,3 +1,4 @@
+import { useOutletContext } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, refreshTokens } from '../../lib/api/client'
 import { getTokens, setTokens } from '../../lib/api/authTokens'
@@ -251,3 +252,22 @@ export function useJoinWithNewAccount() {
     },
   })
 }
+
+export type CurrentOrganisation = NonNullable<ReturnType<typeof useCurrentOrganisation>['data']>
+
+// The current organisation's tabs (the routes inside OrganisationLayout, routes.ts); Integrations
+// only for those who manage it.
+export function organisationTabs(role: string) {
+  return [
+    { to: '/organisation', label: 'General', end: true },
+    { to: '/organisation/members', label: 'Members' },
+    { to: '/organisation/billing', label: 'Billing' },
+    ...(canManageMembers(role) ? [{ to: '/organisation/integrations', label: 'Integrations' }] : []),
+  ]
+}
+
+// The current organisation, on a page inside OrganisationLayout (which has loaded it).
+export function useOrganisation() {
+  return useOutletContext<CurrentOrganisation>()
+}
+

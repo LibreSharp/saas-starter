@@ -32,7 +32,7 @@ git init && git add -A && git commit -m "Generated from LibreSharp.Templates.Saa
 | To | Run |
 |---|---|
 | Update the template to the latest version | `dotnet new update` |
-| Install a specific version | `dotnet new install LibreSharp.Templates.SaasStarter@0.10.0` |
+| Install a specific version | `dotnet new install LibreSharp.Templates.SaasStarter@0.10.1` |
 | See the template's options | `dotnet new saas-starter --help` |
 | Uninstall it | `dotnet new uninstall LibreSharp.Templates.SaasStarter` |
 

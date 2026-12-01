@@ -29,6 +29,9 @@ if [ $# -eq 1 ]; then
   set -- --Persistence "$(field Persistence)" --Auth "$(field Auth)" \
     --IncludeTests "$(field IncludeTests | tr '[:upper:]' '[:lower:]')" \
     --Aspire "$(field Aspire | tr '[:upper:]' '[:lower:]')"
+  # Apps created from 0.10.1 on record their display name too (--DisplayName).
+  display=$(field displayName)
+  if [ -n "$display" ]; then set -- "$@" --DisplayName "$display"; fi
   if [ "$from" = 0.0.0-dev ]; then
     echo "This app was created from an unreleased template (version 0.0.0-dev), so there's no version to upgrade from."
     echo "Give the version it is closest to instead: upgrade-patch.sh <from> $to $name $*"

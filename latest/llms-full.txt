@@ -30,6 +30,7 @@ Leave an option out to take its default. `dotnet new saas-starter --help` lists 
 | [`--Persistence`](#persistence) (`-P`) | `marten`, `efcore` | `marten` | How data is stored in PostgreSQL |
 | [`--IncludeTests`](#includetests) (`-I`) | `true`, `false` | `true` | The API and end-to-end tests |
 | [`--Aspire`](#aspire) (`-As`) | `true`, `false` | `false` | An Aspire AppHost that starts everything for development |
+| [`--DisplayName`](#displayname) (`-D`) | text | the `-n` name | The name people see |
 
 `-n` gives the app's name, used for its solution, project, namespaces and container image (a C#
 name, such as `MyApp` or `Acme.Crm`; the current folder's name if you leave it out). `-o` says
@@ -121,6 +122,14 @@ With `true`, the app also has `src/ApiHost.AppHost`, an [Aspire](https://aspire.
 and opens a dashboard with their logs, traces and metrics. It's for development only; production is
 unchanged. Without it, `docker compose up -d` and two terminals do the same
 ([run it](./overview.md#run-it), [with Aspire](./how-to/run-with-aspire.md)).
+
+## The name people see: `--DisplayName` {#displayname}
+
+`-n` must be a C# name, so `-n HairyNotes` would show "HairyNotes" everywhere people see the app's
+name. `--DisplayName "Hairy Notes"` sets that name instead: page titles, the header and sidebar,
+the link-preview tags, the name authenticator apps show (`Accounts:TwoFactorIssuer`)
+and, in development, the email sender (`Email:Smtp:From`; set yours for production). In the code
+it's `appName` in `src/Client/src/components/PageMeta.tsx`. Leave it out to use the `-n` name.
 
 ## After generating
 
@@ -223,12 +232,12 @@ src/Client/src/
   root.tsx, App.tsx       The HTML document (with the description and link-preview tags), and the page frame
   routes.ts, routes/      Each URL and the route module for its page, with the page's title
   pages.ts                Every page's path, and which are public: pre-rendered, and in sitemap.xml
-  components/             Layout (header, navigation, footer), home page, not-found page
+  components/             Layout (header or sidebar, navigation, footer), Page, home and not-found pages
   features/todos/         Todo page, TanStack Query hooks, SignalR hook (useTodoRealtime)
   features/auth/          Login, register, email confirmation and password reset pages, route guards                           (With accounts)
-  features/account/       Settings page and the header's user menu                                                             (With accounts)
+  features/account/       Settings page, the sidebar's navigation and user menu                                                (With accounts)
   features/admin/         Admin page (/admin): users, roles, locks and invitations                                             (With accounts)
-  features/organisations/ The organisation switcher, /organisation (members, invitations) and /join                            (With organisations)
+  features/organisations/ The organisation switcher, /organisation and its tabs (general, members, billing), and /join         (With organisations)
   lib/api/                Typed API client generated from the OpenAPI document
   test/                   Unit test setup: the fake API (MSW) and render helpers
 docs/                       Documentation and how-to guides
@@ -1191,6 +1200,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Page } from '../../components/Page'
 import { useRealtime } from '../../lib/realtime'
 import { contactKeys, useAddContact, useContacts, useDeleteContact } from './contactQueries'
 
@@ -1225,9 +1235,7 @@ export function ContactsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl px-6 py-10">
-      <h1 className="mb-4 text-2xl font-semibold">Contacts</h1>
-
+    <Page title="Contacts">
       <form onSubmit={add} className="mb-4 flex flex-wrap gap-2">
         <Input className="flex-1" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" />
         <Input className="flex-1" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email (optional)" />
@@ -1272,7 +1280,7 @@ export function ContactsPage() {
           ))}
         </ul>
       )}
-    </div>
+    </Page>
   )
 }
 ```
@@ -1319,14 +1327,25 @@ as it's for signed-in use:
   { path: '/contacts', index: false },
 ```
 
-Finally, link to it from the header.
+Finally, link to it from the navigation.
 
 ::: info With accounts
-The signed-in links are in `src/Client/src/features/account/AccountNavigation.tsx`:
+The signed-in links are in the sidebar, set in `src/Client/src/features/account/AccountNavigation.tsx`.
+The app's own pages go in its first group, next to the Todos, each with an icon from
+[Lucide](https://lucide.dev/icons):
 
 ```tsx
-      <NavItem to="/todos">Todos</NavItem>
-      <NavItem to="/contacts">Contacts</NavItem>
+  ListChecksIcon,
+  ContactIcon,
+```
+
+```tsx
+        <NavItem to="/todos" icon={ListChecksIcon}>
+          Todos
+        </NavItem>
+        <NavItem to="/contacts" icon={ContactIcon}>
+          Contacts
+        </NavItem>
 ```
 
 :::
@@ -1831,8 +1850,10 @@ every query and every row, so a forgotten filter can't leak another organisation
 
 * **Routes.** React Router in framework mode, as a single-page app with no rendering server.
   `src/Client/src/routes.ts` maps each URL to a route module in `routes/`, which default-exports
-  the page. `root.tsx` is the HTML document, and `App.tsx` the frame around every page (header,
-  navigation, footer, in `components/Layout.tsx`). Each page's code loads when it's first visited,
+  the page. `root.tsx` is the HTML document, and `App.tsx` the frame around every page (in
+  `components/Layout.tsx`: a header for public pages, and, with accounts, a sidebar for signed-in
+  ones; each page inside uses `components/Page.tsx` for its heading and width). Each page's code
+  loads when it's first visited,
   so the first page view downloads less JavaScript.
 * **Pre-rendered public pages.** The build renders the public pages (the home page, by default)
   into real HTML, so search engines and link previews see their content without running
@@ -2135,11 +2156,17 @@ sequenceDiagram
 
 ## Settings
 
-At `/settings`, users choose a profile picture, change their display name and email, change their password (which signs
-out their other sessions), add, rename and remove passkeys, turn
-[two-factor authentication](#two-factor-authentication) on and off, link and unlink Google/GitHub, see
-and sign out their [sessions](#sessions), choose whether they get product news, and delete their
-account. Settings won't remove the last way a user can sign in.
+Settings has three tabs, each its own URL (`features/account/SettingsLayout.tsx`):
+
+* **Profile** (`/settings`): a profile picture, the display name and the email.
+* **Security** (`/settings/security`): the password (changing it signs out the other sessions),
+  passkeys, [two-factor authentication](#two-factor-authentication), [sessions](#sessions), and
+  linking Google/GitHub.
+* **Preferences** (`/settings/preferences`): which emails the user gets, the theme, cookies,
+  product news and terms, downloading their data, and deleting the account
+  (`/settings/notifications` redirects here).
+
+Settings won't remove the last way a user can sign in.
 
 ### Confirming it's you
 
@@ -2214,7 +2241,7 @@ preferences you add, such as a language or time zone.
 button (when analytics is on), product news, and when the terms were accepted (when they're set). Add new
 preferences there (`features/account/PreferencesSection.tsx`).
 
-The theme (System, Light or Dark, in the footer and Settings) works for everyone: the browser remembers it,
+The theme (System, Light or Dark: in the footer of public pages, and in Settings) works for everyone: the browser remembers it,
 and with an account it's saved in the preferences too, so it follows people to their other
 devices. When someone signs in, the theme saved in their preferences wins; if there's none, the
 browser's is saved.
@@ -2271,12 +2298,12 @@ the account.
 ## Profile pictures
 
 ::: info With organisations
-People's pictures appear in the header's menu, the member list and the admin page, and the
+People's pictures appear in the sidebar's user menu, the member list and the admin page, and the
 organisation's logo in the switcher. A person's picture is, in order:
 :::
 
 ::: info Without organisations
-People's pictures appear in the header's menu and the admin page. Each is, in order:
+People's pictures appear in the sidebar's user menu and the admin page. Each is, in order:
 :::
 
 1. **The picture they uploaded** in Settings. The browser crops the middle square of the file and
@@ -2296,7 +2323,7 @@ People's pictures appear in the header's menu and the admin page. Each is, in or
 3. **Their initials.**
 
 ::: info With organisations
-Owners and admins set an organisation's logo on `/organisation` the same way
+Owners and admins set an organisation's logo on `/organisation` (its General tab) the same way
 (`PUT /api/organisation/logo`).
 :::
 
@@ -2330,7 +2357,7 @@ hours).
 
 ## Notifications
 
-The bell in the header lists the user's latest notifications, such as a Todo reminder that came
+The bell in the sidebar lists the user's latest notifications, such as a Todo reminder that came
 due, with the number unread. They arrive live (over the realtime connection) and are kept per
 user (`Notifications:KeepPerUser`, 100). Each one is also emailed, unless the user turned that
 kind off in Settings ("Email notifications") or with the link at the bottom of the email. The link
@@ -2503,8 +2530,9 @@ Data belongs to organisations, the app's tenants. The code is in `src/ApiHost/Or
 (the model, its store, and choosing a session's organisation) and `Features/Organisations/`
 (the endpoints); the pages are in `src/Client/src/features/organisations/`.
 
-* **Everyone has one.** A new account gets its own organisation, named after the user. Users can
-  create more, and be invited into others; the switcher in the header picks the current one.
+* **Everyone has one.** A new account gets its own organisation, named after the user ("Ada's
+  organisation"). Users can create more, and be invited into others; the switcher at the top of the
+  sidebar picks the current one.
 * **The access token names the organisation** (the `org` claim), chosen when the token is issued:
   the one the session was in, or the one the user used last. Switching issues new tokens.
   Every request checks that the user is still a member, so removing someone, or deleting the
@@ -3413,7 +3441,7 @@ themselves (the theme), which needs no consent either:
 | `__Secure-refresh_token` | HttpOnly cookie, sent only to `/api` | Keeps the user signed in: it's the session |
 | `__Secure-known_device` | HttpOnly cookie, sent only to `/api/auth`, encrypted | Recognises a device that signed in before, for the "new sign-in" email: a security measure |
 | `auth.signedIn` | `localStorage`, `1` or absent | Saves a request on page loads when nobody is signed in |
-| `theme` | `localStorage`, `light`, `dark` or absent | Remembers the theme the person picked in the footer |
+| `theme` | `localStorage`, `light`, `dark` or absent | Remembers the theme the person picked (in the footer, or in Settings) |
 | `.AspNetCore.Correlation.*` | Cookie, during Google or GitHub sign-in only | Protects that sign-in against forgery |
 
 Nothing loads from another site (the fonts are served by the app), and Gravatar is off by
@@ -3600,14 +3628,33 @@ the API and the Vite dev server, then in `tests/e2e`: `E2E_BASE_URL=http://local
 :::
 
 `specs/accessibility.spec.ts` checks every page against WCAG 2.2 AA with
-[axe](https://github.com/dequelabs/axe-core), in light and dark, and keyboard use of the header and
-its menus. Add each page you build to its lists. axe finds what can be checked automatically
+[axe](https://github.com/dequelabs/axe-core), in light and dark, and keyboard use of the navigation
+and its menus. Add each page you build to its lists. axe finds what can be checked automatically
 (contrast, names, labels, roles, headings), about half of what WCAG asks: also try new pages with
 only the keyboard, and with a screen reader.
 
 A failed test keeps a trace in `tests/e2e/test-results/`; open it with
 `npx playwright show-trace <path>/trace.zip`.
 ::::
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request, on GitHub Actions:
+
+::: info With the tests
+it builds the API with warnings as errors, builds the client and runs its unit tests and lint,
+runs the API integration tests, then publishes the app, starts it in Production against a
+PostgreSQL service and runs the end-to-end tests against it. A failed run shows the app's log and
+keeps the end-to-end traces as an artifact.
+:::
+
+::: info Without the tests
+it builds the API with warnings as errors, builds the client and runs its unit tests and lint,
+then publishes the app and starts it in Production against a PostgreSQL service, checking that it
+serves its pages. A failed run shows the app's log.
+:::
+
+On another CI service, run the same commands: the workflow is the recipe.
 
 ---
 
@@ -4774,24 +4821,24 @@ lists the ones to set in production.
 
 | Setting | Type | Default | Notes |
 |---|---|---|---|
-| `Accounts:AdminEmails:0` | `IList<string>` |  | Accounts with these emails are made admins once their email is confirmed (at startup, and when they log in). Set at least one in production, e.g. Accounts__AdminEmails__0. Removing an email here doesn't take the role away; do that on the admin page. ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/AccountOptions.cs)) |
-| `Accounts:AllowRegistration` | `bool` | `true` | When false, only people an admin invites can get an account (the admin page's Invite form). ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/AccountOptions.cs)) |
-| `Accounts:AskForProductNews` | `bool` | `true` | When true, sign-up has an unticked "Send me product news" box, and Settings → Preferences a switch for it; the choice is kept in UserPreferences.ProductNews. Turn it off if the app doesn't send product news. ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/AccountOptions.cs)) |
+| `Accounts:AdminEmails:0` | `IList<string>` |  | Accounts with these emails are made admins once their email is confirmed (at startup, and when they log in). Set at least one in production, e.g. Accounts__AdminEmails__0. Removing an email here doesn't take the role away; do that on the admin page. ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/AccountOptions.cs)) |
+| `Accounts:AllowRegistration` | `bool` | `true` | When false, only people an admin invites can get an account (the admin page's Invite form). ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/AccountOptions.cs)) |
+| `Accounts:AskForProductNews` | `bool` | `true` | When true, sign-up has an unticked "Send me product news" box, and Settings → Preferences a switch for it; the choice is kept in UserPreferences.ProductNews. Turn it off if the app doesn't send product news. ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/AccountOptions.cs)) |
 | `Accounts:AuthAttemptsPerMinute` | `int` | `10` | Sign-in and account attempts (log in, register, password reset, two-factor codes and the like) allowed per client address per minute; more get 429 Too Many Requests. |
-| `Accounts:PasswordBlockedWords:0` | `IList<string>` |  | Words new passwords mustn't be built from, besides the user's email and the app's name: your product, company and brand names, for example (Identity/CommonPasswords.cs). ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/AccountOptions.cs)) |
-| `Accounts:RejectBreachedPasswords` | `bool` | `false` | When true, new passwords that are known from data breaches are refused, checked with Have I Been Pwned without sending the password (Identity/BreachedPasswords.cs). Off by default, as it calls an outside service. ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/AccountOptions.cs)) |
-| `Accounts:RequireTwoFactorForAdmins` | `bool` | `false` | When true, the Admin role only works for accounts protected by two-factor authentication (or that sign in only with passkeys): other admins' tokens leave the role out, so the back office refuses them until they set it up in Settings (Identity/TwoFactor.cs). ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/AccountOptions.cs)) |
-| `Accounts:TwoFactorIssuer` | `string` | `ApiHost` | The name an authenticator app shows next to the account (two-factor authentication). ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/AccountOptions.cs)) |
+| `Accounts:PasswordBlockedWords:0` | `IList<string>` |  | Words new passwords mustn't be built from, besides the user's email and the app's name: your product, company and brand names, for example (Identity/CommonPasswords.cs). ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/AccountOptions.cs)) |
+| `Accounts:RejectBreachedPasswords` | `bool` | `false` | When true, new passwords that are known from data breaches are refused, checked with Have I Been Pwned without sending the password (Identity/BreachedPasswords.cs). Off by default, as it calls an outside service. ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/AccountOptions.cs)) |
+| `Accounts:RequireTwoFactorForAdmins` | `bool` | `false` | When true, the Admin role only works for accounts protected by two-factor authentication (or that sign in only with passkeys): other admins' tokens leave the role out, so the back office refuses them until they set it up in Settings (Identity/TwoFactor.cs). ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/AccountOptions.cs)) |
+| `Accounts:TwoFactorIssuer` | `string` | `ApiHost` | The name an authenticator app shows next to the account (two-factor authentication). ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/AccountOptions.cs)) |
 :::
 
 ## Analytics
 
 | Setting | Type | Default | Notes |
 |---|---|---|---|
-| `Analytics:ConnectOrigins:0` | `IList<string>` |  | Other origins Tag Manager's tags send data to or show tracking pixels from, such as https://*.google-analytics.com and https://*.google.com for Google Analytics. They're added to the page's Content-Security-Policy (Security/SecurityHeaders.cs) as connect-src and img-src, which otherwise block them. ([AnalyticsOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Analytics/AnalyticsOptions.cs)) |
-| `Analytics:ConsentVersion` | `int` | `1` | Raise this when the cookie policy changes (a new tag that sets cookies, say): everyone is asked again, since what they agreed to was the old policy. ([AnalyticsOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Analytics/AnalyticsOptions.cs)) |
-| `Analytics:GoogleTagManagerId` | `string` |  | The container's ID, such as GTM-ABC1234. ([AnalyticsOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Analytics/AnalyticsOptions.cs)) |
-| `Analytics:ScriptOrigins:0` | `IList<string>` |  | Other origins tags load scripts from (Tag Manager's own is always allowed). Kept apart from ConnectOrigins because allowing scripts from a broad origin such as https://\*.google.com would let an attacker's injected script load through it. ([AnalyticsOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Analytics/AnalyticsOptions.cs)) |
+| `Analytics:ConnectOrigins:0` | `IList<string>` |  | Other origins Tag Manager's tags send data to or show tracking pixels from, such as https://*.google-analytics.com and https://*.google.com for Google Analytics. They're added to the page's Content-Security-Policy (Security/SecurityHeaders.cs) as connect-src and img-src, which otherwise block them. ([AnalyticsOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Analytics/AnalyticsOptions.cs)) |
+| `Analytics:ConsentVersion` | `int` | `1` | Raise this when the cookie policy changes (a new tag that sets cookies, say): everyone is asked again, since what they agreed to was the old policy. ([AnalyticsOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Analytics/AnalyticsOptions.cs)) |
+| `Analytics:GoogleTagManagerId` | `string` |  | The container's ID, such as GTM-ABC1234. ([AnalyticsOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Analytics/AnalyticsOptions.cs)) |
+| `Analytics:ScriptOrigins:0` | `IList<string>` |  | Other origins tags load scripts from (Tag Manager's own is always allowed). Kept apart from ConnectOrigins because allowing scripts from a broad origin such as https://\*.google.com would let an attacker's injected script load through it. ([AnalyticsOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Analytics/AnalyticsOptions.cs)) |
 
 ::: info With organisations
 
@@ -4799,10 +4846,10 @@ lists the ones to set in production.
 
 | Setting | Type | Default | Notes |
 |---|---|---|---|
-| `ApiKeys:AllowedPaths:0` | `string[]` | `["/api/todos", "/mcp"]` | The API's paths an API key can be used on; everything else (account, organisation, billing and admin endpoints, and the realtime hub) needs a user's login. ([ApiKey.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Integrations/ApiKeys/ApiKey.cs)) |
-| `ApiKeys:MaxPerOrganisation` | `int` | `25` |  ([ApiKey.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Integrations/ApiKeys/ApiKey.cs)) |
-| `ApiKeys:RequestsPerMinute` | `int` | `120` | Requests a minute for each key, after which it gets 429 Too Many Requests. ([ApiKey.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Integrations/ApiKeys/ApiKey.cs)) |
-| `ApiKeys:RotationGracePeriod` | `TimeSpan` | `1.00:00:00` | How long the old key keeps working after a rotation, so programs can switch over. ([ApiKey.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Integrations/ApiKeys/ApiKey.cs)) |
+| `ApiKeys:AllowedPaths:0` | `string[]` | `["/api/todos", "/mcp"]` | The API's paths an API key can be used on; everything else (account, organisation, billing and admin endpoints, and the realtime hub) needs a user's login. ([ApiKey.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Integrations/ApiKeys/ApiKey.cs)) |
+| `ApiKeys:MaxPerOrganisation` | `int` | `25` |  ([ApiKey.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Integrations/ApiKeys/ApiKey.cs)) |
+| `ApiKeys:RequestsPerMinute` | `int` | `120` | Requests a minute for each key, after which it gets 429 Too Many Requests. ([ApiKey.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Integrations/ApiKeys/ApiKey.cs)) |
+| `ApiKeys:RotationGracePeriod` | `TimeSpan` | `1.00:00:00` | How long the old key keeps working after a rotation, so programs can switch over. ([ApiKey.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Integrations/ApiKeys/ApiKey.cs)) |
 :::
 
 ## App
@@ -4815,8 +4862,8 @@ lists the ones to set in production.
 
 | Setting | Type | Default | Notes |
 |---|---|---|---|
-| `Attachments:MaxBytes` | `long` | `26214400 (25 MB)` | The largest file that may be attached. With Storage:Provider Local, Storage:Local: MaxUploadBytes must be at least this too. ([TodoAttachments.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/TodoAttachments.cs)) |
-| `Attachments:MaxPerTodo` | `int` | `10` | How many files one Todo may have. ([TodoAttachments.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/TodoAttachments.cs)) |
+| `Attachments:MaxBytes` | `long` | `26214400 (25 MB)` | The largest file that may be attached. With Storage:Provider Local, Storage:Local: MaxUploadBytes must be at least this too. ([TodoAttachments.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/TodoAttachments.cs)) |
+| `Attachments:MaxPerTodo` | `int` | `10` | How many files one Todo may have. ([TodoAttachments.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/TodoAttachments.cs)) |
 
 ::: info With accounts
 
@@ -4836,12 +4883,12 @@ lists the ones to set in production.
 
 | Setting | Type | Default | Notes |
 |---|---|---|---|
-| `Billing:Currency` | `string` | `USD` | The currency of prices shown and charged, when the organisation hasn't chosen one. ([BillingAccount.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Billing/BillingAccount.cs)) |
-| `Billing:Stripe:AutomaticTax` | `bool` | `false` | Stripe Tax: Stripe works out and adds sales tax and VAT. Turn it on in the Stripe dashboard first. (Stripe charges for it.) ([StripePaymentProvider.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Billing/Stripe/StripePaymentProvider.cs)) |
-| `Billing:Stripe:SecretKey` | `string` |  | From the Stripe dashboard (Developers > API keys): sk_test\_... while testing, sk_live\_... in production. ([StripePaymentProvider.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Billing/Stripe/StripePaymentProvider.cs)) |
-| `Billing:Stripe:WebhookSecret` | `string` |  | The webhook endpoint's signing secret (whsec\_...), from the dashboard or `stripe listen`. ([StripePaymentProvider.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Billing/Stripe/StripePaymentProvider.cs)) |
-| `Billing:TrialDays` | `int` | `14` | The reverse trial: a new organisation gets TrialPlan for this many days, then the free plan unless it subscribes. 0 turns trials off. ([BillingAccount.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Billing/BillingAccount.cs)) |
-| `Billing:TrialPlan` | `string` | `PlanCatalogue.Pro` |  ([BillingAccount.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Billing/BillingAccount.cs)) |
+| `Billing:Currency` | `string` | `USD` | The currency of prices shown and charged, when the organisation hasn't chosen one. ([BillingAccount.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Billing/BillingAccount.cs)) |
+| `Billing:Stripe:AutomaticTax` | `bool` | `false` | Stripe Tax: Stripe works out and adds sales tax and VAT. Turn it on in the Stripe dashboard first. (Stripe charges for it.) ([StripePaymentProvider.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Billing/Stripe/StripePaymentProvider.cs)) |
+| `Billing:Stripe:SecretKey` | `string` |  | From the Stripe dashboard (Developers > API keys): sk_test\_... while testing, sk_live\_... in production. ([StripePaymentProvider.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Billing/Stripe/StripePaymentProvider.cs)) |
+| `Billing:Stripe:WebhookSecret` | `string` |  | The webhook endpoint's signing secret (whsec\_...), from the dashboard or `stripe listen`. ([StripePaymentProvider.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Billing/Stripe/StripePaymentProvider.cs)) |
+| `Billing:TrialDays` | `int` | `14` | The reverse trial: a new organisation gets TrialPlan for this many days, then the free plan unless it subscribes. 0 turns trials off. ([BillingAccount.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Billing/BillingAccount.cs)) |
+| `Billing:TrialPlan` | `string` | `PlanCatalogue.Pro` |  ([BillingAccount.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Billing/BillingAccount.cs)) |
 :::
 
 ## ConnectionStrings
@@ -4857,12 +4904,12 @@ lists the ones to set in production.
 
 | Setting | Type | Default | Notes |
 |---|---|---|---|
-| `Email:Smtp:From` | `string` |  | The sender, as an address or "Name \<address>". ([SmtpEmailSender.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/Email/SmtpEmailSender.cs)) |
-| `Email:Smtp:Host` | `string` |  |  ([SmtpEmailSender.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/Email/SmtpEmailSender.cs)) |
-| `Email:Smtp:Password` | `string` |  |  ([SmtpEmailSender.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/Email/SmtpEmailSender.cs)) |
-| `Email:Smtp:Port` | `int` | `587` |  ([SmtpEmailSender.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/Email/SmtpEmailSender.cs)) |
-| `Email:Smtp:Security` | `SecureSocketOptions` | `SecureSocketOptions.Auto` | Auto (the default) uses TLS when the server offers it; None for a local test server such as Mailpit; SslOnConnect for port 465; StartTls to require TLS on port 587. ([SmtpEmailSender.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/Email/SmtpEmailSender.cs)) |
-| `Email:Smtp:UserName` | `string` |  |  ([SmtpEmailSender.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/Email/SmtpEmailSender.cs)) |
+| `Email:Smtp:From` | `string` |  | The sender, as an address or "Name \<address>". ([SmtpEmailSender.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/Email/SmtpEmailSender.cs)) |
+| `Email:Smtp:Host` | `string` |  |  ([SmtpEmailSender.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/Email/SmtpEmailSender.cs)) |
+| `Email:Smtp:Password` | `string` |  |  ([SmtpEmailSender.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/Email/SmtpEmailSender.cs)) |
+| `Email:Smtp:Port` | `int` | `587` |  ([SmtpEmailSender.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/Email/SmtpEmailSender.cs)) |
+| `Email:Smtp:Security` | `SecureSocketOptions` | `SecureSocketOptions.Auto` | Auto (the default) uses TLS when the server offers it; None for a local test server such as Mailpit; SslOnConnect for port 465; StartTls to require TLS on port 587. ([SmtpEmailSender.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/Email/SmtpEmailSender.cs)) |
+| `Email:Smtp:UserName` | `string` |  |  ([SmtpEmailSender.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/Email/SmtpEmailSender.cs)) |
 :::
 
 ::: info With accounts
@@ -4871,22 +4918,22 @@ lists the ones to set in production.
 
 | Setting | Type | Default | Notes |
 |---|---|---|---|
-| `Jwt:AccessTokenLifetimeMinutes` | `int` | `15` | How long an access token works. Nothing can revoke one before it expires, so keep it short. ([JwtOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/JwtOptions.cs)) |
-| `Jwt:Audience` | `string` | `ApiHost` |  ([JwtOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/JwtOptions.cs)) |
-| `Jwt:Issuer` | `string` | `ApiHost` |  ([JwtOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/JwtOptions.cs)) |
-| `Jwt:RefreshTokenLifetimeDays` | `int` | `14` | How long a session lasts unused: each refresh token expires this long after it was issued, and every refresh issues a new one. ([JwtOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/JwtOptions.cs)) |
-| `Jwt:RefreshTokenReuseGraceSeconds` | `int` | `30` | How long a rotated refresh token is still accepted (see RefreshEndpoint): two tabs refreshing at the same moment, or an app that lost the response to its refresh, aren't taken for a stolen token. 0 turns it off. ([JwtOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/JwtOptions.cs)) |
-| `Jwt:SessionLifetimeDays` | `int` | `30` | How long a session lasts at most, however often it's used: then the user signs in again (NIST SP 800-63B's 30 days for AAL1). 0 lets sessions last as long as they're used. ([JwtOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/JwtOptions.cs)) |
-| `Jwt:SigningKey` | `string` |  |  ([JwtOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/JwtOptions.cs)) |
+| `Jwt:AccessTokenLifetimeMinutes` | `int` | `15` | How long an access token works. Nothing can revoke one before it expires, so keep it short. ([JwtOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/JwtOptions.cs)) |
+| `Jwt:Audience` | `string` | `ApiHost` |  ([JwtOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/JwtOptions.cs)) |
+| `Jwt:Issuer` | `string` | `ApiHost` |  ([JwtOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/JwtOptions.cs)) |
+| `Jwt:RefreshTokenLifetimeDays` | `int` | `14` | How long a session lasts unused: each refresh token expires this long after it was issued, and every refresh issues a new one. ([JwtOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/JwtOptions.cs)) |
+| `Jwt:RefreshTokenReuseGraceSeconds` | `int` | `30` | How long a rotated refresh token is still accepted (see RefreshEndpoint): two tabs refreshing at the same moment, or an app that lost the response to its refresh, aren't taken for a stolen token. 0 turns it off. ([JwtOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/JwtOptions.cs)) |
+| `Jwt:SessionLifetimeDays` | `int` | `30` | How long a session lasts at most, however often it's used: then the user signs in again (NIST SP 800-63B's 30 days for AAL1). 0 lets sessions last as long as they're used. ([JwtOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/JwtOptions.cs)) |
+| `Jwt:SigningKey` | `string` |  |  ([JwtOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/JwtOptions.cs)) |
 :::
 
 ## Legal
 
 | Setting | Type | Default | Notes |
 |---|---|---|---|
-| `Legal:PrivacyUrl` | `string` |  |  ([LegalOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Legal/LegalOptions.cs)) |
-| `Legal:TermsUrl` | `string` |  | Where the documents are: a page of this app ("/terms") or a full address ("https://example.com/terms"). ([LegalOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Legal/LegalOptions.cs)) |
-| `Legal:Version` | `int` | `1` | Raise this when either document changes in a way people should agree to again: everyone is asked to accept the new version when they next use the app. ([LegalOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Legal/LegalOptions.cs)) |
+| `Legal:PrivacyUrl` | `string` |  |  ([LegalOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Legal/LegalOptions.cs)) |
+| `Legal:TermsUrl` | `string` |  | Where the documents are: a page of this app ("/terms") or a full address ("https://example.com/terms"). ([LegalOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Legal/LegalOptions.cs)) |
+| `Legal:Version` | `int` | `1` | Raise this when either document changes in a way people should agree to again: everyone is asked to accept the new version when they next use the app. ([LegalOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Legal/LegalOptions.cs)) |
 
 ::: info With accounts
 
@@ -4894,7 +4941,7 @@ lists the ones to set in production.
 
 | Setting | Type | Default | Notes |
 |---|---|---|---|
-| `Notifications:KeepPerUser` | `int` | `100` | How many a user keeps: older ones are deleted as new ones arrive. ([Notification.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Notifications/Notification.cs)) |
+| `Notifications:KeepPerUser` | `int` | `100` | How many a user keeps: older ones are deleted as new ones arrive. ([Notification.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Notifications/Notification.cs)) |
 :::
 
 ::: info With organisations
@@ -4903,8 +4950,8 @@ lists the ones to set in production.
 
 | Setting | Type | Default | Notes |
 |---|---|---|---|
-| `Organisations:InvitationsPerHour` | `int` | `20` | Invitations each user can send an hour, across their organisations; after that they get 429 Too Many Requests. ([OrganisationOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Organisations/OrganisationOptions.cs)) |
-| `Organisations:MaxPendingInvitations` | `int` | `100` | Unexpired invitations an organisation can have waiting at once. ([OrganisationOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Organisations/OrganisationOptions.cs)) |
+| `Organisations:InvitationsPerHour` | `int` | `20` | Invitations each user can send an hour, across their organisations; after that they get 429 Too Many Requests. ([OrganisationOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Organisations/OrganisationOptions.cs)) |
+| `Organisations:MaxPendingInvitations` | `int` | `100` | Unexpired invitations an organisation can have waiting at once. ([OrganisationOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Organisations/OrganisationOptions.cs)) |
 :::
 
 ## Other
@@ -4919,25 +4966,25 @@ lists the ones to set in production.
 
 | Setting | Type | Default | Notes |
 |---|---|---|---|
-| `Pictures:Gravatar` | `bool` | `false` | Show a user's Gravatar (https://gravatar.com) when they haven't uploaded a picture. Off by default: the browser would ask Gravatar for it with a SHA-256 hash of the user's email, which tells a third party the hash and the viewer's IP address, so turn it on only if your privacy policy says so. Without it, the user's initials are shown. ([PictureFiles.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Pictures/PictureFiles.cs)) |
-| `Pictures:UploadsPerMinute` | `int` | `10` | Picture, logo and Todo attachment uploads allowed per user per minute; more get 429 Too Many Requests. ([PictureFiles.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Pictures/PictureFiles.cs)) |
+| `Pictures:Gravatar` | `bool` | `false` | Show a user's Gravatar (https://gravatar.com) when they haven't uploaded a picture. Off by default: the browser would ask Gravatar for it with a SHA-256 hash of the user's email, which tells a third party the hash and the viewer's IP address, so turn it on only if your privacy policy says so. Without it, the user's initials are shown. ([PictureFiles.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Pictures/PictureFiles.cs)) |
+| `Pictures:UploadsPerMinute` | `int` | `10` | Picture, logo and Todo attachment uploads allowed per user per minute; more get 429 Too Many Requests. ([PictureFiles.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Pictures/PictureFiles.cs)) |
 :::
 
 ## Storage
 
 | Setting | Type | Default | Notes |
 |---|---|---|---|
-| `Storage:AzureBlob:ConnectionString` | `string` |  | A connection string with the account key (signed URLs are signed with it). ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Storage/StorageOptions.cs)) |
-| `Storage:AzureBlob:Container` | `string` | `files` |  ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Storage/StorageOptions.cs)) |
-| `Storage:Local:MaxUploadBytes` | `long` | `26214400 (25 MB)` | The largest upload the app accepts through a signed URL. (With S3 and Azure the store takes any size, so features check sizes after the upload; see IFileStorage.) ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Storage/StorageOptions.cs)) |
-| `Storage:Local:RootPath` | `string` | `data/files` | The folder files are kept in, relative to the app's folder unless absolute. In a container, mount a volume here (deploy/docker-compose.yml does), or files are lost with the container. ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Storage/StorageOptions.cs)) |
-| `Storage:Provider` | `Local, S3, AzureBlob` | `Local` |  ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Storage/StorageOptions.cs)) |
-| `Storage:S3:AccessKey` | `string` |  | Leave both empty on AWS to use the SDK's usual sources (environment variables, an instance or task role). ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Storage/StorageOptions.cs)) |
-| `Storage:S3:Bucket` | `string` |  |  ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Storage/StorageOptions.cs)) |
-| `Storage:S3:ForcePathStyle` | `bool` | `false` | Puts the bucket in the URL's path (https://host/bucket/key) rather than its host name (https://bucket.host/key). Self-hosted stores usually need this. ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Storage/StorageOptions.cs)) |
-| `Storage:S3:Region` | `string` | `us-east-1` | AWS: the bucket's region, such as eu-west-1. Other stores: whatever region they document ("auto" for Cloudflare R2, "us-east-1" for most self-hosted stores). ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Storage/StorageOptions.cs)) |
-| `Storage:S3:SecretKey` | `string` |  |  ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Storage/StorageOptions.cs)) |
-| `Storage:S3:ServiceUrl` | `string` |  | The store's endpoint, such as https://\<account>.r2.cloudflarestorage.com or https://s3.eu-central-003.backblazeb2.com. Leave empty for AWS S3 itself, which uses Region. ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Storage/StorageOptions.cs)) |
+| `Storage:AzureBlob:ConnectionString` | `string` |  | A connection string with the account key (signed URLs are signed with it). ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Storage/StorageOptions.cs)) |
+| `Storage:AzureBlob:Container` | `string` | `files` |  ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Storage/StorageOptions.cs)) |
+| `Storage:Local:MaxUploadBytes` | `long` | `26214400 (25 MB)` | The largest upload the app accepts through a signed URL. (With S3 and Azure the store takes any size, so features check sizes after the upload; see IFileStorage.) ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Storage/StorageOptions.cs)) |
+| `Storage:Local:RootPath` | `string` | `data/files` | The folder files are kept in, relative to the app's folder unless absolute. In a container, mount a volume here (deploy/docker-compose.yml does), or files are lost with the container. ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Storage/StorageOptions.cs)) |
+| `Storage:Provider` | `Local, S3, AzureBlob` | `Local` |  ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Storage/StorageOptions.cs)) |
+| `Storage:S3:AccessKey` | `string` |  | Leave both empty on AWS to use the SDK's usual sources (environment variables, an instance or task role). ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Storage/StorageOptions.cs)) |
+| `Storage:S3:Bucket` | `string` |  |  ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Storage/StorageOptions.cs)) |
+| `Storage:S3:ForcePathStyle` | `bool` | `false` | Puts the bucket in the URL's path (https://host/bucket/key) rather than its host name (https://bucket.host/key). Self-hosted stores usually need this. ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Storage/StorageOptions.cs)) |
+| `Storage:S3:Region` | `string` | `us-east-1` | AWS: the bucket's region, such as eu-west-1. Other stores: whatever region they document ("auto" for Cloudflare R2, "us-east-1" for most self-hosted stores). ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Storage/StorageOptions.cs)) |
+| `Storage:S3:SecretKey` | `string` |  |  ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Storage/StorageOptions.cs)) |
+| `Storage:S3:ServiceUrl` | `string` |  | The store's endpoint, such as https://\<account>.r2.cloudflarestorage.com or https://s3.eu-central-003.backblazeb2.com. Leave empty for AWS S3 itself, which uses Region. ([StorageOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Storage/StorageOptions.cs)) |
 
 ::: info With organisations
 
@@ -4945,11 +4992,11 @@ lists the ones to set in production.
 
 | Setting | Type | Default | Notes |
 |---|---|---|---|
-| `Webhooks:AllowPrivateNetworks` | `bool` | `false` | Lets webhooks go to localhost and private networks, and over plain HTTP. On in Development only: in production a webhook URL could otherwise be used to reach the app's own network. ([Webhook.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Integrations/Webhooks/Webhook.cs)) |
-| `Webhooks:Incoming:Secrets:<name>` | `IDictionary<string, string>` | `new Dictionary<string, string>(StringComparer.Ordinal)` | Signing secret ("whsec\_...") by source name, such as "chat". ([IncomingWebhooks.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Integrations/Webhooks/IncomingWebhooks.cs)) |
-| `Webhooks:KeepDeliveriesFor` | `TimeSpan` | `30.00:00:00` | Deliveries older than this are deleted when new ones are made. ([Webhook.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Integrations/Webhooks/Webhook.cs)) |
-| `Webhooks:MaxPerOrganisation` | `int` | `10` |  ([Webhook.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Integrations/Webhooks/Webhook.cs)) |
-| `Webhooks:Timeout` | `TimeSpan` | `00:00:10` | How long a receiver has to answer. ([Webhook.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Integrations/Webhooks/Webhook.cs)) |
+| `Webhooks:AllowPrivateNetworks` | `bool` | `false` | Lets webhooks go to localhost and private networks, and over plain HTTP. On in Development only: in production a webhook URL could otherwise be used to reach the app's own network. ([Webhook.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Integrations/Webhooks/Webhook.cs)) |
+| `Webhooks:Incoming:Secrets:<name>` | `IDictionary<string, string>` | `new Dictionary<string, string>(StringComparer.Ordinal)` | Signing secret ("whsec\_...") by source name, such as "chat". ([IncomingWebhooks.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Integrations/Webhooks/IncomingWebhooks.cs)) |
+| `Webhooks:KeepDeliveriesFor` | `TimeSpan` | `30.00:00:00` | Deliveries older than this are deleted when new ones are made. ([Webhook.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Integrations/Webhooks/Webhook.cs)) |
+| `Webhooks:MaxPerOrganisation` | `int` | `10` |  ([Webhook.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Integrations/Webhooks/Webhook.cs)) |
+| `Webhooks:Timeout` | `TimeSpan` | `00:00:10` | How long a receiver has to answer. ([Webhook.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Integrations/Webhooks/Webhook.cs)) |
 :::
 
 ---
@@ -4978,35 +5025,35 @@ bodies are in the OpenAPI document (`/openapi/v1.json`), which the API reference
 
 | Endpoint | Who | Notes |
 |---|---|---|
-| `PUT /api/account/consent` | Signed in | Saves their cookie choices, as a record of what they agreed to and so other devices they sign in on don't ask again. The browser keeps them in a cookie as well (the client's features/consent), which is all a visitor who isn't signed in has. ([PreferenceEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/PreferenceEndpoints.cs)) |
-| `POST /api/account/delete` | Signed in | Permanently deletes the account. The password (and a code, with two-factor on) is required again, so a stolen access token alone can't delete it. The user's data in other features is deleted by their AccountDeleted handlers. ([DeleteAccountEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/DeleteAccountEndpoint.cs)) |
-| `GET /api/account/export` | Signed in | Everything stored about the signed-in user, as a JSON file (DataExport/). ([ExportDataEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/ExportDataEndpoint.cs)) |
-| `DELETE /api/account/external-logins/{provider}` | Signed in | Refused if it's the only way left to sign in (see SignInMethods). Emailed, like linking one. ([LinkedLoginsEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/LinkedLoginsEndpoints.cs)) |
-| `POST /api/account/external-logins/link-ticket` | Signed in | See ExternalLinkTickets. ([LinkedLoginsEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/LinkedLoginsEndpoints.cs)) |
-| `GET /api/account/external-logins` | Signed in |  ([LinkedLoginsEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/LinkedLoginsEndpoints.cs)) |
-| `DELETE /api/account/passkeys/{id}` | Signed in | Refused if it's the only way left to sign in (see SignInMethods). Emailed, like adding one: someone else in the account could remove the owner's passkey. ([PasskeyAccountEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/PasskeyAccountEndpoints.cs)) |
-| `PUT /api/account/passkeys/{id}` | Signed in |  ([PasskeyAccountEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/PasskeyAccountEndpoints.cs)) |
-| `POST /api/account/passkeys/options` | Signed in |  ([PasskeyAccountEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/PasskeyAccountEndpoints.cs)) |
-| `GET /api/account/passkeys` | Signed in |  ([PasskeyAccountEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/PasskeyAccountEndpoints.cs)) |
-| `POST /api/account/passkeys` | Signed in |  ([PasskeyAccountEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/PasskeyAccountEndpoints.cs)) |
-| `POST /api/account/password` | Signed in | Changing the password signs out every other session (all refresh tokens are revoked) and returns new tokens, so the session that made the change stays signed in. ([ChangePasswordEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/ChangePasswordEndpoint.cs)) |
-| `DELETE /api/account/picture` | Signed in |  ([PictureEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/PictureEndpoints.cs)) |
-| `PUT /api/account/picture` | Signed in |  ([PictureEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/PictureEndpoints.cs)) |
-| `GET /api/account/preferences` | Signed in |  ([PreferenceEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/PreferenceEndpoints.cs)) |
-| `PUT /api/account/product-news` | Signed in | Product news on or off (Settings → Preferences), with when they chose, as a record of their consent. ([PreferenceEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/PreferenceEndpoints.cs)) |
-| `PUT /api/account/profile` | Signed in |  ([UpdateProfileEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/UpdateProfileEndpoint.cs)) |
-| `DELETE /api/account/sessions/{id}` | Signed in |  ([SessionEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/SessionEndpoints.cs)) |
-| `POST /api/account/sessions/sign-out-others` | Signed in | "Sign out everywhere else": every session but this one. ([SessionEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/SessionEndpoints.cs)) |
-| `GET /api/account/sessions` | Signed in |  ([SessionEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/SessionEndpoints.cs)) |
-| `PUT /api/account/terms` | Signed in | Records that they accepted the current terms and privacy policy (Legal/LegalOptions.cs): people who signed up with Google or GitHub, were invited, or accepted an older version are asked after signing in. ([PreferenceEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/PreferenceEndpoints.cs)) |
-| `PUT /api/account/theme` | Signed in | Light, dark, or the device's setting. The browser keeps it too, so pages show it before the app has loaded (the client's lib/theme.ts). ([PreferenceEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/PreferenceEndpoints.cs)) |
-| `POST /api/account/two-factor/disable` | Signed in | With a code from the app or a recovery code. Forgets the key and the recovery codes. ([TwoFactorEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/TwoFactorEndpoints.cs)) |
-| `POST /api/account/two-factor/enable` | Signed in | Finishes the setup with a code from the app, and returns the recovery codes (shown once). ([TwoFactorEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/TwoFactorEndpoints.cs)) |
-| `POST /api/account/two-factor/recovery-codes` | Signed in | New recovery codes, which replace the old ones (used or not). ([TwoFactorEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/TwoFactorEndpoints.cs)) |
-| `POST /api/account/two-factor/setup` | Signed in | A new key for the authenticator app; replaces any key from an unfinished setup. ([TwoFactorEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/TwoFactorEndpoints.cs)) |
-| `GET /api/account/two-factor` | Signed in |  ([TwoFactorEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/TwoFactorEndpoints.cs)) |
-| `POST /api/auth/confirm-email-change` | Anyone | Opened from the link sent to the new address when a user changes their email in Settings (the client's /confirm-email-change page). Needs no login: the token proves the request. ([ConfirmEmailChangeEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/ConfirmEmailChangeEndpoint.cs)) |
-| `GET /api/auth/me` | Signed in | Read from the database rather than the token's claims, so a changed email, display name or role shows straight away. ([MeEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Account/MeEndpoint.cs)) |
+| `PUT /api/account/consent` | Signed in | Saves their cookie choices, as a record of what they agreed to and so other devices they sign in on don't ask again. The browser keeps them in a cookie as well (the client's features/consent), which is all a visitor who isn't signed in has. ([PreferenceEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/PreferenceEndpoints.cs)) |
+| `POST /api/account/delete` | Signed in | Permanently deletes the account. The password (and a code, with two-factor on) is required again, so a stolen access token alone can't delete it. The user's data in other features is deleted by their AccountDeleted handlers. ([DeleteAccountEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/DeleteAccountEndpoint.cs)) |
+| `GET /api/account/export` | Signed in | Everything stored about the signed-in user, as a JSON file (DataExport/). ([ExportDataEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/ExportDataEndpoint.cs)) |
+| `DELETE /api/account/external-logins/{provider}` | Signed in | Refused if it's the only way left to sign in (see SignInMethods). Emailed, like linking one. ([LinkedLoginsEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/LinkedLoginsEndpoints.cs)) |
+| `POST /api/account/external-logins/link-ticket` | Signed in | See ExternalLinkTickets. ([LinkedLoginsEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/LinkedLoginsEndpoints.cs)) |
+| `GET /api/account/external-logins` | Signed in |  ([LinkedLoginsEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/LinkedLoginsEndpoints.cs)) |
+| `DELETE /api/account/passkeys/{id}` | Signed in | Refused if it's the only way left to sign in (see SignInMethods). Emailed, like adding one: someone else in the account could remove the owner's passkey. ([PasskeyAccountEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/PasskeyAccountEndpoints.cs)) |
+| `PUT /api/account/passkeys/{id}` | Signed in |  ([PasskeyAccountEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/PasskeyAccountEndpoints.cs)) |
+| `POST /api/account/passkeys/options` | Signed in |  ([PasskeyAccountEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/PasskeyAccountEndpoints.cs)) |
+| `GET /api/account/passkeys` | Signed in |  ([PasskeyAccountEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/PasskeyAccountEndpoints.cs)) |
+| `POST /api/account/passkeys` | Signed in |  ([PasskeyAccountEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/PasskeyAccountEndpoints.cs)) |
+| `POST /api/account/password` | Signed in | Changing the password signs out every other session (all refresh tokens are revoked) and returns new tokens, so the session that made the change stays signed in. ([ChangePasswordEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/ChangePasswordEndpoint.cs)) |
+| `DELETE /api/account/picture` | Signed in |  ([PictureEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/PictureEndpoints.cs)) |
+| `PUT /api/account/picture` | Signed in |  ([PictureEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/PictureEndpoints.cs)) |
+| `GET /api/account/preferences` | Signed in |  ([PreferenceEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/PreferenceEndpoints.cs)) |
+| `PUT /api/account/product-news` | Signed in | Product news on or off (Settings → Preferences), with when they chose, as a record of their consent. ([PreferenceEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/PreferenceEndpoints.cs)) |
+| `PUT /api/account/profile` | Signed in |  ([UpdateProfileEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/UpdateProfileEndpoint.cs)) |
+| `DELETE /api/account/sessions/{id}` | Signed in |  ([SessionEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/SessionEndpoints.cs)) |
+| `POST /api/account/sessions/sign-out-others` | Signed in | "Sign out everywhere else": every session but this one. ([SessionEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/SessionEndpoints.cs)) |
+| `GET /api/account/sessions` | Signed in |  ([SessionEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/SessionEndpoints.cs)) |
+| `PUT /api/account/terms` | Signed in | Records that they accepted the current terms and privacy policy (Legal/LegalOptions.cs): people who signed up with Google or GitHub, were invited, or accepted an older version are asked after signing in. ([PreferenceEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/PreferenceEndpoints.cs)) |
+| `PUT /api/account/theme` | Signed in | Light, dark, or the device's setting. The browser keeps it too, so pages show it before the app has loaded (the client's lib/theme.ts). ([PreferenceEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/PreferenceEndpoints.cs)) |
+| `POST /api/account/two-factor/disable` | Signed in | With a code from the app or a recovery code. Forgets the key and the recovery codes. ([TwoFactorEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/TwoFactorEndpoints.cs)) |
+| `POST /api/account/two-factor/enable` | Signed in | Finishes the setup with a code from the app, and returns the recovery codes (shown once). ([TwoFactorEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/TwoFactorEndpoints.cs)) |
+| `POST /api/account/two-factor/recovery-codes` | Signed in | New recovery codes, which replace the old ones (used or not). ([TwoFactorEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/TwoFactorEndpoints.cs)) |
+| `POST /api/account/two-factor/setup` | Signed in | A new key for the authenticator app; replaces any key from an unfinished setup. ([TwoFactorEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/TwoFactorEndpoints.cs)) |
+| `GET /api/account/two-factor` | Signed in |  ([TwoFactorEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/TwoFactorEndpoints.cs)) |
+| `POST /api/auth/confirm-email-change` | Anyone | Opened from the link sent to the new address when a user changes their email in Settings (the client's /confirm-email-change page). Needs no login: the token proves the request. ([ConfirmEmailChangeEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/ConfirmEmailChangeEndpoint.cs)) |
+| `GET /api/auth/me` | Signed in | Read from the database rather than the token's claims, so a changed email, display name or role shows straight away. ([MeEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Account/MeEndpoint.cs)) |
 :::
 
 ::: info With accounts
@@ -5015,29 +5062,29 @@ bodies are in the OpenAPI document (`/openapi/v1.json`), which the API reference
 
 | Endpoint | Who | Notes |
 |---|---|---|
-| `GET /api/admin/audit` | Admins |  ([IAuditLog.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/IAuditLog.cs)) |
-|  `GET /api/admin/dashboard` | Admins |  ([AdminDashboardEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/AdminDashboardEndpoint.cs)) |
-| `POST /api/admin/failed-messages/discard` | Admins |  ([FailedMessageEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/FailedMessageEndpoints.cs)) |
-| `POST /api/admin/failed-messages/replay` | Admins | Sends the messages to their handlers again. ([FailedMessageEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/FailedMessageEndpoints.cs)) |
-| `GET /api/admin/failed-messages` | Admins |  ([FailedMessageEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/FailedMessageEndpoints.cs)) |
-|  `PUT /api/admin/features/{feature}` | Admins |  ([AdminFeatureEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/AdminFeatureEndpoints.cs)) |
-|  `GET /api/admin/features` | Admins |  ([AdminFeatureEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/AdminFeatureEndpoints.cs)) |
-| `POST /api/admin/invitations` | Admins | Creates an account with no password and emails the person a link to choose one (see AcceptInvitationEndpoint). Inviting someone whose invitation is still pending sends it again. Works whether or not open registration is on (Accounts:AllowRegistration). ([ManageUserEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/ManageUserEndpoints.cs)) |
-|  `POST /api/admin/organisations/{id}/grant` | Admins | Puts the organisation on a plan until a date, free of charge: to extend a trial, or to give a customer a plan. Not for an organisation that's subscribed: change that in the provider. ([AdminOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/AdminOrganisationEndpoints.cs)) |
-|  `PUT /api/admin/organisations/{id}/notes` | Admins |  ([AdminOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/AdminOrganisationEndpoints.cs)) |
-|  `POST /api/admin/organisations/{id}/suspend` | Admins | Nobody can work in a suspended organisation (OrganisationSetup checks every request); its members' sessions move to their other organisations. Nothing is deleted. ([AdminOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/AdminOrganisationEndpoints.cs)) |
-|  `POST /api/admin/organisations/{id}/unsuspend` | Admins |  ([AdminOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/AdminOrganisationEndpoints.cs)) |
-|  `DELETE /api/admin/organisations/{id}` | Admins | Deletes it for everyone, with its data, as its owner can; its subscription is cancelled. ([AdminOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/AdminOrganisationEndpoints.cs)) |
-|  `GET /api/admin/organisations/{id}` | Admins |  ([AdminOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/AdminOrganisationEndpoints.cs)) |
-|  `GET /api/admin/organisations` | Admins |  ([AdminOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/AdminOrganisationEndpoints.cs)) |
-| `POST /api/admin/users/{id}/end-sessions` | Admins | Signs the user out everywhere: their refresh tokens are revoked, so each session ends when its access token expires (within Jwt:AccessTokenLifetimeMinutes). For a lost device, or a suspected stolen password (with a password reset). ([ManageUserEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/ManageUserEndpoints.cs)) |
-| `POST /api/admin/users/{id}/lock` | Admins | Locks the account until an admin unlocks it, and ends its sessions: refresh tokens are revoked now, and access tokens expire within their lifetime (Jwt:AccessTokenLifetimeMinutes). ([ManageUserEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/ManageUserEndpoints.cs)) |
-|  `GET /api/admin/users/{id}/organisations` | Admins | A user's organisations, for the back office's users list. ([AdminOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/AdminOrganisationEndpoints.cs)) |
-| `POST /api/admin/users/{id}/resend-confirmation` | Admins | Emails a new confirmation link to someone who hasn't confirmed their email yet. ([ManageUserEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/ManageUserEndpoints.cs)) |
-| `PUT /api/admin/users/{id}/roles` | Admins | Replaces the user's roles. The new roles are in their access token from their next login or token refresh (within Jwt:AccessTokenLifetimeMinutes). ([ManageUserEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/ManageUserEndpoints.cs)) |
-| `POST /api/admin/users/{id}/turn-off-two-factor` | Admins | For someone who lost both their authenticator app and their recovery codes: turns two-factor authentication off, so they can sign in with their password (or Google/GitHub) and set it up again. Check it's really them first, through some other channel. ([ManageUserEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/ManageUserEndpoints.cs)) |
-| `POST /api/admin/users/{id}/unlock` | Admins | Lifts any lockout: an admin's, or one from failed logins. ([ManageUserEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/ManageUserEndpoints.cs)) |
-| `GET /api/admin/users` | Admins | Users ordered by email, optionally filtered by part of the email. Page numbers start at 1. ([ListUsersEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Admin/ListUsersEndpoint.Marten.cs)) |
+| `GET /api/admin/audit` | Admins |  ([IAuditLog.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/IAuditLog.cs)) |
+|  `GET /api/admin/dashboard` | Admins |  ([AdminDashboardEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/AdminDashboardEndpoint.cs)) |
+| `POST /api/admin/failed-messages/discard` | Admins |  ([FailedMessageEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/FailedMessageEndpoints.cs)) |
+| `POST /api/admin/failed-messages/replay` | Admins | Sends the messages to their handlers again. ([FailedMessageEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/FailedMessageEndpoints.cs)) |
+| `GET /api/admin/failed-messages` | Admins |  ([FailedMessageEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/FailedMessageEndpoints.cs)) |
+|  `PUT /api/admin/features/{feature}` | Admins |  ([AdminFeatureEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/AdminFeatureEndpoints.cs)) |
+|  `GET /api/admin/features` | Admins |  ([AdminFeatureEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/AdminFeatureEndpoints.cs)) |
+| `POST /api/admin/invitations` | Admins | Creates an account with no password and emails the person a link to choose one (see AcceptInvitationEndpoint). Inviting someone whose invitation is still pending sends it again. Works whether or not open registration is on (Accounts:AllowRegistration). ([ManageUserEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/ManageUserEndpoints.cs)) |
+|  `POST /api/admin/organisations/{id}/grant` | Admins | Puts the organisation on a plan until a date, free of charge: to extend a trial, or to give a customer a plan. Not for an organisation that's subscribed: change that in the provider. ([AdminOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/AdminOrganisationEndpoints.cs)) |
+|  `PUT /api/admin/organisations/{id}/notes` | Admins |  ([AdminOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/AdminOrganisationEndpoints.cs)) |
+|  `POST /api/admin/organisations/{id}/suspend` | Admins | Nobody can work in a suspended organisation (OrganisationSetup checks every request); its members' sessions move to their other organisations. Nothing is deleted. ([AdminOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/AdminOrganisationEndpoints.cs)) |
+|  `POST /api/admin/organisations/{id}/unsuspend` | Admins |  ([AdminOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/AdminOrganisationEndpoints.cs)) |
+|  `DELETE /api/admin/organisations/{id}` | Admins | Deletes it for everyone, with its data, as its owner can; its subscription is cancelled. ([AdminOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/AdminOrganisationEndpoints.cs)) |
+|  `GET /api/admin/organisations/{id}` | Admins |  ([AdminOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/AdminOrganisationEndpoints.cs)) |
+|  `GET /api/admin/organisations` | Admins |  ([AdminOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/AdminOrganisationEndpoints.cs)) |
+| `POST /api/admin/users/{id}/end-sessions` | Admins | Signs the user out everywhere: their refresh tokens are revoked, so each session ends when its access token expires (within Jwt:AccessTokenLifetimeMinutes). For a lost device, or a suspected stolen password (with a password reset). ([ManageUserEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/ManageUserEndpoints.cs)) |
+| `POST /api/admin/users/{id}/lock` | Admins | Locks the account until an admin unlocks it, and ends its sessions: refresh tokens are revoked now, and access tokens expire within their lifetime (Jwt:AccessTokenLifetimeMinutes). ([ManageUserEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/ManageUserEndpoints.cs)) |
+|  `GET /api/admin/users/{id}/organisations` | Admins | A user's organisations, for the back office's users list. ([AdminOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/AdminOrganisationEndpoints.cs)) |
+| `POST /api/admin/users/{id}/resend-confirmation` | Admins | Emails a new confirmation link to someone who hasn't confirmed their email yet. ([ManageUserEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/ManageUserEndpoints.cs)) |
+| `PUT /api/admin/users/{id}/roles` | Admins | Replaces the user's roles. The new roles are in their access token from their next login or token refresh (within Jwt:AccessTokenLifetimeMinutes). ([ManageUserEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/ManageUserEndpoints.cs)) |
+| `POST /api/admin/users/{id}/turn-off-two-factor` | Admins | For someone who lost both their authenticator app and their recovery codes: turns two-factor authentication off, so they can sign in with their password (or Google/GitHub) and set it up again. Check it's really them first, through some other channel. ([ManageUserEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/ManageUserEndpoints.cs)) |
+| `POST /api/admin/users/{id}/unlock` | Admins | Lifts any lockout: an admin's, or one from failed logins. ([ManageUserEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/ManageUserEndpoints.cs)) |
+| `GET /api/admin/users` | Admins | Users ordered by email, optionally filtered by part of the email. Page numbers start at 1. ([ListUsersEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Admin/ListUsersEndpoint.Marten.cs)) |
 :::
 
 ::: info With accounts
@@ -5046,20 +5093,20 @@ bodies are in the OpenAPI document (`/openapi/v1.json`), which the API reference
 
 | Endpoint | Who | Notes |
 |---|---|---|
-| `POST /api/auth/accept-invitation` | Anyone | Opened from the invitation email (the client's /accept-invitation page): sets the password of the account the admin created, confirms its email (the link proves the person owns it), and signs them in. ([AcceptInvitationEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Auth/AcceptInvitationEndpoint.cs)) |
-| `POST /api/auth/confirm-email` | Anyone | Opened from the link in the email sent on registration (the client's /confirm-email page). ([ConfirmEmailEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Auth/ConfirmEmailEndpoint.cs)) |
-| `GET /api/auth/external/{provider}` | Anyone | link: a ticket from the link-ticket endpoint, to link the provider to that signed-in account. ([ExternalLoginEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Auth/ExternalLoginEndpoints.cs)) |
-| `POST /api/auth/forgot-password` | Anyone | Always answers 202, whether or not the email has an account, so the endpoint can't be used to find out who is registered. If it does, emails a link to the client's /reset-password page carrying a one-time token (valid for an hour; see TokenProviders). ([ForgotPasswordEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Auth/ForgotPasswordEndpoint.cs)) |
-| `POST /api/auth/login` | Anyone |  ([LoginEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Auth/LoginEndpoint.cs)) |
-| `POST /api/auth/logout` | Anyone |  ([LogoutEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Auth/LogoutEndpoint.cs)) |
-| `GET /api/auth/options` | Anyone |  ([AuthOptionsEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Auth/AuthOptionsEndpoint.cs)) |
-| `POST /api/auth/passkey/login` | Anyone |  ([PasskeyLoginEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Auth/PasskeyLoginEndpoints.cs)) |
-| `POST /api/auth/passkey/options` | Anyone | No user is named: the browser offers the passkeys it has for this site (discoverable credentials), so the person doesn't type their email. ([PasskeyLoginEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Auth/PasskeyLoginEndpoints.cs)) |
-| `POST /api/auth/refresh` | Anyone |  ([RefreshEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Auth/RefreshEndpoint.cs)) |
-| `POST /api/auth/register` | Anyone | Creates the account and emails a confirmation link; login is refused until it's opened (SignIn.RequireConfirmedEmail, see IdentityJwtSetup). With Accounts:AllowRegistration set to false, only invited people get accounts, and this answers 403. ([RegisterEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Auth/RegisterEndpoint.cs)) |
-| `POST /api/auth/resend-confirmation` | Anyone | Always answers 202, so it can't be used to find out who is registered. ([ConfirmEmailEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Auth/ConfirmEmailEndpoint.cs)) |
-| `POST /api/auth/reset-password` | Anyone | Sets a new password using the token from the reset email, and signs out every session. Opening the emailed link proves the user owns the address, so it also confirms the email (someone who lost the confirmation email can get in this way) and lifts a lockout from failed logins. ([ResetPasswordEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Auth/ResetPasswordEndpoint.cs)) |
-| `POST /api/auth/two-factor` | Anyone | The second step of signing in with two-factor authentication on (Identity/TwoFactor.cs). A wrong code counts towards a lockout, like a wrong password. ([TwoFactorLoginEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Auth/TwoFactorLoginEndpoint.cs)) |
+| `POST /api/auth/accept-invitation` | Anyone | Opened from the invitation email (the client's /accept-invitation page): sets the password of the account the admin created, confirms its email (the link proves the person owns it), and signs them in. ([AcceptInvitationEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Auth/AcceptInvitationEndpoint.cs)) |
+| `POST /api/auth/confirm-email` | Anyone | Opened from the link in the email sent on registration (the client's /confirm-email page). ([ConfirmEmailEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Auth/ConfirmEmailEndpoint.cs)) |
+| `GET /api/auth/external/{provider}` | Anyone | link: a ticket from the link-ticket endpoint, to link the provider to that signed-in account. ([ExternalLoginEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Auth/ExternalLoginEndpoints.cs)) |
+| `POST /api/auth/forgot-password` | Anyone | Always answers 202, whether or not the email has an account, so the endpoint can't be used to find out who is registered. If it does, emails a link to the client's /reset-password page carrying a one-time token (valid for an hour; see TokenProviders). ([ForgotPasswordEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Auth/ForgotPasswordEndpoint.cs)) |
+| `POST /api/auth/login` | Anyone |  ([LoginEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Auth/LoginEndpoint.cs)) |
+| `POST /api/auth/logout` | Anyone |  ([LogoutEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Auth/LogoutEndpoint.cs)) |
+| `GET /api/auth/options` | Anyone |  ([AuthOptionsEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Auth/AuthOptionsEndpoint.cs)) |
+| `POST /api/auth/passkey/login` | Anyone |  ([PasskeyLoginEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Auth/PasskeyLoginEndpoints.cs)) |
+| `POST /api/auth/passkey/options` | Anyone | No user is named: the browser offers the passkeys it has for this site (discoverable credentials), so the person doesn't type their email. ([PasskeyLoginEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Auth/PasskeyLoginEndpoints.cs)) |
+| `POST /api/auth/refresh` | Anyone |  ([RefreshEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Auth/RefreshEndpoint.cs)) |
+| `POST /api/auth/register` | Anyone | Creates the account and emails a confirmation link; login is refused until it's opened (SignIn.RequireConfirmedEmail, see IdentityJwtSetup). With Accounts:AllowRegistration set to false, only invited people get accounts, and this answers 403. ([RegisterEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Auth/RegisterEndpoint.cs)) |
+| `POST /api/auth/resend-confirmation` | Anyone | Always answers 202, so it can't be used to find out who is registered. ([ConfirmEmailEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Auth/ConfirmEmailEndpoint.cs)) |
+| `POST /api/auth/reset-password` | Anyone | Sets a new password using the token from the reset email, and signs out every session. Opening the emailed link proves the user owns the address, so it also confirms the email (someone who lost the confirmation email can get in this way) and lifts a lockout from failed logins. ([ResetPasswordEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Auth/ResetPasswordEndpoint.cs)) |
+| `POST /api/auth/two-factor` | Anyone | The second step of signing in with two-factor authentication on (Identity/TwoFactor.cs). A wrong code counts towards a lockout, like a wrong password. ([TwoFactorLoginEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Auth/TwoFactorLoginEndpoint.cs)) |
 :::
 
 ::: info With organisations
@@ -5068,18 +5115,18 @@ bodies are in the OpenAPI document (`/openapi/v1.json`), which the API reference
 
 | Endpoint | Who | Notes |
 |---|---|---|
-| `POST /api/billing/checkout` | Signed in |  ([PaymentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Billing/PaymentEndpoints.cs)) |
-| `GET /api/billing/plans` | Anyone | The plans on offer, for the pricing page. Public: the pricing page is for visitors. The pricing page is pre-rendered from a copy (src/Client/src/features/billing/plans.json), which a test keeps the same as this (docs/billing.md). ([BillingEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Billing/BillingEndpoints.cs)) |
-| `POST /api/billing/portal` | Signed in | Changing plan, payment details or cancelling, and seeing invoices. ([PaymentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Billing/PaymentEndpoints.cs)) |
-| `POST /api/billing/webhooks/{provider}` | Anyone | The payment provider's webhook: checks the signature, stores the event and answers at once; PaymentEventHandler does the work from a durable queue. Anyone can call it, so a request without a valid signature is refused. ([PaymentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Billing/PaymentEndpoints.cs)) |
-| `GET /api/billing` | Signed in |  ([BillingEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Billing/BillingEndpoints.cs)) |
+| `POST /api/billing/checkout` | Signed in |  ([PaymentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Billing/PaymentEndpoints.cs)) |
+| `GET /api/billing/plans` | Anyone | The plans on offer, for the pricing page. Public: the pricing page is for visitors. The pricing page is pre-rendered from a copy (src/Client/src/features/billing/plans.json), which a test keeps the same as this (docs/billing.md). ([BillingEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Billing/BillingEndpoints.cs)) |
+| `POST /api/billing/portal` | Signed in | Changing plan, payment details or cancelling, and seeing invoices. ([PaymentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Billing/PaymentEndpoints.cs)) |
+| `POST /api/billing/webhooks/{provider}` | Anyone | The payment provider's webhook: checks the signature, stores the event and answers at once; PaymentEventHandler does the work from a durable queue. Anyone can call it, so a request without a valid signature is refused. ([PaymentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Billing/PaymentEndpoints.cs)) |
+| `GET /api/billing` | Signed in |  ([BillingEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Billing/BillingEndpoints.cs)) |
 :::
 
 ## Consent
 
 | Endpoint | Who | Notes |
 |---|---|---|
-| `GET /api/consent/options` | Anyone |  ([ConsentOptionsEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Consent/ConsentOptionsEndpoint.cs)) |
+| `GET /api/consent/options` | Anyone |  ([ConsentOptionsEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Consent/ConsentOptionsEndpoint.cs)) |
 
 ::: info With organisations
 
@@ -5087,29 +5134,29 @@ bodies are in the OpenAPI document (`/openapi/v1.json`), which the API reference
 
 | Endpoint | Who | Notes |
 |---|---|---|
-| `POST /api/organisation/api-keys/{id}/rotate` | Signed in | A new key with the same name and scope. The old one keeps working for ApiKeyOptions.RotationGracePeriod, so programs can switch over, then expires. ([ApiKeyEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Integrations/ApiKeyEndpoints.cs)) |
-| `DELETE /api/organisation/api-keys/{id}` | Signed in | Revoking deletes the key: requests with it fail at once. ([ApiKeyEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Integrations/ApiKeyEndpoints.cs)) |
-| `GET /api/organisation/api-keys` | Signed in |  ([ApiKeyEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Integrations/ApiKeyEndpoints.cs)) |
-| `POST /api/organisation/api-keys` | Signed in |  ([ApiKeyEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Integrations/ApiKeyEndpoints.cs)) |
-| `DELETE /api/organisation/secrets/{name}` | Signed in |  ([SecretEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Integrations/SecretEndpoints.cs)) |
-| `PUT /api/organisation/secrets/{name}` | Signed in |  ([SecretEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Integrations/SecretEndpoints.cs)) |
-| `GET /api/organisation/secrets` | Signed in |  ([SecretEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Integrations/SecretEndpoints.cs)) |
-| `GET /api/organisation/webhooks/{id}/deliveries` | Signed in |  ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
-| `GET /api/organisation/webhooks/{id}/secret` | Signed in |  ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
-| `POST /api/organisation/webhooks/{id}/test` | Signed in | Sends a "webhook.test" event to this webhook only, to check the receiver. ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
-| `DELETE /api/organisation/webhooks/{id}` | Signed in |  ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
-| `PUT /api/organisation/webhooks/{id}` | Signed in |  ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
-| `POST /api/organisation/webhooks/deliveries/{deliveryId}/resend` | Signed in |  ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
-| `GET /api/organisation/webhooks/events` | Signed in |  ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
-| `GET /api/organisation/webhooks` | Signed in |  ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
-| `POST /api/organisation/webhooks` | Signed in |  ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
+| `POST /api/organisation/api-keys/{id}/rotate` | Signed in | A new key with the same name and scope. The old one keeps working for ApiKeyOptions.RotationGracePeriod, so programs can switch over, then expires. ([ApiKeyEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Integrations/ApiKeyEndpoints.cs)) |
+| `DELETE /api/organisation/api-keys/{id}` | Signed in | Revoking deletes the key: requests with it fail at once. ([ApiKeyEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Integrations/ApiKeyEndpoints.cs)) |
+| `GET /api/organisation/api-keys` | Signed in |  ([ApiKeyEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Integrations/ApiKeyEndpoints.cs)) |
+| `POST /api/organisation/api-keys` | Signed in |  ([ApiKeyEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Integrations/ApiKeyEndpoints.cs)) |
+| `DELETE /api/organisation/secrets/{name}` | Signed in |  ([SecretEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Integrations/SecretEndpoints.cs)) |
+| `PUT /api/organisation/secrets/{name}` | Signed in |  ([SecretEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Integrations/SecretEndpoints.cs)) |
+| `GET /api/organisation/secrets` | Signed in |  ([SecretEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Integrations/SecretEndpoints.cs)) |
+| `GET /api/organisation/webhooks/{id}/deliveries` | Signed in |  ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
+| `GET /api/organisation/webhooks/{id}/secret` | Signed in |  ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
+| `POST /api/organisation/webhooks/{id}/test` | Signed in | Sends a "webhook.test" event to this webhook only, to check the receiver. ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
+| `DELETE /api/organisation/webhooks/{id}` | Signed in |  ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
+| `PUT /api/organisation/webhooks/{id}` | Signed in |  ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
+| `POST /api/organisation/webhooks/deliveries/{deliveryId}/resend` | Signed in |  ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
+| `GET /api/organisation/webhooks/events` | Signed in |  ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
+| `GET /api/organisation/webhooks` | Signed in |  ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
+| `POST /api/organisation/webhooks` | Signed in |  ([WebhookEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
 :::
 
 ## Legal
 
 | Endpoint | Who | Notes |
 |---|---|---|
-| `GET /api/legal/options` | Anyone |  ([LegalOptionsEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Legal/LegalOptionsEndpoint.cs)) |
+| `GET /api/legal/options` | Anyone |  ([LegalOptionsEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Legal/LegalOptionsEndpoint.cs)) |
 
 ::: info With accounts
 
@@ -5117,12 +5164,12 @@ bodies are in the OpenAPI document (`/openapi/v1.json`), which the API reference
 
 | Endpoint | Who | Notes |
 |---|---|---|
-| `GET /api/account/email-preferences` | Signed in |  ([NotificationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Notifications/NotificationEndpoints.cs)) |
-| `PUT /api/account/email-preferences` | Signed in |  ([NotificationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Notifications/NotificationEndpoints.cs)) |
-| `POST /api/notifications/{id}/read` | Signed in |  ([NotificationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Notifications/NotificationEndpoints.cs)) |
-| `POST /api/notifications/read-all` | Signed in |  ([NotificationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Notifications/NotificationEndpoints.cs)) |
-| `POST /api/notifications/unsubscribe` | Anyone | The link in a notification email: needs no login. Mail apps' "Unsubscribe" button POSTs to it (RFC 8058, with a form body this ignores), and so does the /unsubscribe page. ([NotificationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Notifications/NotificationEndpoints.cs)) |
-| `GET /api/notifications` | Signed in |  ([NotificationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Notifications/NotificationEndpoints.cs)) |
+| `GET /api/account/email-preferences` | Signed in |  ([NotificationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Notifications/NotificationEndpoints.cs)) |
+| `PUT /api/account/email-preferences` | Signed in |  ([NotificationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Notifications/NotificationEndpoints.cs)) |
+| `POST /api/notifications/{id}/read` | Signed in |  ([NotificationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Notifications/NotificationEndpoints.cs)) |
+| `POST /api/notifications/read-all` | Signed in |  ([NotificationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Notifications/NotificationEndpoints.cs)) |
+| `POST /api/notifications/unsubscribe` | Anyone | The link in a notification email: needs no login. Mail apps' "Unsubscribe" button POSTs to it (RFC 8058, with a form body this ignores), and so does the /unsubscribe page. ([NotificationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Notifications/NotificationEndpoints.cs)) |
+| `GET /api/notifications` | Signed in |  ([NotificationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Notifications/NotificationEndpoints.cs)) |
 :::
 
 ::: info With organisations
@@ -5131,58 +5178,58 @@ bodies are in the OpenAPI document (`/openapi/v1.json`), which the API reference
 
 | Endpoint | Who | Notes |
 |---|---|---|
-| `POST /api/join/details` | Anyone |  ([JoinOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/JoinOrganisationEndpoints.cs)) |
-| `POST /api/join/register` | Anyone | Creates the account, joins, and signs in: the session starts in the organisation. ([JoinOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/JoinOrganisationEndpoints.cs)) |
-| `POST /api/join` | Signed in | Then switch to the organisation (POST /api/organisations/switch) to work in it. ([JoinOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/JoinOrganisationEndpoints.cs)) |
-| `GET /api/organisation/export` | Signed in | Everything stored for the current organisation, as a JSON file (DataExport/). Owners only: it includes every member's email address. ([ExportOrganisationEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/ExportOrganisationEndpoint.cs)) |
-| `DELETE /api/organisation/invitations/{id}` | Signed in |  ([InvitationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/InvitationEndpoints.cs)) |
-| `GET /api/organisation/invitations` | Signed in |  ([InvitationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/InvitationEndpoints.cs)) |
-| `POST /api/organisation/invitations` | Signed in |  ([InvitationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/InvitationEndpoints.cs)) |
-| `DELETE /api/organisation/logo` | Signed in |  ([OrganisationLogoEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/OrganisationLogoEndpoints.cs)) |
-| `PUT /api/organisation/logo` | Signed in |  ([OrganisationLogoEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/OrganisationLogoEndpoints.cs)) |
-| `PUT /api/organisation/members/{userId}/role` | Signed in |  ([CurrentOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/CurrentOrganisationEndpoints.cs)) |
-| `DELETE /api/organisation/members/{userId}` | Signed in | Removes a member, or (for your own user id) leaves the organisation. ([CurrentOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/CurrentOrganisationEndpoints.cs)) |
-| `GET /api/organisation/members` | Signed in |  ([CurrentOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/CurrentOrganisationEndpoints.cs)) |
-| `PUT /api/organisation/two-factor` | Signed in | Owners only. Members without two-factor authentication can't work in the organisation while it's on (their tokens stop working at once, and the switcher says why), so the owner turning it on must have it first. ([CurrentOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/CurrentOrganisationEndpoints.cs)) |
-| `DELETE /api/organisation` | Signed in | Deletes the organisation for everyone. Its data is deleted in the background by each feature's OrganisationDeleted handler, run for this organisation's tenant (the store publishes the message in the same transaction as the deletion). Members' tokens stop working at once; the browser then refreshes them into another organisation. ([CurrentOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/CurrentOrganisationEndpoints.cs)) |
-| `GET /api/organisation` | Signed in |  ([CurrentOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/CurrentOrganisationEndpoints.cs)) |
-| `PUT /api/organisation` | Signed in |  ([CurrentOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/CurrentOrganisationEndpoints.cs)) |
-| `POST /api/organisations/switch` | Signed in | New tokens for the same session, working in another of the user's organisations. The old refresh token is revoked, as when refreshing. ([OrganisationsEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/OrganisationsEndpoints.cs)) |
-| `GET /api/organisations` | Signed in |  ([OrganisationsEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/OrganisationsEndpoints.cs)) |
-| `POST /api/organisations` | Signed in | The creator becomes its owner. Switch to it to work in it. ([OrganisationsEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/OrganisationsEndpoints.cs)) |
+| `POST /api/join/details` | Anyone |  ([JoinOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/JoinOrganisationEndpoints.cs)) |
+| `POST /api/join/register` | Anyone | Creates the account, joins, and signs in: the session starts in the organisation. ([JoinOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/JoinOrganisationEndpoints.cs)) |
+| `POST /api/join` | Signed in | Then switch to the organisation (POST /api/organisations/switch) to work in it. ([JoinOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/JoinOrganisationEndpoints.cs)) |
+| `GET /api/organisation/export` | Signed in | Everything stored for the current organisation, as a JSON file (DataExport/). Owners only: it includes every member's email address. ([ExportOrganisationEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/ExportOrganisationEndpoint.cs)) |
+| `DELETE /api/organisation/invitations/{id}` | Signed in |  ([InvitationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/InvitationEndpoints.cs)) |
+| `GET /api/organisation/invitations` | Signed in |  ([InvitationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/InvitationEndpoints.cs)) |
+| `POST /api/organisation/invitations` | Signed in |  ([InvitationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/InvitationEndpoints.cs)) |
+| `DELETE /api/organisation/logo` | Signed in |  ([OrganisationLogoEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/OrganisationLogoEndpoints.cs)) |
+| `PUT /api/organisation/logo` | Signed in |  ([OrganisationLogoEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/OrganisationLogoEndpoints.cs)) |
+| `PUT /api/organisation/members/{userId}/role` | Signed in |  ([CurrentOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/CurrentOrganisationEndpoints.cs)) |
+| `DELETE /api/organisation/members/{userId}` | Signed in | Removes a member, or (for your own user id) leaves the organisation. ([CurrentOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/CurrentOrganisationEndpoints.cs)) |
+| `GET /api/organisation/members` | Signed in |  ([CurrentOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/CurrentOrganisationEndpoints.cs)) |
+| `PUT /api/organisation/two-factor` | Signed in | Owners only. Members without two-factor authentication can't work in the organisation while it's on (their tokens stop working at once, and the switcher says why), so the owner turning it on must have it first. ([CurrentOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/CurrentOrganisationEndpoints.cs)) |
+| `DELETE /api/organisation` | Signed in | Deletes the organisation for everyone. Its data is deleted in the background by each feature's OrganisationDeleted handler, run for this organisation's tenant (the store publishes the message in the same transaction as the deletion). Members' tokens stop working at once; the browser then refreshes them into another organisation. ([CurrentOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/CurrentOrganisationEndpoints.cs)) |
+| `GET /api/organisation` | Signed in |  ([CurrentOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/CurrentOrganisationEndpoints.cs)) |
+| `PUT /api/organisation` | Signed in |  ([CurrentOrganisationEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/CurrentOrganisationEndpoints.cs)) |
+| `POST /api/organisations/switch` | Signed in | New tokens for the same session, working in another of the user's organisations. The old refresh token is revoked, as when refreshing. ([OrganisationsEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/OrganisationsEndpoints.cs)) |
+| `GET /api/organisations` | Signed in |  ([OrganisationsEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/OrganisationsEndpoints.cs)) |
+| `POST /api/organisations` | Signed in | The creator becomes its owner. Switch to it to work in it. ([OrganisationsEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/OrganisationsEndpoints.cs)) |
 :::
 
 ## Todos
 
 | Endpoint | Who | Notes |
 |---|---|---|
-|  `DELETE /api/todos/{id}/attachments/{attachmentId}` | Anyone | Removes the attachment; its file is deleted once that's saved. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
-|  `DELETE /api/todos/{id}/attachments/{attachmentId}` | Signed in | Removes the attachment; its file is deleted once that's saved. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
-|  `GET /api/todos/{id}/attachments/{attachmentId}` | Anyone | A short-lived URL the browser downloads the file from, saved under its name. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
-|  `GET /api/todos/{id}/attachments/{attachmentId}` | Signed in | A short-lived URL the browser downloads the file from, saved under its name. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
-|  `POST /api/todos/{id}/attachments/uploads` | Anyone | Step 1: room for the file? Then a signed upload URL, and a token to finish with. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
-|  `POST /api/todos/{id}/attachments/uploads` | Signed in | Step 1: room for the file? Then a signed upload URL, and a token to finish with. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
-|  `POST /api/todos/{id}/attachments` | Anyone | Step 3: the file is up. Check it, then add it to the Todo. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
-|  `POST /api/todos/{id}/attachments` | Signed in | Step 3: the file is up. Check it, then add it to the Todo. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
-|  `POST /api/todos/{id}/complete` | Anyone | Aggregate handler workflow: \[WriteAggregate] loads the Todo by replaying its event stream (the {id} route value is the stream id) and answers 404 if it doesn't exist. The method is a pure function that decides what happens: Wolverine appends the returned Events to the stream (with an optimistic concurrency check) and sends the OutgoingMessages through the outbox, all in one transaction. ([CompleteTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/CompleteTodoEndpoint.Marten.cs)) |
-|  `POST /api/todos/{id}/complete` | Signed in | Aggregate handler workflow: \[WriteAggregate] loads the Todo by replaying its event stream (the {id} route value is the stream id) and answers 404 if it doesn't exist. The method is a pure function that decides what happens: Wolverine appends the returned Events to the stream (with an optimistic concurrency check) and sends the OutgoingMessages through the outbox, all in one transaction. ([CompleteTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/CompleteTodoEndpoint.Marten.cs)) |
-|  `POST /api/todos/{id}/complete` | Signed in | Aggregate handler workflow: \[WriteAggregate] loads the Todo by replaying its event stream (the {id} route value is the stream id) and answers 404 if it doesn't exist. The method is a pure function that decides what happens: Wolverine appends the returned Events to the stream (with an optimistic concurrency check) and sends the OutgoingMessages through the outbox, all in one transaction. Wolverine loads the stream for the request's organisation only, so another organisation's Todo is a 404 like any missing one. ([CompleteTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/CompleteTodoEndpoint.Marten.cs)) |
-|  `POST /api/todos/{id}/complete` | Anyone |  ([CompleteTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/CompleteTodoEndpoint.Marten.cs)) |
-|  `POST /api/todos/{id}/complete` | Signed in |  ([CompleteTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/CompleteTodoEndpoint.Marten.cs)) |
-|  `POST /api/todos/{id}/remind` | Anyone | Schedules a TodoReminderDue message. Local queues are durable (Program.cs), so scheduled messages are stored in PostgreSQL and still fire after a restart. ([RemindTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/RemindTodoEndpoint.Marten.cs)) |
-|  `POST /api/todos/{id}/remind` | Signed in | Schedules a TodoReminderDue message. Local queues are durable (Program.cs), so scheduled messages are stored in PostgreSQL and still fire after a restart. ([RemindTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/RemindTodoEndpoint.Marten.cs)) |
-|  `POST /api/todos/{id}/remind` | Signed in | Each reminder uses one of the plan's reminders for the month (PlanLimits.Reminders). ([RemindTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/RemindTodoEndpoint.Marten.cs)) |
-|  `GET /api/todos` | Anyone | Reads the Todo documents that the inline snapshot projection keeps up to date. ([GetTodosEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/GetTodosEndpoint.Marten.cs)) |
-|  `GET /api/todos` | Signed in | Reads the Todo documents that the inline snapshot projection keeps up to date. ([GetTodosEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/GetTodosEndpoint.Marten.cs)) |
-|  `GET /api/todos` | Signed in | Reads the Todo documents that the inline snapshot projection keeps up to date. The organisation's Todos: Wolverine's session only sees the request's organisation. ([GetTodosEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/GetTodosEndpoint.Marten.cs)) |
-|  `GET /api/todos` | Anyone |  ([GetTodosEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/GetTodosEndpoint.Marten.cs)) |
-|  `GET /api/todos` | Signed in |  ([GetTodosEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/GetTodosEndpoint.Marten.cs)) |
-|  `GET /api/todos` | Signed in | The organisation's Todos: the DbContext only sees the request's organisation. ([GetTodosEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/GetTodosEndpoint.Marten.cs)) |
-|  `POST /api/todos` | Anyone | Event sourcing: a new Todo is a new event stream that starts with TodoCreated. The inline snapshot projection (MartenPersistence) writes the Todo document that GET /api/todos reads, in the same transaction. The TodoChanged notification goes through the outbox, so open tabs only hear about the Todo once it is saved. ([CreateTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/CreateTodoEndpoint.Marten.cs)) |
-|  `POST /api/todos` | Signed in | Event sourcing: a new Todo is a new event stream that starts with TodoCreated. The inline snapshot projection (MartenPersistence) writes the Todo document that GET /api/todos reads, in the same transaction. The TodoChanged notification goes through the outbox, so open tabs only hear about the Todo once it is saved. ([CreateTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/CreateTodoEndpoint.Marten.cs)) |
-|  `POST /api/todos` | Signed in | The stream belongs to the request's organisation: Wolverine opens the session for it. ([CreateTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/CreateTodoEndpoint.Marten.cs)) |
-|  `POST /api/todos` | Anyone |  ([CreateTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/CreateTodoEndpoint.Marten.cs)) |
-|  `POST /api/todos` | Signed in |  ([CreateTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/CreateTodoEndpoint.Marten.cs)) |
+|  `DELETE /api/todos/{id}/attachments/{attachmentId}` | Anyone | Removes the attachment; its file is deleted once that's saved. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
+|  `DELETE /api/todos/{id}/attachments/{attachmentId}` | Signed in | Removes the attachment; its file is deleted once that's saved. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
+|  `GET /api/todos/{id}/attachments/{attachmentId}` | Anyone | A short-lived URL the browser downloads the file from, saved under its name. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
+|  `GET /api/todos/{id}/attachments/{attachmentId}` | Signed in | A short-lived URL the browser downloads the file from, saved under its name. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
+|  `POST /api/todos/{id}/attachments/uploads` | Anyone | Step 1: room for the file? Then a signed upload URL, and a token to finish with. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
+|  `POST /api/todos/{id}/attachments/uploads` | Signed in | Step 1: room for the file? Then a signed upload URL, and a token to finish with. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
+|  `POST /api/todos/{id}/attachments` | Anyone | Step 3: the file is up. Check it, then add it to the Todo. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
+|  `POST /api/todos/{id}/attachments` | Signed in | Step 3: the file is up. Check it, then add it to the Todo. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
+|  `POST /api/todos/{id}/complete` | Anyone | Aggregate handler workflow: \[WriteAggregate] loads the Todo by replaying its event stream (the {id} route value is the stream id) and answers 404 if it doesn't exist. The method is a pure function that decides what happens: Wolverine appends the returned Events to the stream (with an optimistic concurrency check) and sends the OutgoingMessages through the outbox, all in one transaction. ([CompleteTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/CompleteTodoEndpoint.Marten.cs)) |
+|  `POST /api/todos/{id}/complete` | Signed in | Aggregate handler workflow: \[WriteAggregate] loads the Todo by replaying its event stream (the {id} route value is the stream id) and answers 404 if it doesn't exist. The method is a pure function that decides what happens: Wolverine appends the returned Events to the stream (with an optimistic concurrency check) and sends the OutgoingMessages through the outbox, all in one transaction. ([CompleteTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/CompleteTodoEndpoint.Marten.cs)) |
+|  `POST /api/todos/{id}/complete` | Signed in | Aggregate handler workflow: \[WriteAggregate] loads the Todo by replaying its event stream (the {id} route value is the stream id) and answers 404 if it doesn't exist. The method is a pure function that decides what happens: Wolverine appends the returned Events to the stream (with an optimistic concurrency check) and sends the OutgoingMessages through the outbox, all in one transaction. Wolverine loads the stream for the request's organisation only, so another organisation's Todo is a 404 like any missing one. ([CompleteTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/CompleteTodoEndpoint.Marten.cs)) |
+|  `POST /api/todos/{id}/complete` | Anyone |  ([CompleteTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/CompleteTodoEndpoint.Marten.cs)) |
+|  `POST /api/todos/{id}/complete` | Signed in |  ([CompleteTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/CompleteTodoEndpoint.Marten.cs)) |
+|  `POST /api/todos/{id}/remind` | Anyone | Schedules a TodoReminderDue message. Local queues are durable (Program.cs), so scheduled messages are stored in PostgreSQL and still fire after a restart. ([RemindTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/RemindTodoEndpoint.Marten.cs)) |
+|  `POST /api/todos/{id}/remind` | Signed in | Schedules a TodoReminderDue message. Local queues are durable (Program.cs), so scheduled messages are stored in PostgreSQL and still fire after a restart. ([RemindTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/RemindTodoEndpoint.Marten.cs)) |
+|  `POST /api/todos/{id}/remind` | Signed in | Each reminder uses one of the plan's reminders for the month (PlanLimits.Reminders). ([RemindTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/RemindTodoEndpoint.Marten.cs)) |
+|  `GET /api/todos` | Anyone | Reads the Todo documents that the inline snapshot projection keeps up to date. ([GetTodosEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/GetTodosEndpoint.Marten.cs)) |
+|  `GET /api/todos` | Signed in | Reads the Todo documents that the inline snapshot projection keeps up to date. ([GetTodosEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/GetTodosEndpoint.Marten.cs)) |
+|  `GET /api/todos` | Signed in | Reads the Todo documents that the inline snapshot projection keeps up to date. The organisation's Todos: Wolverine's session only sees the request's organisation. ([GetTodosEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/GetTodosEndpoint.Marten.cs)) |
+|  `GET /api/todos` | Anyone |  ([GetTodosEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/GetTodosEndpoint.Marten.cs)) |
+|  `GET /api/todos` | Signed in |  ([GetTodosEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/GetTodosEndpoint.Marten.cs)) |
+|  `GET /api/todos` | Signed in | The organisation's Todos: the DbContext only sees the request's organisation. ([GetTodosEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/GetTodosEndpoint.Marten.cs)) |
+|  `POST /api/todos` | Anyone | Event sourcing: a new Todo is a new event stream that starts with TodoCreated. The inline snapshot projection (MartenPersistence) writes the Todo document that GET /api/todos reads, in the same transaction. The TodoChanged notification goes through the outbox, so open tabs only hear about the Todo once it is saved. ([CreateTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/CreateTodoEndpoint.Marten.cs)) |
+|  `POST /api/todos` | Signed in | Event sourcing: a new Todo is a new event stream that starts with TodoCreated. The inline snapshot projection (MartenPersistence) writes the Todo document that GET /api/todos reads, in the same transaction. The TodoChanged notification goes through the outbox, so open tabs only hear about the Todo once it is saved. ([CreateTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/CreateTodoEndpoint.Marten.cs)) |
+|  `POST /api/todos` | Signed in | The stream belongs to the request's organisation: Wolverine opens the session for it. ([CreateTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/CreateTodoEndpoint.Marten.cs)) |
+|  `POST /api/todos` | Anyone |  ([CreateTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/CreateTodoEndpoint.Marten.cs)) |
+|  `POST /api/todos` | Signed in |  ([CreateTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/CreateTodoEndpoint.Marten.cs)) |
 
 ::: info With organisations
 
@@ -5190,7 +5237,7 @@ bodies are in the OpenAPI document (`/openapi/v1.json`), which the API reference
 
 | Endpoint | Who | Notes |
 |---|---|---|
-| `POST /api/webhooks/incoming/{source}` | Anyone |  ([IncomingWebhooks.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Integrations/Webhooks/IncomingWebhooks.cs)) |
+| `POST /api/webhooks/incoming/{source}` | Anyone |  ([IncomingWebhooks.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Integrations/Webhooks/IncomingWebhooks.cs)) |
 :::
 
 ---
@@ -5217,36 +5264,36 @@ have several handlers, one per feature that reacts to it.
 
 | Message | Handler | Notes |
 |---|---|---|
-|  `AccountDeleted` | DeleteFilesOfDeletedAccountHandler | A deleted account's files (its picture, and anything else kept under users/{id}/) go with it, through DeleteStoredFiles: see there for why it's a message of its own. Published rather than returned: see DeleteStoredFiles. ([PictureCleanup.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Pictures/PictureCleanup.cs)) |
-|  `AccountDeleted` | DeletePreferencesOfDeletedAccountHandler | A deleted account's preferences go with it. ([UserPreferences.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/UserPreferences.cs)) |
-|  `AccountDeleted` | DeleteTodosOfDeletedAccountHandler | Deletes a user's Todos when they delete their account (AccountDeleted is published by Features/Account/DeleteAccountEndpoint.cs). Runs in the background through Wolverine's durable outbox; the changes are saved automatically (AutoApplyTransactions). Wolverine finds handlers by name: the class name must end in "Handler" (or "Consumer"). ([DeleteTodosOfDeletedAccountHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/DeleteTodosOfDeletedAccountHandler.Marten.cs)) |
-|  `AccountDeleted` | LeaveOrganisationsOfDeletedAccountHandler | When a user deletes their account, they leave each of their organisations. One they were the only member of is deleted, with its data (the store publishes OrganisationDeleted for its tenant, in the same transaction). The store saves after each change, so it gets a scope (and with Marten, a session) of its own: the session Wolverine gives a handler records the message as handled when it saves, which can only happen once. Running it again after a failure is safe: memberships already removed aren't found again. ([LeaveOrganisationsOfDeletedAccountHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Organisations/LeaveOrganisationsOfDeletedAccountHandler.cs)) |
-|  `AccountDeleted` | NotificationHandler | A deleted account's notifications go with it. ([NotificationHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Notifications/NotificationHandler.cs)) |
-|  `DeleteAttachmentIfUnused` | DeleteAttachmentIfUnusedHandler | With organisations, the message keeps the organisation it was sent in, and Wolverine opens the session for it. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
-|  `DeleteAttachmentIfUnused` | DeleteAttachmentIfUnusedHandler | With organisations, the message keeps the organisation it was sent in, and Wolverine opens the DbContext for it. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
-|  `DeletePictureIfUnused` | DeletePictureIfUnusedHandler |  ([PictureCleanup.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Pictures/PictureCleanup.cs)) |
-| `DeleteStoredFiles` | DeleteStoredFilesHandler |  ([DeleteStoredFiles.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Storage/DeleteStoredFiles.cs)) |
-|  `DeliverWebhook` | WebhookHandler |  ([WebhookHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Integrations/Webhooks/WebhookHandler.cs)) |
-|  `EmailNotification` | NotificationHandler | With a one-click unsubscribe link (the List-Unsubscribe headers mail apps show as a button) and one in the text. Only to a confirmed address. ([NotificationHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Notifications/NotificationHandler.cs)) |
-|  `IncomingWebhookReceived` | IncomingWebhookHandler | Where received events are handled: replace the logging with the app's own work, switching on the source (and the event's "type" in the body). ([IncomingWebhooks.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Integrations/Webhooks/IncomingWebhooks.cs)) |
-|  `OrganisationDeleted` | DeleteBillingOfDeletedOrganisationHandler | A deleted organisation's subscription is cancelled (it isn't charged again), and its billing account, usage and invoices go with it. The payment provider keeps its own records. ([BillingSetup.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Billing/BillingSetup.cs)) |
-|  `OrganisationDeleted` | DeleteFilesOfDeletedOrganisationHandler | A deleted organisation's files (its logo, and anything else kept under organisations/{id}/) go with it, through DeleteStoredFiles: see there for why it's a message of its own. Published rather than returned: see DeleteStoredFiles. ([OrganisationLogoEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Organisations/OrganisationLogoEndpoints.cs)) |
-|  `OrganisationDeleted` | DeleteIntegrationsOfDeletedOrganisationHandler | An organisation's keys, webhooks and secrets go with it. ([IntegrationsSetup.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Integrations/IntegrationsSetup.cs)) |
-|  `OrganisationDeleted` | DeleteTodosOfDeletedOrganisationHandler | Deletes a deleted organisation's Todos. The message is sent for that organisation's tenant, so Wolverine opens the session for it and the query only finds its Todos. ([DeleteTodosOfDeletedOrganisationHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/DeleteTodosOfDeletedOrganisationHandler.Marten.cs)) |
-|  `OrganisationDeleted` | DeleteTodosOfDeletedOrganisationHandler | Deletes a deleted organisation's Todos. The message is sent for that organisation's tenant, so Wolverine pins the DbContext to it; the explicit filter on TenantId is a second guard. ([DeleteTodosOfDeletedOrganisationHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/DeleteTodosOfDeletedOrganisationHandler.Marten.cs)) |
-|  `PaymentEventReceived` | PaymentEventHandler | Keeps the organisation's BillingAccount (the app's copy of its billing state) in step with the provider. It reads the subscription again rather than trusting the event's copy, so events that arrive late or out of order can't leave an old state behind. ([PaymentEventHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Billing/Payments/PaymentEventHandler.cs)) |
-|  `SendEmailChangeConfirmation` | AccountEmailHandler | Sent to the new address: the email changes only when its owner opens the link. ([AccountEmails.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/Email/AccountEmails.cs)) |
-|  `SendEmailConfirmation` | AccountEmailHandler | Sends the emails. Each handler creates the one-time token itself, when it runs, so no token is ever stored in the message tables. Tokens are checked by the endpoints the links lead to (ConfirmEmailEndpoint, ResetPasswordEndpoint, ConfirmEmailChangeEndpoint, AcceptInvitationEndpoint). Wolverine finds handlers by name: the class name must end in "Handler". ([AccountEmails.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/Email/AccountEmails.cs)) |
-|  `SendInvitation` | AccountEmailHandler | An account an admin created, with no password yet: the link lets the person choose one. ([AccountEmails.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/Email/AccountEmails.cs)) |
-|  `SendNotification` | NotificationHandler | Stores the notification and refreshes the user's open tabs; then emails it, unless they turned that category's emails off. ([NotificationHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Notifications/NotificationHandler.cs)) |
-|  `SendOrganisationInvitation` | OrganisationInvitationEmailHandler | Sends an invitation email. Like the account emails (Identity/Email/AccountEmails.cs), the token is created when the email is sent, so it's never in Wolverine's message tables; only its hash is stored, on the invitation. Sending again (a new invitation to the same email) gives a new token, and the old link stops working. ([OrganisationInvitationEmailHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Organisations/OrganisationInvitationEmailHandler.cs)) |
-|  `SendPasswordReset` | AccountEmailHandler | Sends the emails. Each handler creates the one-time token itself, when it runs, so no token is ever stored in the message tables. Tokens are checked by the endpoints the links lead to (ConfirmEmailEndpoint, ResetPasswordEndpoint, ConfirmEmailChangeEndpoint, AcceptInvitationEndpoint). Wolverine finds handlers by name: the class name must end in "Handler". ([AccountEmails.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/Email/AccountEmails.cs)) |
-|  `SendSecurityNotice` | SecurityNoticeHandler | Wolverine finds handlers by name: the class name must end in "Handler". ([SecurityNotices.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Identity/Email/SecurityNotices.cs)) |
-|  `TodoCompleted` | TodoCompletedHandler | tenantId: the organisation the Todo belongs to; Wolverine carries it on every message. ([TodoCompleted.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/TodoCompleted.cs)) |
-|  `TodoCompleted` | TodoCompletedHandler | Runs asynchronously, after the endpoint that completed the Todo has returned. Local queues are durable (see Program.cs), so the message is stored by the transactional outbox in the same database transaction as the Todo change: it is never lost if the app stops, and never sent if that transaction rolls back. The returned TodoChanged is cascaded on to the browser over SignalR. Add real follow-up work here too, such as an email, a notification, or an integration call. ([TodoCompleted.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/TodoCompleted.cs)) |
-|  `TodoReminderDue` | TodoReminderDueHandler | Runs when the reminder is due. Nothing happens if the Todo was completed or deleted in the meantime, the member who asked for it has left the organisation, or the organisation's plan no longer includes reminders (it was downgraded); otherwise their open tabs show the reminder. tenantId: the organisation the reminder was scheduled in; Wolverine keeps it on the message. ([RemindTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/RemindTodoEndpoint.Marten.cs)) |
-|  `TodoReminderDue` | TodoReminderDueHandler | Runs when the reminder is due. Nothing happens if the Todo was completed or deleted in the meantime; otherwise the owner's open tabs show the reminder. ([RemindTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/RemindTodoEndpoint.Marten.cs)) |
-|  `WebhookEventRaised` | WebhookHandler | An event: one delivery for each of the organisation's subscriptions that wants it, each sent on its own (so one slow or failing receiver doesn't hold up the others). ([WebhookHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Integrations/Webhooks/WebhookHandler.cs)) |
+|  `AccountDeleted` | DeleteFilesOfDeletedAccountHandler | A deleted account's files (its picture, and anything else kept under users/{id}/) go with it, through DeleteStoredFiles: see there for why it's a message of its own. Published rather than returned: see DeleteStoredFiles. ([PictureCleanup.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Pictures/PictureCleanup.cs)) |
+|  `AccountDeleted` | DeletePreferencesOfDeletedAccountHandler | A deleted account's preferences go with it. ([UserPreferences.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/UserPreferences.cs)) |
+|  `AccountDeleted` | DeleteTodosOfDeletedAccountHandler | Deletes a user's Todos when they delete their account (AccountDeleted is published by Features/Account/DeleteAccountEndpoint.cs). Runs in the background through Wolverine's durable outbox; the changes are saved automatically (AutoApplyTransactions). Wolverine finds handlers by name: the class name must end in "Handler" (or "Consumer"). ([DeleteTodosOfDeletedAccountHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/DeleteTodosOfDeletedAccountHandler.Marten.cs)) |
+|  `AccountDeleted` | LeaveOrganisationsOfDeletedAccountHandler | When a user deletes their account, they leave each of their organisations. One they were the only member of is deleted, with its data (the store publishes OrganisationDeleted for its tenant, in the same transaction). The store saves after each change, so it gets a scope (and with Marten, a session) of its own: the session Wolverine gives a handler records the message as handled when it saves, which can only happen once. Running it again after a failure is safe: memberships already removed aren't found again. ([LeaveOrganisationsOfDeletedAccountHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Organisations/LeaveOrganisationsOfDeletedAccountHandler.cs)) |
+|  `AccountDeleted` | NotificationHandler | A deleted account's notifications go with it. ([NotificationHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Notifications/NotificationHandler.cs)) |
+|  `DeleteAttachmentIfUnused` | DeleteAttachmentIfUnusedHandler | With organisations, the message keeps the organisation it was sent in, and Wolverine opens the session for it. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
+|  `DeleteAttachmentIfUnused` | DeleteAttachmentIfUnusedHandler | With organisations, the message keeps the organisation it was sent in, and Wolverine opens the DbContext for it. ([TodoAttachmentEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/TodoAttachmentEndpoints.Marten.cs)) |
+|  `DeletePictureIfUnused` | DeletePictureIfUnusedHandler |  ([PictureCleanup.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Pictures/PictureCleanup.cs)) |
+| `DeleteStoredFiles` | DeleteStoredFilesHandler |  ([DeleteStoredFiles.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Storage/DeleteStoredFiles.cs)) |
+|  `DeliverWebhook` | WebhookHandler |  ([WebhookHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Integrations/Webhooks/WebhookHandler.cs)) |
+|  `EmailNotification` | NotificationHandler | With a one-click unsubscribe link (the List-Unsubscribe headers mail apps show as a button) and one in the text. Only to a confirmed address. ([NotificationHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Notifications/NotificationHandler.cs)) |
+|  `IncomingWebhookReceived` | IncomingWebhookHandler | Where received events are handled: replace the logging with the app's own work, switching on the source (and the event's "type" in the body). ([IncomingWebhooks.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Integrations/Webhooks/IncomingWebhooks.cs)) |
+|  `OrganisationDeleted` | DeleteBillingOfDeletedOrganisationHandler | A deleted organisation's subscription is cancelled (it isn't charged again), and its billing account, usage and invoices go with it. The payment provider keeps its own records. ([BillingSetup.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Billing/BillingSetup.cs)) |
+|  `OrganisationDeleted` | DeleteFilesOfDeletedOrganisationHandler | A deleted organisation's files (its logo, and anything else kept under organisations/{id}/) go with it, through DeleteStoredFiles: see there for why it's a message of its own. Published rather than returned: see DeleteStoredFiles. ([OrganisationLogoEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Organisations/OrganisationLogoEndpoints.cs)) |
+|  `OrganisationDeleted` | DeleteIntegrationsOfDeletedOrganisationHandler | An organisation's keys, webhooks and secrets go with it. ([IntegrationsSetup.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Integrations/IntegrationsSetup.cs)) |
+|  `OrganisationDeleted` | DeleteTodosOfDeletedOrganisationHandler | Deletes a deleted organisation's Todos. The message is sent for that organisation's tenant, so Wolverine opens the session for it and the query only finds its Todos. ([DeleteTodosOfDeletedOrganisationHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/DeleteTodosOfDeletedOrganisationHandler.Marten.cs)) |
+|  `OrganisationDeleted` | DeleteTodosOfDeletedOrganisationHandler | Deletes a deleted organisation's Todos. The message is sent for that organisation's tenant, so Wolverine pins the DbContext to it; the explicit filter on TenantId is a second guard. ([DeleteTodosOfDeletedOrganisationHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/DeleteTodosOfDeletedOrganisationHandler.Marten.cs)) |
+|  `PaymentEventReceived` | PaymentEventHandler | Keeps the organisation's BillingAccount (the app's copy of its billing state) in step with the provider. It reads the subscription again rather than trusting the event's copy, so events that arrive late or out of order can't leave an old state behind. ([PaymentEventHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Billing/Payments/PaymentEventHandler.cs)) |
+|  `SendEmailChangeConfirmation` | AccountEmailHandler | Sent to the new address: the email changes only when its owner opens the link. ([AccountEmails.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/Email/AccountEmails.cs)) |
+|  `SendEmailConfirmation` | AccountEmailHandler | Sends the emails. Each handler creates the one-time token itself, when it runs, so no token is ever stored in the message tables. Tokens are checked by the endpoints the links lead to (ConfirmEmailEndpoint, ResetPasswordEndpoint, ConfirmEmailChangeEndpoint, AcceptInvitationEndpoint). Wolverine finds handlers by name: the class name must end in "Handler". ([AccountEmails.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/Email/AccountEmails.cs)) |
+|  `SendInvitation` | AccountEmailHandler | An account an admin created, with no password yet: the link lets the person choose one. ([AccountEmails.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/Email/AccountEmails.cs)) |
+|  `SendNotification` | NotificationHandler | Stores the notification and refreshes the user's open tabs; then emails it, unless they turned that category's emails off. ([NotificationHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Notifications/NotificationHandler.cs)) |
+|  `SendOrganisationInvitation` | OrganisationInvitationEmailHandler | Sends an invitation email. Like the account emails (Identity/Email/AccountEmails.cs), the token is created when the email is sent, so it's never in Wolverine's message tables; only its hash is stored, on the invitation. Sending again (a new invitation to the same email) gives a new token, and the old link stops working. ([OrganisationInvitationEmailHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Organisations/OrganisationInvitationEmailHandler.cs)) |
+|  `SendPasswordReset` | AccountEmailHandler | Sends the emails. Each handler creates the one-time token itself, when it runs, so no token is ever stored in the message tables. Tokens are checked by the endpoints the links lead to (ConfirmEmailEndpoint, ResetPasswordEndpoint, ConfirmEmailChangeEndpoint, AcceptInvitationEndpoint). Wolverine finds handlers by name: the class name must end in "Handler". ([AccountEmails.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/Email/AccountEmails.cs)) |
+|  `SendSecurityNotice` | SecurityNoticeHandler | Wolverine finds handlers by name: the class name must end in "Handler". ([SecurityNotices.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Identity/Email/SecurityNotices.cs)) |
+|  `TodoCompleted` | TodoCompletedHandler | tenantId: the organisation the Todo belongs to; Wolverine carries it on every message. ([TodoCompleted.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/TodoCompleted.cs)) |
+|  `TodoCompleted` | TodoCompletedHandler | Runs asynchronously, after the endpoint that completed the Todo has returned. Local queues are durable (see Program.cs), so the message is stored by the transactional outbox in the same database transaction as the Todo change: it is never lost if the app stops, and never sent if that transaction rolls back. The returned TodoChanged is cascaded on to the browser over SignalR. Add real follow-up work here too, such as an email, a notification, or an integration call. ([TodoCompleted.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/TodoCompleted.cs)) |
+|  `TodoReminderDue` | TodoReminderDueHandler | Runs when the reminder is due. Nothing happens if the Todo was completed or deleted in the meantime, the member who asked for it has left the organisation, or the organisation's plan no longer includes reminders (it was downgraded); otherwise their open tabs show the reminder. tenantId: the organisation the reminder was scheduled in; Wolverine keeps it on the message. ([RemindTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/RemindTodoEndpoint.Marten.cs)) |
+|  `TodoReminderDue` | TodoReminderDueHandler | Runs when the reminder is due. Nothing happens if the Todo was completed or deleted in the meantime; otherwise the owner's open tabs show the reminder. ([RemindTodoEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/RemindTodoEndpoint.Marten.cs)) |
+|  `WebhookEventRaised` | WebhookHandler | An event: one delivery for each of the organisation's subscriptions that wants it, each sent on its own (so one slow or failing receiver doesn't hold up the others). ([WebhookHandler.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Integrations/Webhooks/WebhookHandler.cs)) |
 
 ## Sent to browsers
 
@@ -5254,9 +5301,9 @@ Pushed to the open tabs over SignalR (`/api/hub`); the client recognises each by
 
 | Name | Message | Notes |
 |---|---|---|
-|  `notification-added` | `NotificationAdded` | Pushed to the user's open tabs over SignalR, so the header's list refreshes; the client matches on the stable "notification-added" name. ([Notification.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Notifications/Notification.cs)) |
-| `todo-changed` | `TodoChanged` | Pushed to browsers over SignalR (see Realtime/AppHub.cs) whenever a Todo is created or completed, so every open tab refreshes its list. The client matches on the stable "todo-changed" name (the CloudEvents "type"), not on the .NET type name. ([TodoChanged.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/TodoChanged.cs)) |
-| `todo-reminder` | `TodoReminder` | Pushed to the browser over SignalR when a reminder is due; the client matches on the stable "todo-reminder" name. ([RemindTodo.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.0/src/ApiHost/Features/Todos/RemindTodo.cs)) |
+|  `notification-added` | `NotificationAdded` | Pushed to the user's open tabs over SignalR, so the sidebar's list refreshes; the client matches on the stable "notification-added" name. ([Notification.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Notifications/Notification.cs)) |
+| `todo-changed` | `TodoChanged` | Pushed to browsers over SignalR (see Realtime/AppHub.cs) whenever a Todo is created or completed, so every open tab refreshes its list. The client matches on the stable "todo-changed" name (the CloudEvents "type"), not on the .NET type name. ([TodoChanged.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/TodoChanged.cs)) |
+| `todo-reminder` | `TodoReminder` | Pushed to the browser over SignalR when a reminder is due; the client matches on the stable "todo-reminder" name. ([RemindTodo.cs](https://github.com/LibreSharp/saas-starter/blob/v0.10.1/src/ApiHost/Features/Todos/RemindTodo.cs)) |
 
 ---
 
@@ -5421,7 +5468,7 @@ An app created from v0.9.0 or later records the template version, its name and t
 created with in `.saas-starter.json`, at its root. Run the script there with the version you want:
 
 ```bash
-./upgrade-patch.sh 0.10.0
+./upgrade-patch.sh 0.10.1
 ```
 
 Without `.saas-starter.json`, give both versions, the app's name, and the options you used with
@@ -5438,7 +5485,7 @@ On Windows, run it in Git Bash or WSL.
 On a clean working tree, at the root of your app's repository:
 
 ```bash
-git switch -c upgrade-to-0.10.0
+git switch -c upgrade-to-0.10.1
 git apply -3 upgrade.patch
 git status
 ```
@@ -5473,11 +5520,90 @@ cd src/Client && npm install && npm run gen:api && npm run lint && npm test
 
 ## Upgrade guides
 
+* [To v0.10.1](./v0.10.1.md): the sidebar layout, Settings and the organisation in tabs, and a
+  CI workflow.
 * [To v0.10.0](./v0.10.0.md): separate handler chains, xUnit v3, and the security review's
   changes to passwords, sessions and cookies.
 
 Guides start with v0.10.0. Earlier versions have release notes only: use the patch and the notes'
 "Changes to know about".
+
+---
+
+---
+url: /saas-starter/latest/upgrading/v0.10.1.md
+---
+# Upgrading to v0.10.1
+
+v0.10.1 changes how the app looks and is laid out, and adds a CI workflow. There are no database
+migrations, no new settings and no API changes apps depend on. Most of the work is in the client,
+and how much there is depends on how far you've changed the layout.
+
+Start from v0.10.0. At your app's root:
+
+```bash
+./upgrade-patch.sh 0.10.1
+git apply -3 upgrade.patch
+```
+
+## Expect conflicts in the layout
+
+The header is replaced by a sidebar (with accounts), so if you changed it, these files will have
+conflicts:
+
+* `src/Client/src/components/Layout.tsx`: `Layout` is now the frame of the public pages (and
+  of the whole app without accounts), and `AppShell` the signed-in one (sidebar on wide screens, a top bar and menu on phones). Links you
+  added to the header go in `AppShell`'s navigation, as a `NavItem`.
+* `src/Client/src/features/account/AccountNavigation.tsx`: the navigation is a list of `NavItem`s
+  with icons, in groups. Re-add your own links there; step 9 of the tutorial ("The page") shows
+  how.
+* `src/Client/src/App.WithIdentity.tsx` / `App.Saas.tsx`: which frame to show, and what goes in
+  it.
+
+It's often quicker to take the template's version of these files (`git checkout --theirs <file>`
+after a conflicted apply) and add your links back than to merge them line by line.
+
+Pages of your own still work as they are. To match the new ones, wrap each in `Page` (from
+`components/Page.tsx`), which gives it its heading, width and spacing: see the tutorial's Contacts
+page.
+
+## Links that moved
+
+* **Settings** is three pages: `/settings` (profile), `/settings/security` and
+  `/settings/preferences`. `/settings/notifications` redirects to Preferences. Update links of
+  your own to a part of Settings, and move anything you added to `SettingsPage.tsx` to its tab:
+  it now exports `ProfileSettings`, `SecuritySettings` and `PreferenceSettings`, one per tab.
+* **The organisation** (with organisations) is `/organisation` (general), `/organisation/members`,
+  `/organisation/billing` and `/organisation/integrations`, and a new one is
+  `/organisation/new`. Stripe's checkout and portal return to `/organisation/billing` already
+  (the URLs are sent with each request, so there's nothing to change in Stripe's dashboard).
+* **Emails sent before the upgrade** link to `/settings` or `/settings/notifications`, which
+  still work.
+
+## The CI workflow
+
+The patch adds `.github/workflows/ci.yml`. If you already wrote one at that path, `git apply`
+reports that it exists: compare the two, keep what suits you, and apply the rest with
+`git apply -3 --exclude=.github/workflows/ci.yml upgrade.patch`. The workflow starts the
+published app with settings of its own for the end-to-end tests (an admin email, a higher sign-in
+rate limit, email through Mailpit): if you added required settings, add them to its "Publish and
+run" step.
+
+## Smaller changes
+
+* **The display name:** if you replaced the visible name by hand (page titles, `PageMeta.tsx`'s
+  `appName`, `root.tsx`, the two-factor issuer, the email sender), nothing changes. New apps set
+  it with `--DisplayName`. The patch adds `"displayName"` to `.saas-starter.json`, set to your
+  app's name: change it to the visible name you use, so later patches are made with it.
+* **`.gitignore`:** `Internal/Generated/` is now `**/Internal/Generated/`. If files from
+  `src/<App>/Internal/Generated/` were committed by mistake, remove them from git with
+  `git rm -r --cached src/<App>/Internal/Generated`.
+* **Bigger controls on phones:** `button.tsx`, `input.tsx` and `native-select.tsx` are 40px tall
+  below `md`. If you changed these shadcn components, keep the `max-md:` classes.
+* **Tests:** fields on the sign-in and account pages are found by their visible label
+  (`getByLabel`) rather than their placeholder, and the end-to-end helpers have `openFromNav`
+  and `openTab`. Tests of your own that click through the old header need the same change.
+* **The home page** is an example for customers: replace its words with your product's.
 
 ---
 
@@ -5590,6 +5716,7 @@ url: /saas-starter/latest/releases.md
 
 Each version's changes, and what to know when updating an app to it. See [Upgrading](../upgrading/) for how.
 
+* [v0.10.1](./v0.10.1.md)
 * [v0.10.0](./v0.10.0.md)
 * [v0.9.0](./v0.9.0.md)
 * [v0.8.0](./v0.8.0.md)
@@ -5600,6 +5727,76 @@ Each version's changes, and what to know when updating an app to it. See [Upgrad
 * [v0.4.0](./v0.4.0.md)
 
 Versions before v0.4.0 are described in the [roadmap](https://github.com/LibreSharp/saas-starter/blob/main/ROADMAP.md#released).
+
+---
+
+---
+url: /saas-starter/latest/releases/v0.10.1.md
+---
+# v0.10.1
+
+A new default design for the app, with room to breathe, and three fixes found while building an
+app on v0.10.0: a CI workflow in every generated app, a display name separate from the project
+name, and a `.gitignore` that covers the published app's generated code.
+
+## Changes to know about
+
+* **A sidebar instead of a header** (with accounts). On wide screens the navigation, the
+  organisation switcher, the account menu and the notifications are in a sidebar on the left; on
+  phones, in a top bar with a menu that slides in. Pages start at the same left edge beside it,
+  under a heading from the new `Page` component. Apps that changed the header
+  (`components/Layout.tsx`, `features/account/AccountNavigation.tsx`) will have conflicts to
+  resolve: see the upgrade guide.
+* **Settings has three tabs,** each its own page: Profile (`/settings`), Security
+  (`/settings/security`: password, passkeys, two-factor, sessions and sign-in methods) and
+  Preferences (`/settings/preferences`: email, theme, your data and deleting the account).
+  `/settings/notifications` redirects to Preferences, so links in emails already sent still work.
+  External sign-in and the security emails now link to `/settings/security`.
+* **The organisation's page has tabs too** (with organisations): General (`/organisation`),
+  Members (`/organisation/members`), Billing (`/organisation/billing`) and Integrations. Creating
+  an organisation is `/organisation/new`, from the switcher. Stripe's checkout and billing portal
+  now return to `/organisation/billing`, and "someone joined" notifications link to Members.
+* **Forms that aren't needed every visit open from a button:** adding a passkey, changing the
+  password, new API keys, webhooks and secrets, inviting someone in the back office, and
+  deleting an account or organisation. A section leads with what's already there.
+* **Leaving an organisation asks first,** and its sole owner is told why they can't. An admin
+  can't remove their own Admin role in the back office.
+* **Personal organisations are named with a capital** ("Demo's organisation"), and a long display
+  name is shortened to fit. Existing organisations keep their names.
+* **Bigger controls on phones:** buttons and fields are 40px tall below the `md` breakpoint
+  (`components/ui/button.tsx`, `input.tsx`, `native-select.tsx`).
+* **The home page is an example written for customers** (what the app does for them, and one way
+  in) rather than a description of the template. Replace its words with your product's.
+
+## New
+
+* **`--DisplayName`** (`-D`): the app's visible name, with spaces, for page titles, the sidebar,
+  Open Graph tags, the two-factor issuer and the email sender, for example
+  `dotnet new saas-starter -n HairyNotes -D "Hairy Notes"`. Without it, the name is `-n`'s, as
+  before. It's recorded in `.saas-starter.json`, so `upgrade-patch.sh` keeps it.
+* **A CI workflow in every app** (`.github/workflows/ci.yml`): build with warnings as errors, the
+  client's build, unit tests and lint, the integration tests, then the app published and started
+  in Production against PostgreSQL, with the end-to-end tests run against it (and Mailpit, with
+  accounts). See "Continuous integration" in `docs/testing.md`.
+* **Components for pages** in `src/Client/src/components/`: `Page` (heading, description,
+  actions and tabs), `TabNav`, `Reveal` (a form opened from a button), `FormField` (a visible
+  label), `ui/sheet.tsx`, and `SuccessText` in `Messages.tsx`. `Section` can stack its content
+  under the title.
+* **Sessions show when they were last used** ("5 minutes ago", with the exact time on hover),
+  this device first, then the three most recent, with "Show all" for the rest.
+* **Pricing recommends a plan** (the one with a trial, or the first paid one) and states limits
+  as phrases ("Up to 3 members", "Unlimited reminders a month").
+* **The API key's MCP settings have a copy button.**
+
+## Fixed
+
+* **`.gitignore` missed the published app's generated code:** `Internal/Generated/` only matched
+  at the repository root, so every `dotnet publish` left hundreds of untracked files. It's
+  `**/Internal/Generated/` now.
+* **Sign-in, registration, password reset, invitation and two-factor fields have visible labels,**
+  where a placeholder that disappeared on typing was the only one on screen.
+* **The back office's pager** said "2 entrys" and showed on an empty list.
+* **Email preferences** said nothing after a change; they now say "Saved."
 
 ---
 
@@ -6196,13 +6393,13 @@ which choice includes them:
 ## What it looks like
 
 A generated app with `--Auth saas` (the default). Every page follows the device's light or dark
-mode, or the choice in the footer.
+mode, or the choice in the footer (or, signed in, in Settings).
 
 | | |
 |---|---|
-| ![Todos, with live updates and reminders](/screenshots/todos-light.png) | ![Todos in dark mode](/screenshots/todos-dark.png) |
-| ![An organisation: its plan, trial and limits, and members](/screenshots/organisation-light.png) | ![The back office's dashboard](/screenshots/admin-dark.png) |
-| ![Settings: profile, password, sign-in methods and more](/screenshots/settings-light.png) | ![Pricing, from the plan catalogue](/screenshots/pricing-dark.png) |
+| ![Todos, with live updates and reminders, beside the sidebar](/screenshots/todos-light.png) | ![Todos in dark mode](/screenshots/todos-dark.png) |
+| ![An organisation's settings, in tabs: general, members, billing and integrations](/screenshots/organisation-light.png) | ![The back office's dashboard](/screenshots/admin-dark.png) |
+| ![Settings, in tabs: profile, security and preferences](/screenshots/settings-light.png) | ![Pricing, from the plan catalogue](/screenshots/pricing-dark.png) |
 
 ## Backend
 
@@ -6245,9 +6442,11 @@ mode, or the choice in the footer.
 ## Frontend
 
 * **React, Vite, TypeScript, Tailwind CSS and [shadcn/ui](https://ui.shadcn.com/)** (MIT), with
-  an app shell (header, user menu, home page, footer, not-found page). Every page is built from
+  an app shell (a header on public pages; with accounts, a sidebar with the navigation, organisation
+  switcher and user menu, and a drawer on phones), a `Page` frame with tabs for sub-pages, a home
+  page, footer and not-found page. Every page is built from
   shadcn/ui components (they're the app's own files, in `components/ui`) and the theme's
-  colours, with **dark mode** that follows the operating system, or the choice in the footer.
+  colours, with **dark mode** that follows the operating system, or the person's own choice.
 * **React Router** (framework mode, as a single-page app) with real URLs; with accounts,
   signed-out users are sent to `/login` and back to the page they wanted.
 * **Pre-rendered public pages:** the home page is real HTML at build time, so search engines and
@@ -6278,9 +6477,9 @@ mode, or the choice in the footer.
   `AccountDeleted` message each feature handles).
 * **Profile pictures:** upload one in Settings (cropped and resized in the browser, so the server
   needs no image library), else their initials (or their Gravatar, if you turn it on);
-  shown in the header, member lists and the admin page. With `saas`, owners and admins
+  shown in the sidebar, member lists and the admin page. With `saas`, owners and admins
   set the organisation's logo, shown in the switcher.
-* **Notifications:** a list under a bell in the header (Todo reminders, and with `saas` people
+* **Notifications:** a list under a bell in the sidebar (Todo reminders, and with `saas` people
   joining an organisation you manage), pushed live over SignalR and emailed through the outbox,
   with email choices in Settings and a one-click unsubscribe link (RFC 8058) that needs no login.
 * **Download your data:** everything stored about the user as one JSON file, to go with account
@@ -6309,7 +6508,7 @@ mode, or the choice in the footer.
   through messages, and Marten's (or Wolverine's EF Core) conjoined tenancy keeps each
   organisation's data apart, with no filters to forget in endpoints.
 * **Every account gets its own organisation;** users create more, are invited into others, and
-  switch between them in the header. Removing a member takes effect at once.
+  switch between them at the top of the sidebar. Removing a member takes effect at once.
 * **Roles:** Owner, Admin and Member, with at least one owner always.
 * **Invitations by email:** existing users accept after logging in; new users create their
   account from the link, which confirms their email. Invitations are limited per user and per
@@ -6495,7 +6694,7 @@ git init && git add -A && git commit -m "Generated from LibreSharp.Templates.Saa
 | To | Run |
 |---|---|
 | Update the template to the latest version | `dotnet new update` |
-| Install a specific version | `dotnet new install LibreSharp.Templates.SaasStarter@0.10.0` |
+| Install a specific version | `dotnet new install LibreSharp.Templates.SaasStarter@0.10.1` |
 | See the template's options | `dotnet new saas-starter --help` |
 | Uninstall it | `dotnet new uninstall LibreSharp.Templates.SaasStarter` |
 
@@ -6773,7 +6972,7 @@ Reviewed for v0.10.0 (November 2026), against ASVS 5.0.0.
 | 7.4.1 | Terminated sessions can't be used | Met | Signing out revokes the refresh token; the access token expires within `Jwt:AccessTokenLifetimeMinutes` (15). |
 | 7.4.2 | Sessions end when an account is disabled or deleted | Met | Locking or deleting an account revokes its refresh tokens, and a locked account can't refresh. |
 | 7.4.3 | Option to end other sessions after changing a factor | Met | Changing or resetting the password ends every other session; Settings can end the rest at any time. |
-| 7.4.4 | Sign out visible on every signed-in page | Met | In the header's account menu. |
+| 7.4.4 | Sign out visible on every signed-in page | Met | In the sidebar's account menu (the top bar's, on narrow screens). |
 | 7.4.5 | Admins can end a user's sessions | Met | The back office's "End sessions". |
 | 7.5.1 | Re-authentication before changing what recovers the account | Met | Changing the email needs the password and, with two-factor on, a code. Turning two-factor off needs a code. |
 | 7.5.2 | Users can view and end their sessions | Partly | Settings lists sessions and ends any or all. It doesn't ask for the password again first. |

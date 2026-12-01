@@ -30,6 +30,7 @@ Leave an option out to take its default. `dotnet new saas-starter --help` lists 
 | [`--Persistence`](#persistence) (`-P`) | `marten`, `efcore` | `marten` | How data is stored in PostgreSQL |
 | [`--IncludeTests`](#includetests) (`-I`) | `true`, `false` | `true` | The API and end-to-end tests |
 | [`--Aspire`](#aspire) (`-As`) | `true`, `false` | `false` | An Aspire AppHost that starts everything for development |
+| [`--DisplayName`](#displayname) (`-D`) | text | the `-n` name | The name people see |
 
 `-n` gives the app's name, used for its solution, project, namespaces and container image (a C#
 name, such as `MyApp` or `Acme.Crm`; the current folder's name if you leave it out). `-o` says
@@ -121,6 +122,14 @@ With `true`, the app also has `src/ApiHost.AppHost`, an [Aspire](https://aspire.
 and opens a dashboard with their logs, traces and metrics. It's for development only; production is
 unchanged. Without it, `docker compose up -d` and two terminals do the same
 ([run it](./overview.md#run-it), [with Aspire](./how-to/run-with-aspire.md)).
+
+## The name people see: `--DisplayName` {#displayname}
+
+`-n` must be a C# name, so `-n HairyNotes` would show "HairyNotes" everywhere people see the app's
+name. `--DisplayName "Hairy Notes"` sets that name instead: page titles, the header and sidebar,
+the link-preview tags, the name authenticator apps show (`Accounts:TwoFactorIssuer`)
+and, in development, the email sender (`Email:Smtp:From`; set yours for production). In the code
+it's `appName` in `src/Client/src/components/PageMeta.tsx`. Leave it out to use the `-n` name.
 
 ## After generating
 

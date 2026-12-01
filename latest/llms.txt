@@ -54,11 +54,13 @@ A dotnet new template with organisations, billing, accounts and a back office, o
 ### Upgrading
 
 - [Upgrading an app](/saas-starter/latest/upgrading.md)
+- [Upgrading to v0.10.1](/saas-starter/latest/upgrading/v0.10.1.md)
 - [Upgrading to v0.10.0](/saas-starter/latest/upgrading/v0.10.0.md)
 
 ### Release notes
 
 - [Release notes](/saas-starter/latest/releases.md)
+- [v0.10.1](/saas-starter/latest/releases/v0.10.1.md)
 - [v0.10.0](/saas-starter/latest/releases/v0.10.0.md)
 - [v0.9.0](/saas-starter/latest/releases/v0.9.0.md)
 - [v0.8.0](/saas-starter/latest/releases/v0.8.0.md)

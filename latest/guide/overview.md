@@ -88,12 +88,12 @@ src/Client/src/
   root.tsx, App.tsx       The HTML document (with the description and link-preview tags), and the page frame
   routes.ts, routes/      Each URL and the route module for its page, with the page's title
   pages.ts                Every page's path, and which are public: pre-rendered, and in sitemap.xml
-  components/             Layout (header, navigation, footer), home page, not-found page
+  components/             Layout (header or sidebar, navigation, footer), Page, home and not-found pages
   features/todos/         Todo page, TanStack Query hooks, SignalR hook (useTodoRealtime)
   features/auth/          Login, register, email confirmation and password reset pages, route guards                           (With accounts)
-  features/account/       Settings page and the header's user menu                                                             (With accounts)
+  features/account/       Settings page, the sidebar's navigation and user menu                                                (With accounts)
   features/admin/         Admin page (/admin): users, roles, locks and invitations                                             (With accounts)
-  features/organisations/ The organisation switcher, /organisation (members, invitations) and /join                            (With organisations)
+  features/organisations/ The organisation switcher, /organisation and its tabs (general, members, billing), and /join         (With organisations)
   lib/api/                Typed API client generated from the OpenAPI document
   test/                   Unit test setup: the fake API (MSW) and render helpers
 docs/                       Documentation and how-to guides

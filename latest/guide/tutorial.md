@@ -877,6 +877,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Page } from '../../components/Page'
 import { useRealtime } from '../../lib/realtime'
 import { contactKeys, useAddContact, useContacts, useDeleteContact } from './contactQueries'
 
@@ -911,9 +912,7 @@ export function ContactsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl px-6 py-10">
-      <h1 className="mb-4 text-2xl font-semibold">Contacts</h1>
-
+    <Page title="Contacts">
       <form onSubmit={add} className="mb-4 flex flex-wrap gap-2">
         <Input className="flex-1" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" />
         <Input className="flex-1" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email (optional)" />
@@ -958,7 +957,7 @@ export function ContactsPage() {
           ))}
         </ul>
       )}
-    </div>
+    </Page>
   )
 }
 ```
@@ -1005,14 +1004,25 @@ as it's for signed-in use:
   { path: '/contacts', index: false },
 ```
 
-Finally, link to it from the header.
+Finally, link to it from the navigation.
 
 ::: info With accounts
-The signed-in links are in `src/Client/src/features/account/AccountNavigation.tsx`:
+The signed-in links are in the sidebar, set in `src/Client/src/features/account/AccountNavigation.tsx`.
+The app's own pages go in its first group, next to the Todos, each with an icon from
+[Lucide](https://lucide.dev/icons):
 
 ```tsx
-      <NavItem to="/todos">Todos</NavItem>
-      <NavItem to="/contacts">Contacts</NavItem>
+  ListChecksIcon,
+  ContactIcon,
+```
+
+```tsx
+        <NavItem to="/todos" icon={ListChecksIcon}>
+          Todos
+        </NavItem>
+        <NavItem to="/contacts" icon={ContactIcon}>
+          Contacts
+        </NavItem>
 ```
 
 :::

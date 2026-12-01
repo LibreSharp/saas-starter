@@ -213,7 +213,7 @@ Reviewed for v0.10.0 (November 2026), against ASVS 5.0.0.
 | 7.4.1 | Terminated sessions can't be used | Met | Signing out revokes the refresh token; the access token expires within `Jwt:AccessTokenLifetimeMinutes` (15). |
 | 7.4.2 | Sessions end when an account is disabled or deleted | Met | Locking or deleting an account revokes its refresh tokens, and a locked account can't refresh. |
 | 7.4.3 | Option to end other sessions after changing a factor | Met | Changing or resetting the password ends every other session; Settings can end the rest at any time. |
-| 7.4.4 | Sign out visible on every signed-in page | Met | In the header's account menu. |
+| 7.4.4 | Sign out visible on every signed-in page | Met | In the sidebar's account menu (the top bar's, on narrow screens). |
 | 7.4.5 | Admins can end a user's sessions | Met | The back office's "End sessions". |
 | 7.5.1 | Re-authentication before changing what recovers the account | Met | Changing the email needs the password and, with two-factor on, a code. Turning two-factor off needs a code. |
 | 7.5.2 | Users can view and end their sessions | Partly | Settings lists sessions and ends any or all. It doesn't ask for the password again first. |

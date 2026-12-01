@@ -155,8 +155,10 @@ every query and every row, so a forgotten filter can't leak another organisation
 
 * **Routes.** React Router in framework mode, as a single-page app with no rendering server.
   `src/Client/src/routes.ts` maps each URL to a route module in `routes/`, which default-exports
-  the page. `root.tsx` is the HTML document, and `App.tsx` the frame around every page (header,
-  navigation, footer, in `components/Layout.tsx`). Each page's code loads when it's first visited,
+  the page. `root.tsx` is the HTML document, and `App.tsx` the frame around every page (in
+  `components/Layout.tsx`: a header for public pages, and, with accounts, a sidebar for signed-in
+  ones; each page inside uses `components/Page.tsx` for its heading and width). Each page's code
+  loads when it's first visited,
   so the first page view downloads less JavaScript.
 * **Pre-rendered public pages.** The build renders the public pages (the home page, by default)
   into real HTML, so search engines and link previews see their content without running

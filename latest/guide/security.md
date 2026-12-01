@@ -150,7 +150,7 @@ themselves (the theme), which needs no consent either:
 | `__Secure-refresh_token` | HttpOnly cookie, sent only to `/api` | Keeps the user signed in: it's the session |
 | `__Secure-known_device` | HttpOnly cookie, sent only to `/api/auth`, encrypted | Recognises a device that signed in before, for the "new sign-in" email: a security measure |
 | `auth.signedIn` | `localStorage`, `1` or absent | Saves a request on page loads when nobody is signed in |
-| `theme` | `localStorage`, `light`, `dark` or absent | Remembers the theme the person picked in the footer |
+| `theme` | `localStorage`, `light`, `dark` or absent | Remembers the theme the person picked (in the footer, or in Settings) |
 | `.AspNetCore.Correlation.*` | Cookie, during Google or GitHub sign-in only | Protects that sign-in against forgery |
 
 Nothing loads from another site (the fonts are served by the app), and Gravatar is off by

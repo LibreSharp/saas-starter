@@ -40,7 +40,7 @@ services:
   #   docker compose --profile storage up -d
   # then run the API with the settings in docs/file-storage.md#trying-each-provider-locally.
   seaweedfs:
-    image: chrislusf/seaweedfs:4.55
+    image: chrislusf/seaweedfs:4.56
     profiles: [storage]
     command: ["mini", "-dir=/data"]
     environment:

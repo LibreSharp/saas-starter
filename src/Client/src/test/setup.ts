@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll } from 'vitest'
+import '../lib/i18n'
 import { setTokens } from '../lib/api/authTokens'
 import { server } from './server'
 

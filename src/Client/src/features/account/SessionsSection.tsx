@@ -6,6 +6,7 @@ import { Section } from '../../components/Section'
 import { timeAgo } from '../../lib/timeAgo'
 import { describeDevice } from '../../lib/userAgent'
 import { useSessions, useSignOutSession } from './accountQueries'
+import { formatDateTime } from '@/lib/format'
 
 const description =
   'Where you’re signed in. Sign out a device you don’t recognise, or one you no longer use; it stops working within a few minutes.'
@@ -16,7 +17,7 @@ const shownAtFirst = 3
 // A time in words ("5 minutes ago"), with the exact time on hover.
 function When({ at }: { at: string }) {
   return (
-    <time dateTime={at} title={new Date(at).toLocaleString()}>
+    <time dateTime={at} title={formatDateTime(at)}>
       {timeAgo(at)}
     </time>
   )

@@ -4,6 +4,7 @@ import { ErrorText } from '../../components/Messages'
 import { Section } from '../../components/Section'
 import { useAuditLog } from './adminQueries'
 import { Pager } from './Pager'
+import { formatDateTime } from '@/lib/format'
 
 // /admin/audit: every admin action, newest first. targetId: only those about one user,
 // organisation or feature (as on an organisation's page).
@@ -34,7 +35,7 @@ export function AuditLog({ targetId, title = 'Audit log' }: { targetId?: string;
               <TableBody>
                 {audit.data.entries.map((entry) => (
                   <TableRow key={entry.id}>
-                    <TableCell className="whitespace-nowrap">{entry.at && new Date(entry.at).toLocaleString()}</TableCell>
+                    <TableCell className="whitespace-nowrap">{entry.at && formatDateTime(entry.at)}</TableCell>
                     <TableCell>{entry.actorEmail}</TableCell>
                     <TableCell className="font-mono text-xs">{entry.action}</TableCell>
                     <TableCell className="whitespace-normal">{entry.details}</TableCell>

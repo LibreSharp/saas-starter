@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { isRouteErrorResponse, Links, Meta, Scripts, ScrollRestoration } from 'react-router'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { App } from './App'
 import { appName } from './components/PageMeta'
 import { Button } from './components/ui/button'
+import { chooseLanguage } from './lib/i18n'
 import { queryClient } from './lib/queryClient'
 import { themeScript } from './lib/theme'
 import './index.css'
@@ -43,6 +44,10 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 export default function Root() {
+  // After the first render, so it matches the pre-rendered English HTML (lib/i18n.ts).
+  useEffect(() => {
+    void chooseLanguage()
+  }, [])
   return (
     <QueryClientProvider client={queryClient}>
       <App />

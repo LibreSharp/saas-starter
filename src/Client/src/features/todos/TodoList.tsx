@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Page } from '../../components/Page'
+import { formatDateTime } from '@/lib/format'
 
 // "Remind me" choices, in minutes.
 const reminderChoices = [
@@ -75,7 +76,7 @@ export function TodoList({ remindersEnabled = true, reminderUpsell, notice, onRe
 
       {remindTodo.isSuccess && (
         <p role="status" className="mb-4 text-sm text-muted-foreground">
-          Reminder set for {new Date(remindTodo.data.remindAt).toLocaleString()}.
+          Reminder set for {formatDateTime(remindTodo.data.remindAt)}.
         </p>
       )}
       {remindTodo.error && (

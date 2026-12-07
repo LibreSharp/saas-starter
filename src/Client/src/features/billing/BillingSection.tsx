@@ -7,6 +7,7 @@ import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
 import { daysLeft, useBilling, useCheckout, usePortal } from './billingQueries'
 import { formatLimit, formatPrice, planCatalogue } from './plans'
+import { formatDate, formatNumber } from '@/lib/format'
 
 const statusText: Record<string, string> = {
   Trial: 'Trial',
@@ -41,7 +42,7 @@ export function BillingSection() {
               </p>
             )}
             {status === 'PastDue' && <p className="text-sm text-muted-foreground">Update your payment details to keep this plan.</p>}
-            {cancelAtPeriodEnd && <p className="text-sm text-muted-foreground">Cancelled: ends on {new Date(periodEnd).toLocaleDateString()}.</p>}
+            {cancelAtPeriodEnd && <p className="text-sm text-muted-foreground">Cancelled: ends on {formatDate(periodEnd)}.</p>}
           </div>
           {backFromCheckout && (
             <Notice>{subscribed ? `Thank you: you're on the ${planName} plan.` : 'Thank you. Your plan changes as soon as the payment is confirmed…'}</Notice>
@@ -63,7 +64,7 @@ export function BillingSection() {
                 <div className="flex justify-between gap-4">
                   <span>{limit.description}</span>
                   <span className={cn('tabular-nums', limit.reached ? 'text-destructive' : limit.nearLimit ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground')}>
-                    {used.toLocaleString()} of {formatLimit(limit.limit)}
+                    {formatNumber(used)} of {formatLimit(limit.limit)}
                   </span>
                 </div>
                 {max !== null && max > 0 && (

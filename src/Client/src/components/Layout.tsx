@@ -1,11 +1,13 @@
 import { useState, type ComponentType, type ReactNode } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { MenuIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { CookieConsent, CookieSettingsLink } from '../features/consent/CookieConsent'
 import { LegalLinks } from '../features/legal/LegalLinks'
+import { LanguageSelect } from './LanguageSelect'
 import { ThemeSelect } from './ThemeSelect'
 import { appName, PageMeta } from './PageMeta'
 
@@ -97,17 +99,18 @@ export function AppShell({ top, nav, account }: { top?: ReactNode; nav: ReactNod
 // The navigation on narrow screens: a menu button opening it in a panel from the left, closed
 // again when a link in it is followed.
 function MobileNavigation({ nav }: { nav: ReactNode }) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon-sm" className="md:hidden" aria-label="Menu">
+        <Button variant="ghost" size="icon-sm" className="md:hidden" aria-label={t('common.menu')}>
           <MenuIcon aria-hidden="true" />
         </Button>
       </SheetTrigger>
       <SheetContent className="p-3">
-        <SheetTitle className="sr-only">Menu</SheetTitle>
-        <SheetDescription className="sr-only">The app's pages</SheetDescription>
+        <SheetTitle className="sr-only">{t('common.menu')}</SheetTitle>
+        <SheetDescription className="sr-only">{t('common.menuDescription')}</SheetDescription>
         <div className="flex h-10 items-center pr-8">
           <AppName />
         </div>
@@ -135,6 +138,7 @@ function AppName() {
 
 // What every page sits in: the page's <title>, the skip link and the cookie banner.
 function Frame({ className, children }: { className?: string; children: ReactNode }) {
+  const { t } = useTranslation()
   return (
     <div className={cn('flex min-h-screen flex-col bg-muted/40', className)}>
       <PageMeta />
@@ -148,7 +152,7 @@ function Frame({ className, children }: { className?: string; children: ReactNod
         }}
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow focus:ring-2 focus:ring-ring"
       >
-        Skip to content
+        {t('common.skipToContent')}
       </a>
       {children}
       <CookieConsent />
@@ -163,15 +167,17 @@ const year = new Date().getFullYear()
 // people choose it in Settings, where it's saved to their account).
 //   plain: no band of its own (inside the app, under the page).
 function Footer({ className, theme, plain }: { className?: string; theme?: boolean; plain?: boolean }) {
+  const { t } = useTranslation()
   return (
     <footer className={cn(!plain && 'border-t bg-background')}>
       <div className={cn('flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4 text-sm text-muted-foreground', className)}>
         <span>
-          © {year} {appName}
+          {t('footer.copyright', { year, appName })}
         </span>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <LegalLinks />
           <CookieSettingsLink />
+          <LanguageSelect />
           {theme && <ThemeSelect />}
         </div>
       </div>

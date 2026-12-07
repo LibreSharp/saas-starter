@@ -5,6 +5,7 @@ import { ErrorText, Notice } from '../../components/Messages'
 import { Section } from '../../components/Section'
 import { useDiscardMessages, useFailedMessages, useReplayMessages } from './adminQueries'
 import { Pager } from './Pager'
+import { formatDateTime } from '@/lib/format'
 
 // The message type's own name, without its namespace: "ApiHost.Billing.Payments.PaymentEventReceived" -> "PaymentEventReceived".
 const shortName = (type: string) => type.split(/[.+]/).pop() ?? type
@@ -38,7 +39,7 @@ export function FailedMessagesPage() {
                       {message.exceptionType && shortName(message.exceptionType)}: {message.exceptionMessage}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      Failed {new Date(message.failedAt ?? message.sentAt).toLocaleString()}
+                      Failed {formatDateTime(message.failedAt ?? message.sentAt)}
                     </div>
                   </div>
                   <div className="flex gap-2">

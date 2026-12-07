@@ -8,6 +8,7 @@ import { OrganisationAvatar } from '../account/UserAvatar'
 import { Section } from '../../components/Section'
 import { useAdminOrganisations } from './backOfficeQueries'
 import { Pager } from './Pager'
+import { formatDate } from '@/lib/format'
 
 // /admin/organisations: every organisation, by name, with its plan.
 export function OrganisationsPage() {
@@ -59,7 +60,7 @@ export function OrganisationsPage() {
                     {organisation.planName} <span className="text-muted-foreground">· {organisation.status}</span>
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{organisation.members}</TableCell>
-                  <TableCell>{new Date(organisation.createdAt).toLocaleDateString()}</TableCell>
+                  <TableCell>{formatDate(organisation.createdAt)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

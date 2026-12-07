@@ -9,6 +9,7 @@ import { LegalDocuments } from '../legal/LegalLinks'
 import { useLegalOptions } from '../legal/legalQueries'
 import { useAuthOptions } from '../auth/authQueries'
 import { usePreferences, useSaveProductNews } from './accountQueries'
+import { formatDate } from '@/lib/format'
 
 // Settings: the theme, the cookie choice, product news and the accepted terms. The cookie choice and
 // terms are also in the footer and the terms prompt; saving them to the account is
@@ -79,7 +80,7 @@ function ProductNewsPreference() {
         <label htmlFor={id}>
           <span className="block">Send me product news</span>
           <span className="text-muted-foreground">
-            New features and offers, by email. {choice && `Changed on ${new Date(choice.chosenAt).toLocaleDateString()}.`}
+            New features and offers, by email. {choice && `Changed on ${formatDate(choice.chosenAt)}.`}
           </span>
         </label>
       </div>
@@ -105,7 +106,7 @@ function AcceptedTerms({ termsUrl, privacyUrl }: { termsUrl: string | null; priv
       <span className="text-muted-foreground">
         {accepted ? (
           <>
-            You accepted {documents} on {new Date(accepted.acceptedAt).toLocaleDateString()}.
+            You accepted {documents} on {formatDate(accepted.acceptedAt)}.
           </>
         ) : (
           <>See {documents}.</>

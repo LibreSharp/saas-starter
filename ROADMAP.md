@@ -64,7 +64,8 @@ almost nothing: it's the promise, made once those releases have shown that the u
 What apps outside English-speaking countries need from the start, and the Critter Stack's next
 major versions. If translations turn out large, they become v0.12.0 on their own.
 
-- [ ] **Translations,** in the client (react-i18next) and the server (emails and notifications in
+- [ ] **Translations,** (started: react-i18next, `locales/en.json`, the language switch and
+      locale-aware dates are in; moving the pages' text into `en.json` is left) in the client (react-i18next) and the server (emails and notifications in
       the recipient's language and time zone), under "Wanted by apps". Moving every string of
       the UI into resource files after 1.0 would make one huge patch for every app; done before,
       apps start that way.
@@ -81,6 +82,8 @@ without being rewritten. Nothing new goes in; fixes only.
 - [ ] **A real app in production on the template,** upgraded from v0.9.0 through v0.11.0 (or
       later) with `upgrade-patch.sh` and the guides. The principle that items come from real use
       applies to 1.0 too: it's the evidence that the upgrade path works outside this repository.
+      Started: `upgrade-patch.sh` has upgraded Hairy Notes (the test app) and it worked; what's
+      left is the app in production, and an upgrade across v0.11.0.
 - [ ] **What "stable" means, written down** (`docs/versioning.md`): semantic versioning for the
       template; what counts as a breaking change (setting names, endpoints and their bodies,
       message names, the folders and types the docs tell apps to use, database migrations); and

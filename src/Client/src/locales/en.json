@@ -1,0 +1,24 @@
+{
+  "common": {
+    "skipToContent": "Skip to content",
+    "menu": "Menu",
+    "menuDescription": "The app's pages",
+    "pageNotFound": "Page not found",
+    "goHome": "Go to the home page"
+  },
+  "footer": {
+    "copyright": "© {{year}} {{appName}}"
+  },
+  "theme": {
+    "label": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "time": {
+    "justNow": "just now"
+  }
+}

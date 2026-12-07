@@ -31,6 +31,7 @@ import { DownloadDataSection } from '../notifications/DownloadDataSection'
 import { EmailPreferencesSection } from '../notifications/EmailPreferencesSection'
 import { Reveal, RevealActions } from '../../components/Reveal'
 import { SuccessText } from '../../components/Messages'
+import { formatDate } from '@/lib/format'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -230,7 +231,7 @@ function PasskeyRow({ passkey }: { passkey: { id: string; name: string; createdA
         {name === null ? (
           <span className="flex-1">
             {passkey.name}{' '}
-            <span className="text-muted-foreground">· added {new Date(passkey.createdAt).toLocaleDateString()}</span>
+            <span className="text-muted-foreground">· added {formatDate(passkey.createdAt)}</span>
           </span>
         ) : (
           <Input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} className="flex-1" />

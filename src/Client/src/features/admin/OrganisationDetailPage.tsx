@@ -15,10 +15,11 @@ import { formatLimit, formatPrice, planCatalogue } from '../billing/plans'
 import { AuditLog } from './AuditLogPage'
 import { useAdminOrganisation, useDeleteOrganisation, useGrantPlan, useSaveNotes, useSetFeature, useSuspend } from './backOfficeQueries'
 import { OverrideSelect } from './OverrideSelect'
+import { formatDate, formatNumber } from '@/lib/format'
 
 type Detail = components['schemas']['AdminOrganisationDetail']
 
-const day = (date: string | null | undefined) => (date ? new Date(date).toLocaleDateString() : '')
+const day = (date: string | null | undefined) => (date ? formatDate(date) : '')
 
 // /admin/organisations/:id: one organisation, and supporting it.
 export function OrganisationDetailPage() {
@@ -142,7 +143,7 @@ function UsageSection({ organisation }: { organisation: Detail }) {
           <li key={limit.name} className="flex justify-between">
             <span>{limit.description}</span>
             <span className={limit.reached ? 'text-destructive' : 'text-muted-foreground'}>
-              {Number(limit.used).toLocaleString()} of {formatLimit(limit.limit)}
+              {formatNumber(Number(limit.used))} of {formatLimit(limit.limit)}
             </span>
           </li>
         ))}

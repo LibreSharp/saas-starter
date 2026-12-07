@@ -3,6 +3,7 @@ import { api, refreshTokens } from '../../lib/api/client'
 import { setTokens } from '../../lib/api/authTokens'
 import { problemMessage } from '../../lib/api/problemDetails'
 import { addPasskey, passkeysSupported } from '../../lib/passkeys'
+import i18n from '@/lib/i18n'
 
 export const accountKeys = {
   me: ['me'] as const,
@@ -19,7 +20,7 @@ export function useMe() {
     queryKey: accountKeys.me,
     queryFn: async () => {
       const { data, response } = await api.GET('/api/auth/me')
-      if (!response.ok || !data) throw new Error('Could not load your account.')
+      if (!response.ok || !data) throw new Error(i18n.t('errors.couldNotLoadYourAccount'))
       return data
     },
   })
@@ -31,7 +32,7 @@ export function usePreferences() {
     queryKey: accountKeys.preferences,
     queryFn: async () => {
       const { data, response } = await api.GET('/api/account/preferences')
-      if (!response.ok || !data) throw new Error('Could not load your preferences.')
+      if (!response.ok || !data) throw new Error(i18n.t('errors.couldNotLoadYourPreferences'))
       return data
     },
   })
@@ -45,7 +46,7 @@ export function useUpdateProfile() {
   return useMutation({
     mutationFn: async (profile: { email: string; displayName: string | null; currentPassword?: string; twoFactorCode?: string }) => {
       const { data, error, response } = await api.PUT('/api/account/profile', { body: profile })
-      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not save your profile.'))
+      if (!response.ok || !data) throw new Error(problemMessage(error, i18n.t('errors.couldNotSaveYourProfile')))
       return data
     },
     onSuccess: ({ profile }) => queryClient.setQueryData(accountKeys.me, profile),
@@ -63,7 +64,7 @@ export function useUploadPicture() {
         bodySerializer: () => picture,
         headers: { 'Content-Type': picture.type },
       })
-      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not save your picture.'))
+      if (!response.ok || !data) throw new Error(problemMessage(error, i18n.t('errors.couldNotSaveYourPicture')))
       return data
     },
     onSuccess: (profile) => queryClient.setQueryData(accountKeys.me, profile),
@@ -75,7 +76,7 @@ export function useRemovePicture() {
   return useMutation({
     mutationFn: async () => {
       const { data, error, response } = await api.DELETE('/api/account/picture')
-      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not remove your picture.'))
+      if (!response.ok || !data) throw new Error(problemMessage(error, i18n.t('errors.couldNotRemoveYourPicture')))
       return data
     },
     onSuccess: (profile) => queryClient.setQueryData(accountKeys.me, profile),
@@ -86,7 +87,7 @@ export function useChangePassword() {
   return useMutation({
     mutationFn: async (passwords: { currentPassword: string; newPassword: string }) => {
       const { data, error, response } = await api.POST('/api/account/password', { body: passwords })
-      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not change your password.'))
+      if (!response.ok || !data) throw new Error(problemMessage(error, i18n.t('errors.couldNotChangeYourPassword')))
       return data
     },
     // Every other session is signed out; this one continues with the new tokens.
@@ -101,7 +102,7 @@ export function useDeleteAccount() {
       const { error, response } = await api.POST('/api/account/delete', {
         body: { password: confirmation.password ?? null, twoFactorCode: confirmation.twoFactorCode ?? null },
       })
-      if (!response.ok) throw new Error(problemMessage(error, 'Could not delete your account.'))
+      if (!response.ok) throw new Error(problemMessage(error, i18n.t('errors.couldNotDeleteYourAccount')))
     },
   })
 }
@@ -112,7 +113,7 @@ export function useSaveProductNews() {
   return useMutation({
     mutationFn: async (subscribed: boolean) => {
       const { data, error, response } = await api.PUT('/api/account/product-news', { body: { subscribed } })
-      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not save your choice.'))
+      if (!response.ok || !data) throw new Error(problemMessage(error, i18n.t('errors.couldNotSaveYourChoice')))
       return data
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: accountKeys.preferences }),
@@ -125,7 +126,7 @@ export function useExternalLogins() {
     queryKey: accountKeys.externalLogins,
     queryFn: async () => {
       const { data, response } = await api.GET('/api/account/external-logins')
-      if (!response.ok || !data) throw new Error('Could not load your sign-in methods.')
+      if (!response.ok || !data) throw new Error(i18n.t('errors.couldNotLoadYourSignInMethods'))
       return data
     },
   })
@@ -138,7 +139,7 @@ export function useRemoveExternalLogin() {
       const { error, response } = await api.DELETE('/api/account/external-logins/{provider}', {
         params: { path: { provider } },
       })
-      if (!response.ok) throw new Error(problemMessage(error, 'Could not remove it.'))
+      if (!response.ok) throw new Error(problemMessage(error, i18n.t('errors.couldNotRemoveIt')))
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: accountKeys.externalLogins }),
   })
@@ -149,7 +150,7 @@ export function useRemoveExternalLogin() {
 // browser back to /settings/security#linked=... or /settings/security#error=...
 export async function startLinkingExternalLogin(provider: string) {
   const { data } = await api.POST('/api/account/external-logins/link-ticket')
-  if (!data) throw new Error('Could not start linking.')
+  if (!data) throw new Error(i18n.t('errors.couldNotStartLinking'))
   window.location.assign(`/api/auth/external/${encodeURIComponent(provider)}?link=${encodeURIComponent(data.ticket)}`)
 }
 
@@ -159,7 +160,7 @@ export function usePasskeys() {
     queryKey: accountKeys.passkeys,
     queryFn: async () => {
       const { data, response } = await api.GET('/api/account/passkeys')
-      if (!response.ok || !data) throw new Error('Could not load your passkeys.')
+      if (!response.ok || !data) throw new Error(i18n.t('errors.couldNotLoadYourPasskeys'))
       return data
     },
     // Settings hides passkeys where the browser can't use them.
@@ -180,7 +181,7 @@ export function useRenamePasskey() {
   return useMutation({
     mutationFn: async ({ id, name }: { id: string; name: string }) => {
       const { error, response } = await api.PUT('/api/account/passkeys/{id}', { params: { path: { id } }, body: { name } })
-      if (!response.ok) throw new Error(problemMessage(error, 'Could not rename the passkey.'))
+      if (!response.ok) throw new Error(problemMessage(error, i18n.t('errors.couldNotRenameThePasskey')))
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: accountKeys.passkeys }),
   })
@@ -191,7 +192,7 @@ export function useRemovePasskey() {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error, response } = await api.DELETE('/api/account/passkeys/{id}', { params: { path: { id } } })
-      if (!response.ok) throw new Error(problemMessage(error, 'Could not remove the passkey.'))
+      if (!response.ok) throw new Error(problemMessage(error, i18n.t('errors.couldNotRemoveThePasskey')))
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: accountKeys.passkeys }),
   })
@@ -205,7 +206,7 @@ export function useTwoFactor() {
     queryKey: accountKeys.twoFactor,
     queryFn: async () => {
       const { data, response } = await api.GET('/api/account/two-factor')
-      if (!response.ok || !data) throw new Error('Could not load your two-factor settings.')
+      if (!response.ok || !data) throw new Error(i18n.t('errors.couldNotLoadYourTwoFactorSettings'))
       // The API describes integers as number or string; it sends numbers.
       return { enabled: data.enabled, recoveryCodesLeft: Number(data.recoveryCodesLeft), neededForBackOffice: data.neededForBackOffice }
     },
@@ -217,7 +218,7 @@ export function useStartTwoFactorSetup() {
   return useMutation({
     mutationFn: async () => {
       const { data, error, response } = await api.POST('/api/account/two-factor/setup')
-      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not start the setup.'))
+      if (!response.ok || !data) throw new Error(problemMessage(error, i18n.t('errors.couldNotStartTheSetup')))
       return data
     },
   })
@@ -230,7 +231,7 @@ export function useTwoFactorCodes(action: 'enable' | 'recovery-codes') {
   return useMutation({
     mutationFn: async (code: string) => {
       const { data, error, response } = await api.POST(`/api/account/two-factor/${action}`, { body: { code } })
-      if (!response.ok || !data) throw new Error(problemMessage(error, "That code didn't work."))
+      if (!response.ok || !data) throw new Error(problemMessage(error, i18n.t('errors.thatCodeDidntWork')))
       return data.recoveryCodes
     },
     onSettled: async () => {
@@ -246,7 +247,7 @@ export function useDisableTwoFactor() {
   return useMutation({
     mutationFn: async (code: string) => {
       const { error, response } = await api.POST('/api/account/two-factor/disable', { body: { code } })
-      if (!response.ok) throw new Error(problemMessage(error, "That code didn't work."))
+      if (!response.ok) throw new Error(problemMessage(error, i18n.t('errors.thatCodeDidntWork')))
     },
     onSettled: async () => {
       await refreshTokens()
@@ -262,7 +263,7 @@ export function useSessions() {
     queryKey: accountKeys.sessions,
     queryFn: async () => {
       const { data, response } = await api.GET('/api/account/sessions')
-      if (!response.ok || !data) throw new Error('Could not load your sessions.')
+      if (!response.ok || !data) throw new Error(i18n.t('errors.couldNotLoadYourSessions'))
       return data
     },
   })
@@ -277,7 +278,7 @@ export function useSignOutSession() {
         id === 'others'
           ? await api.POST('/api/account/sessions/sign-out-others')
           : await api.DELETE('/api/account/sessions/{id}', { params: { path: { id } } })
-      if (!response.ok) throw new Error(problemMessage(error, 'Could not sign out that session.'))
+      if (!response.ok) throw new Error(problemMessage(error, i18n.t('errors.couldNotSignOutThatSession')))
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: accountKeys.sessions }),
   })

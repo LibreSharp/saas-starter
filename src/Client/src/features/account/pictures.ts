@@ -1,3 +1,5 @@
+import i18n from '@/lib/i18n'
+
 // Profile pictures and organisation logos are cropped and resized here, in the browser, before
 // they're uploaded, so the server needs no image library: it only checks that what arrives is a
 // small PNG, JPEG or WebP picture (Pictures/ImageFiles.cs).
@@ -11,7 +13,7 @@ export async function preparePicture(file: File): Promise<Blob> {
   try {
     bitmap = await createImageBitmap(file)
   } catch {
-    throw new Error('That file isn’t a picture this browser can open. Try a PNG, JPEG or WebP.')
+    throw new Error(i18n.t('errors.thatFileIsntAPictureThisBrowser'))
   }
 
   const side = Math.min(bitmap.width, bitmap.height)
@@ -19,7 +21,7 @@ export async function preparePicture(file: File): Promise<Blob> {
   canvas.width = pictureSize
   canvas.height = pictureSize
   const context = canvas.getContext('2d')
-  if (!context) throw new Error('This browser can’t resize pictures.')
+  if (!context) throw new Error(i18n.t('errors.thisBrowserCantResizePictures'))
   context.imageSmoothingQuality = 'high'
   context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, pictureSize, pictureSize)
   bitmap.close()
@@ -34,7 +36,7 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality?: number): Prom
 }
 
 function fail(): never {
-  throw new Error('This browser can’t resize pictures.')
+  throw new Error(i18n.t('errors.thisBrowserCantResizePictures'))
 }
 
 // The address of someone's Gravatar (https://gravatar.com): the SHA-256 hash of their trimmed,

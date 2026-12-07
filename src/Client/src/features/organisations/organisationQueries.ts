@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, refreshTokens } from '../../lib/api/client'
 import { getTokens, setTokens } from '../../lib/api/authTokens'
 import { problemMessage } from '../../lib/api/problemDetails'
+import i18n from '@/lib/i18n'
 
 export const roles = ['Owner', 'Admin', 'Member'] as const
 export type OrganisationRole = (typeof roles)[number]
@@ -23,7 +24,7 @@ export function useOrganisations() {
     queryKey: organisationKeys.mine,
     queryFn: async () => {
       const { data, response } = await api.GET('/api/organisations')
-      if (!response.ok || !data) throw new Error('Could not load your organisations.')
+      if (!response.ok || !data) throw new Error(i18n.t('errors.couldNotLoadYourOrganisations'))
       return data
     },
   })
@@ -34,7 +35,7 @@ export function useCurrentOrganisation() {
     queryKey: organisationKeys.current,
     queryFn: async () => {
       const { data, response } = await api.GET('/api/organisation')
-      if (!response.ok || !data) throw new Error('Could not load the organisation.')
+      if (!response.ok || !data) throw new Error(i18n.t('errors.couldNotLoadTheOrganisation'))
       return data
     },
   })
@@ -45,7 +46,7 @@ export function useMembers() {
     queryKey: organisationKeys.members,
     queryFn: async () => {
       const { data, response } = await api.GET('/api/organisation/members')
-      if (!response.ok || !data) throw new Error('Could not load the members.')
+      if (!response.ok || !data) throw new Error(i18n.t('errors.couldNotLoadTheMembers'))
       return data
     },
   })
@@ -57,7 +58,7 @@ export function useInvitations(enabled: boolean) {
     enabled,
     queryFn: async () => {
       const { data, response } = await api.GET('/api/organisation/invitations')
-      if (!response.ok || !data) throw new Error('Could not load the invitations.')
+      if (!response.ok || !data) throw new Error(i18n.t('errors.couldNotLoadTheInvitations'))
       return data
     },
   })
@@ -68,9 +69,9 @@ export function useInvitations(enabled: boolean) {
 // Only this tab switches: other tabs share the session's cookie but ask to stay in their own
 // organisation when they refresh (client.ts).
 export async function switchOrganisation(organisationId: string) {
-  if (!getTokens()) throw new Error('You are signed out.')
+  if (!getTokens()) throw new Error(i18n.t('errors.youAreSignedOut'))
   const { data, error, response } = await api.POST('/api/organisations/switch', { body: { organisationId } })
-  if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not switch organisation.'))
+  if (!response.ok || !data) throw new Error(problemMessage(error, i18n.t('errors.couldNotSwitchOrganisation')))
   setTokens(data)
 }
 
@@ -83,7 +84,7 @@ export function useCreateOrganisation() {
   return useMutation({
     mutationFn: async (name: string) => {
       const { data, error, response } = await api.POST('/api/organisations', { body: { name } })
-      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not create the organisation.'))
+      if (!response.ok || !data) throw new Error(problemMessage(error, i18n.t('errors.couldNotCreateTheOrganisation')))
       await switchOrganisation(data.id)
     },
   })
@@ -94,7 +95,7 @@ export function useRenameOrganisation() {
   return useMutation({
     mutationFn: async (name: string) => {
       const { error, response } = await api.PUT('/api/organisation', { body: { name } })
-      if (!response.ok) throw new Error(problemMessage(error, 'Could not rename the organisation.'))
+      if (!response.ok) throw new Error(problemMessage(error, i18n.t('errors.couldNotRenameTheOrganisation')))
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: organisationKeys.current }),
   })
@@ -115,7 +116,7 @@ export function useRequireTwoFactor() {
   return useMutation({
     mutationFn: async (required: boolean) => {
       const { error, response } = await api.PUT('/api/organisation/two-factor', { body: { required } })
-      if (!response.ok) throw new Error(problemMessage(error, 'Could not change the setting.'))
+      if (!response.ok) throw new Error(problemMessage(error, i18n.t('errors.couldNotChangeTheSetting')))
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: organisationKeys.current }),
   })
@@ -131,7 +132,7 @@ export function useUploadLogo() {
         bodySerializer: () => logo,
         headers: { 'Content-Type': logo.type },
       })
-      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not save the logo.'))
+      if (!response.ok || !data) throw new Error(problemMessage(error, i18n.t('errors.couldNotSaveTheLogo')))
       return data
     },
     onSuccess: (organisation) => {
@@ -146,7 +147,7 @@ export function useRemoveLogo() {
   return useMutation({
     mutationFn: async () => {
       const { data, error, response } = await api.DELETE('/api/organisation/logo')
-      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not remove the logo.'))
+      if (!response.ok || !data) throw new Error(problemMessage(error, i18n.t('errors.couldNotRemoveTheLogo')))
       return data
     },
     onSuccess: (organisation) => {
@@ -160,7 +161,7 @@ export function useDeleteOrganisation() {
   return useMutation({
     mutationFn: async () => {
       const { error, response } = await api.DELETE('/api/organisation')
-      if (!response.ok) throw new Error(problemMessage(error, 'Could not delete the organisation.'))
+      if (!response.ok) throw new Error(problemMessage(error, i18n.t('errors.couldNotDeleteTheOrganisation')))
       await moveToAnotherOrganisation()
     },
   })
@@ -174,7 +175,7 @@ export function useChangeRole() {
         params: { path: { userId } },
         body: { role },
       })
-      if (!response.ok) throw new Error(problemMessage(error, 'Could not change the role.'))
+      if (!response.ok) throw new Error(problemMessage(error, i18n.t('errors.couldNotChangeTheRole')))
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: organisationKeys.current }),
   })
@@ -198,7 +199,7 @@ export function useInvite() {
   return useMutation({
     mutationFn: async (invitation: { email: string; role: OrganisationRole }) => {
       const { error, response } = await api.POST('/api/organisation/invitations', { body: invitation })
-      if (!response.ok) throw new Error(problemMessage(error, 'Could not send the invitation.'))
+      if (!response.ok) throw new Error(problemMessage(error, i18n.t('errors.couldNotSendTheInvitation')))
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: organisationKeys.invitations }),
   })
@@ -209,7 +210,7 @@ export function useRevokeInvitation() {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error, response } = await api.DELETE('/api/organisation/invitations/{id}', { params: { path: { id } } })
-      if (!response.ok) throw new Error(problemMessage(error, 'Could not revoke the invitation.'))
+      if (!response.ok) throw new Error(problemMessage(error, i18n.t('errors.couldNotRevokeTheInvitation')))
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: organisationKeys.invitations }),
   })
@@ -225,7 +226,7 @@ export function useInvitation(token: string) {
       // POST, with the token in the body: a URL would be recorded in traces and logs.
       const { data, response } = await api.POST('/api/join/details', { body: { token } })
       if (response.status === 404) return null
-      if (!response.ok || !data) throw new Error('Could not load the invitation.')
+      if (!response.ok || !data) throw new Error(i18n.t('errors.couldNotLoadTheInvitation'))
       return data
     },
   })
@@ -236,7 +237,7 @@ export function useAcceptInvitation() {
   return useMutation({
     mutationFn: async (token: string) => {
       const { data, error, response } = await api.POST('/api/join', { body: { token } })
-      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not accept the invitation.'))
+      if (!response.ok || !data) throw new Error(problemMessage(error, i18n.t('errors.couldNotAcceptTheInvitation')))
       await switchOrganisation(data.organisationId)
     },
   })
@@ -247,7 +248,7 @@ export function useJoinWithNewAccount() {
   return useMutation({
     mutationFn: async ({ token, password }: { token: string; password: string }) => {
       const { data, error, response } = await api.POST('/api/join/register', { body: { token, password } })
-      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not create your account.'))
+      if (!response.ok || !data) throw new Error(problemMessage(error, i18n.t('errors.couldNotCreateYourAccount')))
       setTokens(data)
     },
   })

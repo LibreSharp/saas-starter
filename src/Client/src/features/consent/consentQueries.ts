@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../lib/api/client'
+import i18n from '@/lib/i18n'
 
 export const consentOptionsKey = ['consent-options'] as const
 
@@ -10,7 +11,7 @@ export function useConsentOptions() {
     queryKey: consentOptionsKey,
     queryFn: async () => {
       const { data, response } = await api.GET('/api/consent/options')
-      if (!response.ok || !data) throw new Error('Could not load the cookie settings.')
+      if (!response.ok || !data) throw new Error(i18n.t('errors.couldNotLoadTheCookieSettings'))
       // The API describes integers as number or string; it sends numbers.
       return { googleTagManagerId: data.googleTagManagerId, version: Number(data.version) }
     },

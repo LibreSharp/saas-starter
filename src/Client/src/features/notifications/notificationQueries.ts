@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api/client'
 import { problemMessage } from '../../lib/api/problemDetails'
+import i18n from '@/lib/i18n'
 
 export const notificationKeys = {
   list: ['notifications'] as const,
@@ -14,7 +15,7 @@ export function useNotifications() {
     queryKey: notificationKeys.list,
     queryFn: async () => {
       const { data, response } = await api.GET('/api/notifications')
-      if (!response.ok || !data) throw new Error('Could not load your notifications.')
+      if (!response.ok || !data) throw new Error(i18n.t('errors.couldNotLoadYourNotifications'))
       return data
     },
   })
@@ -28,7 +29,7 @@ export function useMarkRead() {
       const { response } = id
         ? await api.POST('/api/notifications/{id}/read', { params: { path: { id } } })
         : await api.POST('/api/notifications/read-all')
-      if (!response.ok) throw new Error('Could not mark the notifications read.')
+      if (!response.ok) throw new Error(i18n.t('errors.couldNotMarkTheNotificationsRead'))
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: notificationKeys.list }),
   })
@@ -39,7 +40,7 @@ export function useEmailPreferences() {
     queryKey: notificationKeys.preferences,
     queryFn: async () => {
       const { data, response } = await api.GET('/api/account/email-preferences')
-      if (!response.ok || !data) throw new Error('Could not load your email choices.')
+      if (!response.ok || !data) throw new Error(i18n.t('errors.couldNotLoadYourEmailChoices'))
       return data
     },
   })
@@ -52,7 +53,7 @@ export function useUpdateEmailPreferences() {
       const { data, error, response } = await api.PUT('/api/account/email-preferences', {
         body: { categories: [{ category: choice.category, description: '', email: choice.email }] },
       })
-      if (!response.ok || !data) throw new Error(problemMessage(error, 'Could not save your email choices.'))
+      if (!response.ok || !data) throw new Error(problemMessage(error, i18n.t('errors.couldNotSaveYourEmailChoices')))
       return data
     },
     onSuccess: (data) => queryClient.setQueryData(notificationKeys.preferences, data),
@@ -64,7 +65,7 @@ export function useUnsubscribe() {
   return useMutation({
     mutationFn: async (token: string) => {
       const { data, response } = await api.POST('/api/notifications/unsubscribe', { params: { query: { token } } })
-      if (!response.ok || !data) throw new Error('This unsubscribe link is not valid. Change which emails you get in Settings.')
+      if (!response.ok || !data) throw new Error(i18n.t('errors.thisUnsubscribeLinkIsNotValidChange'))
       return data
     },
   })

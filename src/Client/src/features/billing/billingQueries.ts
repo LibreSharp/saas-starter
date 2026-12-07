@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from '../../lib/api/client'
 import { problemMessage } from '../../lib/api/problemDetails'
+import i18n from '@/lib/i18n'
 
 export const billingKeys = {
   summary: ['billing'] as const,
@@ -17,7 +18,7 @@ export function useBilling({ waitingForPayment = false }: { waitingForPayment?: 
     refetchInterval: (query) => (waitingForPayment && query.state.data?.status !== 'Active' ? 2000 : false),
     queryFn: async () => {
       const { data, response } = await api.GET('/api/billing')
-      if (!response.ok || !data) throw new Error('Could not load the plan.')
+      if (!response.ok || !data) throw new Error(i18n.t('errors.couldNotLoadThePlan'))
       return data
     },
   })

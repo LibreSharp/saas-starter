@@ -7,7 +7,11 @@
     "goHome": "Go to the home page",
     "loading": "Loading…",
     "saved": "Saved.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "save": "Save",
+    "remove": "Remove",
+    "rename": "Rename",
+    "delete": "Delete"
   },
   "footer": {
     "copyright": "© {{year}} {{appName}}"
@@ -205,5 +209,44 @@
     "adminTwoFactorTitle": "Set up two-factor authentication",
     "adminTwoFactorText": "The back office needs two-factor authentication on your account. Set it up in Settings, then come back here.",
     "goToSettings": "Go to Settings"
+  },
+  "settings": {
+    "confirmPassword": "Your password, to confirm it's you",
+    "confirmCode": "Code from your authenticator app (or a recovery code)",
+    "profile": "Profile",
+    "profileDescription": "Your picture and name, as others in the app see them, and the email you log in with.",
+    "profileSaved": "Profile saved.",
+    "profileSavedEmail": "Profile saved. To change your email, open the link we've sent to {{email}}.",
+    "picture": "picture",
+    "pictureHelp": "Without one, your initials are shown.",
+    "pictureHelpGravatar": "Without one, your Gravatar is shown if you have one, otherwise your initials.",
+    "email": "Email (you log in with this)",
+    "displayName": "Display name (optional)",
+    "saveProfile": "Save profile",
+    "password": "Password",
+    "passwordDescription": "Changing it signs out your other sessions.",
+    "passwordChanged": "Password changed. Your other sessions have been signed out.",
+    "changePassword": "Change password",
+    "currentPassword": "Current password",
+    "newPasswordsDontMatch": "The new passwords don't match.",
+    "saveNewPassword": "Save new password",
+    "passkeyAdded": "added {{date}}",
+    "passkeys": "Passkeys",
+    "passkeysDescription": "Log in with your fingerprint, face or device PIN instead of a password. A passkey stays on your device (or in your password manager) and works only on this site.",
+    "noPasskeys": "No passkeys yet.",
+    "passkeyAddedDone": "Passkey added.",
+    "addPasskey": "Add a passkey",
+    "passkeyNameLabel": "A name for it, to tell your passkeys apart",
+    "passkeyNamePlaceholder": "Name, e.g. Laptop",
+    "signInMethods": "Sign-in methods",
+    "signInMethodsDescription": "Accounts elsewhere that you can log in with.",
+    "noProviders": "No providers linked.",
+    "linkProvider": "Link {{provider}}",
+    "providerLinked": "{{provider}} is now linked: you can use it to log in.",
+    "accountDeleted": "Your account has been deleted.",
+    "deleteAccount": "Delete account",
+    "deleteAccountDescription": "This permanently deletes your account and all your todos. It can't be undone.",
+    "deleteMyAccount": "Delete my account",
+    "typeEmail": "Type your email address to confirm"
   }
 }

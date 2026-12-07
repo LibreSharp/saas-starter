@@ -32,6 +32,7 @@ import { EmailPreferencesSection } from '../notifications/EmailPreferencesSectio
 import { Reveal, RevealActions } from '../../components/Reveal'
 import { SuccessText } from '../../components/Messages'
 import { formatDate } from '@/lib/format'
+import { useTranslation } from 'react-i18next'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -66,15 +67,16 @@ function ConfirmItsYou({
   onPassword: (value: string) => void
   onCode: (value: string) => void
 }) {
+  const { t } = useTranslation()
   return (
     <>
       {hasPassword && (
-        <Field label="Your password, to confirm it's you">
+        <Field label={t('settings.confirmPassword')}>
           <Input type="password" required autoComplete="current-password" value={password} onChange={(e) => onPassword(e.target.value)} />
         </Field>
       )}
       {twoFactorEnabled && (
-        <Field label="Code from your authenticator app (or a recovery code)">
+        <Field label={t('settings.confirmCode')}>
           <Input required autoComplete="one-time-code" value={code} onChange={(e) => onCode(e.target.value)} />
         </Field>
       )}
@@ -83,6 +85,7 @@ function ConfirmItsYou({
 }
 
 function ProfileSection() {
+  const { t } = useTranslation()
   const me = useMe()
   const update = useUpdateProfile()
   const uploadPicture = useUploadPicture()
@@ -93,8 +96,8 @@ function ProfileSection() {
   const [currentPassword, setCurrentPassword] = useState('')
   const [twoFactorCode, setTwoFactorCode] = useState('')
 
-  if (me.isPending) return <Section title="Profile"><p className="text-muted-foreground">Loading…</p></Section>
-  if (me.isError) return <Section title="Profile"><Result error={me.error} /></Section>
+  if (me.isPending) return <Section title={t('settings.profile')}><p className="text-muted-foreground">{t('common.loading')}</p></Section>
+  if (me.isError) return <Section title={t('settings.profile')}><Result error={me.error} /></Section>
 
   // Show what the user typed, or the saved values until they type.
   const emailValue = email ?? me.data.email
@@ -119,26 +122,24 @@ function ProfileSection() {
   }
 
   const sentTo = update.data?.confirmationSentTo
-  const saved = sentTo
-    ? `Profile saved. To change your email, open the link we've sent to ${sentTo}.`
-    : 'Profile saved.'
+  const saved = sentTo ? t('settings.profileSavedEmail', { email: sentTo }) : t('settings.profileSaved')
 
   return (
-    <Section title="Profile" description="Your picture and name, as others in the app see them, and the email you log in with.">
+    <Section title={t('settings.profile')} description={t('settings.profileDescription')}>
       <PicturePicker
-        label="picture"
+        label={t('settings.picture')}
         preview={<UserAvatar size="lg" className="size-16" email={me.data.email} name={me.data.displayName} pictureUrl={me.data.pictureUrl} />}
         hasPicture={!!me.data.pictureUrl}
         upload={uploadPicture}
         remove={removePicture}
         help={
           options.data?.gravatar
-            ? 'Without one, your Gravatar is shown if you have one, otherwise your initials.'
-            : 'Without one, your initials are shown.'
+            ? t('settings.pictureHelpGravatar')
+            : t('settings.pictureHelp')
         }
       />
       <form onSubmit={save} className="mt-6 space-y-4">
-        <Field label="Email (you log in with this)">
+        <Field label={t('settings.email')}>
           <Input type="email" required value={emailValue} onChange={(e) => setEmail(e.target.value)} />
         </Field>
         {changingEmail && (
@@ -151,12 +152,12 @@ function ProfileSection() {
             onCode={setTwoFactorCode}
           />
         )}
-        <Field label="Display name (optional)">
+        <Field label={t('settings.displayName')}>
           <Input value={displayNameValue} maxLength={100} onChange={(e) => setDisplayName(e.target.value)} />
         </Field>
         <Result error={update.error} success={update.isSuccess && saved} />
         <Button type="submit" disabled={update.isPending}>
-          Save profile
+          {t('settings.saveProfile')}
         </Button>
       </form>
     </Section>
@@ -164,6 +165,7 @@ function ProfileSection() {
 }
 
 function PasswordSection() {
+  const { t } = useTranslation()
   const change = useChangePassword()
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -187,29 +189,29 @@ function PasswordSection() {
   }
 
   return (
-    <Section title="Password" description="Changing it signs out your other sessions.">
+    <Section title={t('settings.password')} description={t('settings.passwordDescription')}>
       {change.isSuccess && (
         <div className="mb-3">
-          <Result error={null} success="Password changed. Your other sessions have been signed out." />
+          <Result error={null} success={t('settings.passwordChanged')} />
         </div>
       )}
-      <Reveal label="Change password" adds={false}>
+      <Reveal label={t('settings.changePassword')} adds={false}>
         {(close) => (
           <form onSubmit={(e) => submit(e, close)} className="space-y-4">
-            <Field label="Current password">
+            <Field label={t('settings.currentPassword')}>
               <Input type="password" required autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
             </Field>
-            <Field label="New password">
+            <Field label={t('auth.newPassword')}>
               <Input type="password" required autoComplete="new-password" minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
             </Field>
-            <Field label="Confirm new password">
+            <Field label={t('auth.confirmNewPassword')}>
               <Input type="password" required autoComplete="new-password" minLength={8} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
             </Field>
-            {mismatch && <p role="alert" className="text-sm text-destructive">The new passwords don't match.</p>}
+            {mismatch && <p role="alert" className="text-sm text-destructive">{t('settings.newPasswordsDontMatch')}</p>}
             <Result error={change.error} />
             <RevealActions close={close}>
               <Button type="submit" disabled={change.isPending || mismatch}>
-                Save new password
+                {t('settings.saveNewPassword')}
               </Button>
             </RevealActions>
           </form>
@@ -220,6 +222,7 @@ function PasswordSection() {
 }
 
 function PasskeyRow({ passkey }: { passkey: { id: string; name: string; createdAt: string } }) {
+  const { t } = useTranslation()
   const rename = useRenamePasskey()
   const remove = useRemovePasskey()
   const [name, setName] = useState<string | null>(null)
@@ -231,14 +234,14 @@ function PasskeyRow({ passkey }: { passkey: { id: string; name: string; createdA
         {name === null ? (
           <span className="flex-1">
             {passkey.name}{' '}
-            <span className="text-muted-foreground">· added {formatDate(passkey.createdAt)}</span>
+            <span className="text-muted-foreground">· {t('settings.passkeyAdded', { date: formatDate(passkey.createdAt) })}</span>
           </span>
         ) : (
           <Input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} className="flex-1" />
         )}
         {name === null ? (
           <Button variant="outline" type="button" onClick={() => setName(passkey.name)}>
-            Rename
+            {t('common.rename')}
           </Button>
         ) : (
           <Button variant="outline"
@@ -246,7 +249,7 @@ function PasskeyRow({ passkey }: { passkey: { id: string; name: string; createdA
             disabled={!name.trim() || rename.isPending}
             onClick={() => rename.mutate({ id: passkey.id, name }, { onSuccess: () => setName(null) })}
           >
-            Save
+            {t('common.save')}
           </Button>
         )}
         <Button variant="outline"
@@ -254,7 +257,7 @@ function PasskeyRow({ passkey }: { passkey: { id: string; name: string; createdA
           disabled={remove.isPending}
           onClick={() => remove.mutate(passkey.id)}
         >
-          Remove
+          {t('common.remove')}
         </Button>
       </div>
       {error && <p role="alert" className="mt-1 text-destructive">{error.message}</p>}
@@ -263,6 +266,7 @@ function PasskeyRow({ passkey }: { passkey: { id: string; name: string; createdA
 }
 
 function PasskeysSection() {
+  const { t } = useTranslation()
   const passkeys = usePasskeys()
   const add = useAddPasskey()
   const [name, setName] = useState('')
@@ -276,25 +280,25 @@ function PasskeysSection() {
 
   return (
     <Section
-      title="Passkeys"
-      description="Log in with your fingerprint, face or device PIN instead of a password. A passkey stays on your device (or in your password manager) and works only on this site."
+      title={t('settings.passkeys')}
+      description={t('settings.passkeysDescription')}
     >
       <ul className="mb-4 space-y-2">
         {passkeys.data?.map((passkey) => <PasskeyRow key={passkey.id} passkey={passkey} />)}
-        {passkeys.data?.length === 0 && <li className="text-sm text-muted-foreground">No passkeys yet.</li>}
+        {passkeys.data?.length === 0 && <li className="text-sm text-muted-foreground">{t('settings.noPasskeys')}</li>}
       </ul>
       <div className="mb-3 empty:hidden">
-        <Result error={add.error && !isCancelled(add.error) ? add.error : null} success={add.isSuccess && 'Passkey added.'} />
+        <Result error={add.error && !isCancelled(add.error) ? add.error : null} success={add.isSuccess && t('settings.passkeyAddedDone')} />
       </div>
-      <Reveal label="Add a passkey">
+      <Reveal label={t('settings.addPasskey')}>
         {(close) => (
           <form onSubmit={(e) => submit(e, close)} className="space-y-4">
-            <Field label="A name for it, to tell your passkeys apart">
-              <Input placeholder="Name, e.g. Laptop" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
+            <Field label={t('settings.passkeyNameLabel')}>
+              <Input placeholder={t('settings.passkeyNamePlaceholder')} value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
             </Field>
             <RevealActions close={close}>
               <Button type="submit" disabled={add.isPending}>
-                Add a passkey
+                {t('settings.addPasskey')}
               </Button>
             </RevealActions>
           </form>
@@ -312,6 +316,7 @@ function readLinkResult(): { linked?: string; error?: string } {
 }
 
 function SignInMethodsSection() {
+  const { t } = useTranslation()
   const options = useAuthOptions()
   const logins = useExternalLogins()
   const remove = useRemoveExternalLogin()
@@ -329,7 +334,7 @@ function SignInMethodsSection() {
   const unlinked = providers.filter((p) => !linked.some((l) => l.provider === p.name))
 
   return (
-    <Section title="Sign-in methods" description="Accounts elsewhere that you can log in with.">
+    <Section title={t('settings.signInMethods')} description={t('settings.signInMethodsDescription')}>
       <ul className="mb-4 space-y-2">
         {linked.map((login) => (
           <li key={login.provider} className="flex items-center justify-between text-sm">
@@ -339,11 +344,11 @@ function SignInMethodsSection() {
               disabled={remove.isPending}
               onClick={() => remove.mutate(login.provider)}
             >
-              Remove
+              {t('common.remove')}
             </Button>
           </li>
         ))}
-        {linked.length === 0 && <li className="text-sm text-muted-foreground">No providers linked.</li>}
+        {linked.length === 0 && <li className="text-sm text-muted-foreground">{t('settings.noProviders')}</li>}
       </ul>
       <div className="flex flex-wrap gap-2">
         {unlinked.map((provider) => (
@@ -352,14 +357,14 @@ function SignInMethodsSection() {
             type="button"
             onClick={() => startLinkingExternalLogin(provider.name).catch((e: Error) => setLinkError(e.message))}
           >
-            Link {provider.displayName}
+            {t('settings.linkProvider', { provider: provider.displayName })}
           </Button>
         ))}
       </div>
       <div className="mt-3">
         <Result
           error={remove.error ?? (linkError || linkResult.error ? new Error(linkError ?? linkResult.error) : null)}
-          success={linkResult.linked && `${linkResult.linked} is now linked: you can use it to log in.`}
+          success={linkResult.linked && t('settings.providerLinked', { provider: linkResult.linked })}
         />
       </div>
     </Section>
@@ -367,6 +372,7 @@ function SignInMethodsSection() {
 }
 
 function DeleteAccountSection() {
+  const { t } = useTranslation()
   const me = useMe()
   const deleteAccount = useDeleteAccount()
   const navigate = useNavigate()
@@ -387,15 +393,15 @@ function DeleteAccountSection() {
     deleteAccount.mutate({ password: password || undefined, twoFactorCode: code || undefined }, {
       onSuccess: () => {
         // Leave the protected page before signing out, so the redirect goes home, not to /login.
-        navigate('/', { replace: true, state: { notice: 'Your account has been deleted.' } satisfies HomeLocationState })
+        navigate('/', { replace: true, state: { notice: t('settings.accountDeleted') } satisfies HomeLocationState })
         setTokens(null)
       },
     })
   }
 
   return (
-    <Section title="Delete account" tone="danger" description="This permanently deletes your account and all your todos. It can't be undone.">
-      <Reveal label="Delete my account" adds={false} tone="danger">
+    <Section title={t('settings.deleteAccount')} tone="danger" description={t('settings.deleteAccountDescription')}>
+      <Reveal label={t('settings.deleteMyAccount')} adds={false} tone="danger">
         {(close) => (
       <form onSubmit={submit} className="space-y-4">
         <ConfirmItsYou
@@ -407,14 +413,14 @@ function DeleteAccountSection() {
           onCode={setCode}
         />
         {askForEmail && (
-          <Field label="Type your email address to confirm">
+          <Field label={t('settings.typeEmail')}>
             <Input type="email" required autoComplete="off" value={typedEmail} onChange={(e) => setTypedEmail(e.target.value)} />
           </Field>
         )}
         <Result error={deleteAccount.error} />
         <RevealActions close={close}>
           <Button variant="destructive" type="submit" disabled={deleteAccount.isPending || !emailMatches}>
-            Delete my account
+            {t('settings.deleteMyAccount')}
           </Button>
         </RevealActions>
       </form>

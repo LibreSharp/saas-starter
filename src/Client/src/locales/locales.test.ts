@@ -1,15 +1,8 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import en from './en.json'
 
-function sources(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name)
-    if (statSync(path).isDirectory()) return sources(path)
-    return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : []
-  })
-}
+// The code's source text, to look for the keys it uses.
+const sources = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
 function has(key: string): boolean {
   let node: unknown = en
@@ -25,11 +18,10 @@ function has(key: string): boolean {
 describe('en.json', () => {
   it('has every key the code uses', () => {
     const missing: string[] = []
-    for (const file of sources(join(__dirname, '..'))) {
-      const text = readFileSync(file, 'utf8')
+    for (const [file, text] of Object.entries(sources)) {
       for (const match of text.matchAll(/\bt\(\s*'([\w.]+)'|i18nKey="([\w.]+)"/g)) {
         const key = match[1] ?? match[2]
-        if (!has(key)) missing.push(`${file.split('/src/')[1]}: ${key}`)
+        if (!has(key)) missing.push(`${file}: ${key}`)
       }
     }
     expect(missing).toEqual([])

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { PlusIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { useTranslation } from 'react-i18next'
 
 // A form shown on demand ("New API key", "Change password"): a button that opens it in place, so
 // a section leads with what's already there rather than with an empty form. Opening it moves focus
@@ -55,11 +56,12 @@ export function Reveal({
 
 // A revealed form's buttons: its own (submit) first, then Cancel.
 export function RevealActions({ close, children }: { close: () => void; children: ReactNode }) {
+  const { t } = useTranslation()
   return (
     <div className="flex flex-wrap gap-2">
       {children}
       <Button type="button" variant="ghost" onClick={close}>
-        Cancel
+        {t('common.cancel')}
       </Button>
     </div>
   )

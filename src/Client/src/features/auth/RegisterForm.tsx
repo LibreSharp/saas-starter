@@ -7,8 +7,10 @@ import { useLegalOptions } from '../legal/legalQueries'
 import { useAuthOptions } from './authQueries'
 import { useAuth } from './useAuth'
 import { FormField } from '../../components/FormField'
+import { useTranslation } from 'react-i18next'
 
 export function RegisterForm({ onSuccess }: { onSuccess?: (email: string) => void }) {
+  const { t } = useTranslation()
   const { register } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -27,7 +29,7 @@ export function RegisterForm({ onSuccess }: { onSuccess?: (email: string) => voi
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
     if (legal?.enabled && !accepted) {
-      setError(`Accept the ${legal.termsUrl && legal.privacyUrl ? 'terms of service and privacy policy' : legal.termsUrl ? 'terms of service' : 'privacy policy'} to create an account.`)
+      setError(t(legal.termsUrl && legal.privacyUrl ? 'auth.acceptBoth' : legal.termsUrl ? 'auth.acceptTerms' : 'auth.acceptPrivacy'))
       return
     }
     setSubmitting(true)
@@ -49,7 +51,7 @@ export function RegisterForm({ onSuccess }: { onSuccess?: (email: string) => voi
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <FormField label="Email">
+      <FormField label={t('auth.email')}>
         <Input
           type="email"
           required
@@ -58,7 +60,7 @@ export function RegisterForm({ onSuccess }: { onSuccess?: (email: string) => voi
           onChange={(event) => setEmail(event.target.value)}
         />
       </FormField>
-      <FormField label="Password">
+      <FormField label={t('auth.password')}>
         <Input
           type="password"
           required
@@ -73,7 +75,7 @@ export function RegisterForm({ onSuccess }: { onSuccess?: (email: string) => voi
         <div className="flex items-start gap-2 text-sm">
           <Checkbox id={acceptId} checked={accepted} onCheckedChange={(value) => setAccepted(value === true)} className="mt-0.5" />
           <label htmlFor={acceptId}>
-            I agree to <LegalDocuments termsUrl={legal.termsUrl} privacyUrl={legal.privacyUrl} />
+            {t('auth.agreeTo')} <LegalDocuments termsUrl={legal.termsUrl} privacyUrl={legal.privacyUrl} />
           </label>
         </div>
       )}
@@ -81,14 +83,14 @@ export function RegisterForm({ onSuccess }: { onSuccess?: (email: string) => voi
       {askForNews && (
         <div className="flex items-start gap-2 text-sm">
           <Checkbox id={newsId} checked={productNews} onCheckedChange={(value) => setProductNews(value === true)} className="mt-0.5" />
-          <label htmlFor={newsId}>Send me product news (you can change this in Settings)</label>
+          <label htmlFor={newsId}>{t('auth.productNews')}</label>
         </div>
       )}
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
       <Button type="submit" disabled={submitting}>
-        {submitting ? 'Creating account…' : 'Create account'}
+        {submitting ? t('auth.creatingAccount') : t('auth.createAccount')}
       </Button>
     </form>
   )

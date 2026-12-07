@@ -7,6 +7,7 @@ import { accountKeys } from '../account/accountQueries'
 import { useAuth } from './useAuth'
 import { AuthCard } from './AuthCard'
 import { SuccessText } from '../../components/Messages'
+import { useTranslation } from 'react-i18next'
 
 type Status = { state: 'working' } | { state: 'done' } | { state: 'failed'; error: string }
 
@@ -26,9 +27,10 @@ function useConfirmOnce(confirm: () => Promise<{ ok: boolean; error?: unknown }>
 }
 
 function ConfirmationResult({ title, status, success }: { title: string; status: Status; success: ReactNode }) {
+  const { t } = useTranslation()
   return (
     <AuthCard title={title}>
-      {status.state === 'working' && <p className="text-muted-foreground">Confirming…</p>}
+      {status.state === 'working' && <p className="text-muted-foreground">{t('auth.confirming')}</p>}
       {status.state === 'done' && success}
       {status.state === 'failed' && (
         <p role="alert" className="text-sm text-destructive">
@@ -41,6 +43,7 @@ function ConfirmationResult({ title, status, success }: { title: string; status:
 
 // Opened from the link in the email sent on registration: /confirm-email?userId=...&token=...
 export function ConfirmEmailPage() {
+  const { t } = useTranslation()
   const [params] = useSearchParams()
   const [confirm] = useState(() => async () => {
     const { error, response } = await api.POST('/api/auth/confirm-email', {
@@ -48,17 +51,17 @@ export function ConfirmEmailPage() {
     })
     return { ok: response.ok, error }
   })
-  const status = useConfirmOnce(confirm, 'This confirmation link is invalid or has expired.')
+  const status = useConfirmOnce(confirm, t('auth.confirmInvalid'))
 
   return (
     <ConfirmationResult
-      title="Confirm your email"
+      title={t('auth.confirmEmailTitle')}
       status={status}
       success={
         <>
-          <SuccessText>Your email address is confirmed.</SuccessText>
+          <SuccessText>{t('auth.emailConfirmed')}</SuccessText>
           <Link to="/login" className="text-sm text-primary underline underline-offset-4">
-            Log in
+            {t('auth.logIn')}
           </Link>
         </>
       }
@@ -69,6 +72,7 @@ export function ConfirmEmailPage() {
 // Opened from the link sent to a new address after changing it in Settings:
 // /confirm-email-change?userId=...&email=...&token=...
 export function ConfirmEmailChangePage() {
+  const { t } = useTranslation()
   const [params] = useSearchParams()
   const { isAuthenticated } = useAuth()
   const queryClient = useQueryClient()
@@ -81,17 +85,17 @@ export function ConfirmEmailChangePage() {
     if (response.ok) void queryClient.invalidateQueries({ queryKey: accountKeys.me })
     return { ok: response.ok, error }
   })
-  const status = useConfirmOnce(confirm, 'This confirmation link is invalid or has expired.')
+  const status = useConfirmOnce(confirm, t('auth.confirmInvalid'))
 
   return (
     <ConfirmationResult
-      title="Confirm your new email"
+      title={t('auth.confirmNewEmailTitle')}
       status={status}
       success={
         <>
-          <SuccessText>Your email address is now {email}. Use it to log in.</SuccessText>
+          <SuccessText>{t('auth.emailChanged', { email })}</SuccessText>
           <Link to={isAuthenticated ? '/settings' : '/login'} className="text-sm text-primary underline underline-offset-4">
-            {isAuthenticated ? 'Back to settings' : 'Log in'}
+            {isAuthenticated ? t('auth.backToSettings') : t('auth.logIn')}
           </Link>
         </>
       }

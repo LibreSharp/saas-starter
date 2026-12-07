@@ -7,10 +7,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AuthCard } from './AuthCard'
 import { FormField } from '../../components/FormField'
+import { useTranslation } from 'react-i18next'
 
 // Opened from the invitation email an admin sent: /accept-invitation?userId=...&email=...&token=...
 // Choosing a password finishes the account and signs the person in.
 export function AcceptInvitationPage() {
+  const { t } = useTranslation()
   const [params] = useSearchParams()
   const userId = params.get('userId') ?? ''
   const email = params.get('email') ?? ''
@@ -30,7 +32,7 @@ export function AcceptInvitationPage() {
     const { data, error } = await api.POST('/api/auth/accept-invitation', { body: { userId, token, password } })
     setSubmitting(false)
     if (!data) {
-      setError(problemMessage(error, 'Could not accept the invitation.'))
+      setError(problemMessage(error, t('auth.invitationFailed')))
       return
     }
     setTokens(data)
@@ -39,17 +41,17 @@ export function AcceptInvitationPage() {
 
   if (!userId || !token) {
     return (
-      <AuthCard title="Accept your invitation">
-        <p role="alert" className="text-sm text-destructive">This invitation link is incomplete. Open the link from the email again.</p>
+      <AuthCard title={t('auth.invitationTitle')}>
+        <p role="alert" className="text-sm text-destructive">{t('auth.invitationIncomplete')}</p>
       </AuthCard>
     )
   }
 
   return (
-    <AuthCard title="Accept your invitation">
+    <AuthCard title={t('auth.invitationTitle')}>
       <form onSubmit={submit} className="flex flex-col gap-3">
-        {email && <p className="text-sm text-muted-foreground">Choose a password for {email}.</p>}
-        <FormField label="Password">
+        {email && <p className="text-sm text-muted-foreground">{t('auth.choosePasswordFor', { email })}</p>}
+        <FormField label={t('auth.password')}>
           <Input
             type="password"
             required
@@ -59,7 +61,7 @@ export function AcceptInvitationPage() {
             onChange={(event) => setPassword(event.target.value)}
           />
         </FormField>
-        <FormField label="Confirm password">
+        <FormField label={t('auth.confirmPassword')}>
           <Input
             type="password"
             required
@@ -69,10 +71,10 @@ export function AcceptInvitationPage() {
             onChange={(event) => setConfirmPassword(event.target.value)}
           />
         </FormField>
-        {mismatch && <p role="alert" className="text-sm text-destructive">The passwords don't match.</p>}
+        {mismatch && <p role="alert" className="text-sm text-destructive">{t('auth.passwordsDontMatch')}</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button type="submit" disabled={submitting || mismatch}>
-          Create my account
+          {t('auth.createMyAccount')}
         </Button>
       </form>
     </AuthCard>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import i18n from '../../lib/i18n'
 import { api, restoreSession } from '../../lib/api/client'
 import { getTokens, isRestoring, setTokens, subscribeTokens } from '../../lib/api/authTokens'
 import { problemMessage } from '../../lib/api/problemDetails'
@@ -36,10 +37,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string): Promise<LoginResult> => {
     const { data, error, response } = await api.POST('/api/auth/login', { body: { email, password } })
     if (!data) {
-      if (response.status === 401) return { ok: false, error: 'Invalid email or password' }
+      if (response.status === 401) return { ok: false, error: i18n.t('auth.invalidLogin') }
       // 403: the password was right, but the account can't log in yet; the API says why.
       const { reason, twoFactorTicket } = (error ?? {}) as { reason?: LoginRefusal; twoFactorTicket?: string }
-      return { ok: false, error: problemMessage(error, 'Login failed'), reason, twoFactorTicket }
+      return { ok: false, error: problemMessage(error, i18n.t('auth.loginFailed')), reason, twoFactorTicket }
     }
     setTokens(data)
     return { ok: true }
@@ -48,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback(async (email: string, password: string, choices: RegisterChoices = {}) => {
     const { error, response } = await api.POST('/api/auth/register', { body: { email, password, acceptedTermsVersion: choices.acceptedTermsVersion, productNews: choices.productNews ?? false } })
     if (!response.ok) {
-      return { ok: false as const, error: problemMessage(error, 'Registration failed') }
+      return { ok: false as const, error: problemMessage(error, i18n.t('auth.registrationFailed')) }
     }
     return { ok: true as const }
   }, [])

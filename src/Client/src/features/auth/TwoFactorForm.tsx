@@ -5,11 +5,13 @@ import { api } from '../../lib/api/client'
 import { setTokens } from '../../lib/api/authTokens'
 import { problemMessage } from '../../lib/api/problemDetails'
 import { FormField } from '../../components/FormField'
+import { useTranslation } from 'react-i18next'
 
 // The second step of signing in with two-factor authentication on, after the password or Google
 // and GitHub: a code from the authenticator app, or a recovery code, with the ticket the first
 // step gave. onRestart: back to the first step, when the ticket has expired.
 export function TwoFactorForm({ ticket, onSuccess, onRestart }: { ticket: string; onSuccess: () => void; onRestart: () => void }) {
+  const { t } = useTranslation()
   const [code, setCode] = useState('')
   const [useRecoveryCode, setUseRecoveryCode] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -29,22 +31,22 @@ export function TwoFactorForm({ ticket, onSuccess, onRestart }: { ticket: string
     }
 
     if (response.status === 401) {
-      setError(useRecoveryCode ? "That recovery code didn't work, or it's been used." : "That code didn't work. Try the newest code from your app.")
+      setError(t(useRecoveryCode ? 'auth.recoveryCodeFailed' : 'auth.codeFailed'))
       return
     }
 
     setExpired((problem as { reason?: string } | undefined)?.reason === 'TwoFactorExpired')
-    setError(problemMessage(problem, "That code didn't work."))
+    setError(problemMessage(problem, t('auth.codeFailedShort')))
   }
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">
         {useRecoveryCode
-          ? 'Enter one of the recovery codes you saved when you set up two-factor authentication. Each works once.'
-          : 'Enter the 6-digit code from your authenticator app.'}
+          ? t('auth.recoveryCodeIntro')
+          : t('auth.codeIntro')}
       </p>
-      <FormField label={useRecoveryCode ? 'Recovery code' : 'Authentication code'}>
+      <FormField label={useRecoveryCode ? t('auth.recoveryCode') : t('auth.authCode')}>
         <Input
           required
           autoFocus
@@ -61,11 +63,11 @@ export function TwoFactorForm({ ticket, onSuccess, onRestart }: { ticket: string
 
       {expired ? (
         <Button type="button" onClick={onRestart}>
-          Log in again
+          {t('auth.logInAgain')}
         </Button>
       ) : (
         <Button type="submit" disabled={submitting}>
-          {submitting ? 'Checking…' : 'Continue'}
+          {submitting ? t('auth.checking') : t('auth.continue')}
         </Button>
       )}
 
@@ -79,7 +81,7 @@ export function TwoFactorForm({ ticket, onSuccess, onRestart }: { ticket: string
           setError(null)
         }}
       >
-        {useRecoveryCode ? 'Use a code from your app instead' : 'Use a recovery code instead'}
+        {useRecoveryCode ? t('auth.useAppCode') : t('auth.useRecoveryCode')}
       </Button>
     </form>
   )

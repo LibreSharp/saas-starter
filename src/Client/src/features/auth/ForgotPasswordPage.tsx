@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { api } from '../../lib/api/client'
 import { problemMessage } from '../../lib/api/problemDetails'
@@ -8,6 +9,7 @@ import { AuthCard } from './AuthCard'
 import { FormField } from '../../components/FormField'
 
 export function ForgotPasswordPage() {
+  const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -20,24 +22,23 @@ export function ForgotPasswordPage() {
     const { error, response } = await api.POST('/api/auth/forgot-password', { body: { email } })
     setSubmitting(false)
     if (!response.ok) {
-      setError(problemMessage(error, 'Something went wrong. Try again.'))
+      setError(problemMessage(error, t('auth.somethingWrong')))
       return
     }
     setSent(true)
   }
 
   return (
-    <AuthCard title="Reset your password">
+    <AuthCard title={t('auth.resetTitle')}>
       {sent ? (
         // The API answers the same whether or not the email has an account.
         <p role="status" className="text-sm text-muted-foreground">
-          If an account exists for <strong>{email}</strong>, we've sent it a link to reset the
-          password. The link expires in an hour.
+          <Trans i18nKey="auth.resetSent" values={{ email }} components={{ strong: <strong /> }} />
         </p>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">Enter your email and we'll send you a link to choose a new password.</p>
-          <FormField label="Email">
+          <p className="text-sm text-muted-foreground">{t('auth.resetIntro')}</p>
+          <FormField label={t('auth.email')}>
             <Input
               type="email"
               required
@@ -47,12 +48,12 @@ export function ForgotPasswordPage() {
           </FormField>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <Button type="submit" disabled={submitting}>
-            Send reset link
+            {t('auth.sendResetLink')}
           </Button>
         </form>
       )}
       <Link to="/login" className="text-center text-sm text-primary underline underline-offset-4">
-        Back to log in
+        {t('auth.backToLogIn')}
       </Link>
     </AuthCard>
   )

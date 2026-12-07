@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import i18n from '../../lib/i18n'
 import { api } from '../../lib/api/client'
 
 export const authOptionsKey = ['auth-options'] as const
@@ -9,7 +10,7 @@ export function useAuthOptions() {
     queryKey: authOptionsKey,
     queryFn: async () => {
       const { data, response } = await api.GET('/api/auth/options')
-      if (!response.ok || !data) throw new Error('Could not load the sign-in options.')
+      if (!response.ok || !data) throw new Error(i18n.t('auth.optionsFailed'))
       return data
     },
     staleTime: Infinity,

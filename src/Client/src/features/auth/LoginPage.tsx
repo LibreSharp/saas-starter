@@ -5,25 +5,27 @@ import { useAuthOptions } from './authQueries'
 import { ExternalProviderButtons } from './ExternalProviderButtons'
 import { LoginForm } from './LoginForm'
 import type { AuthLocationState } from './routeGuards'
+import { useTranslation } from 'react-i18next'
 
 export function LoginPage() {
+  const { t } = useTranslation()
   const state = useLocation().state as AuthLocationState | null
   const options = useAuthOptions()
 
   // After a successful login, GuestOnly redirects to the page the user was going to.
   return (
     <AuthCard
-      title="Log in"
+      title={t('auth.logIn')}
       footer={
         <>
           <Link to="/forgot-password" className="text-primary underline underline-offset-4">
-            Forgot your password?
+            {t('auth.forgotPassword')}
           </Link>
           {options.data?.allowRegistration !== false && (
             <p>
-              No account?{' '}
+              {t('auth.noAccount')}{' '}
               <Link to="/register" className="text-primary underline underline-offset-4">
-                Register
+                {t('auth.register')}
               </Link>
             </p>
           )}

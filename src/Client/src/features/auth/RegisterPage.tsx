@@ -4,34 +4,36 @@ import { useAuthOptions } from './authQueries'
 import { ExternalProviderButtons } from './ExternalProviderButtons'
 import { RegisterForm } from './RegisterForm'
 import type { AuthLocationState } from './routeGuards'
+import { useTranslation } from 'react-i18next'
 
 export function RegisterPage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const options = useAuthOptions()
 
   if (options.data?.allowRegistration === false) {
     return (
       <AuthCard
-        title="Create an account"
+        title={t('auth.createTitle')}
         footer={
           <Link to="/login" className="text-primary underline underline-offset-4">
-            Log in
+            {t('auth.logIn')}
           </Link>
         }
       >
-        <p className="text-sm text-muted-foreground">Accounts are by invitation only. Ask an administrator to invite you.</p>
+        <p className="text-sm text-muted-foreground">{t('auth.inviteOnly')}</p>
       </AuthCard>
     )
   }
 
   return (
     <AuthCard
-      title="Create an account"
+      title={t('auth.createTitle')}
       footer={
         <p>
-          Already have an account?{' '}
+          {t('auth.haveAccount')}{' '}
           <Link to="/login" className="text-primary underline underline-offset-4">
-            Log in
+            {t('auth.logIn')}
           </Link>
         </p>
       }
@@ -40,7 +42,7 @@ export function RegisterPage() {
         onSuccess={(email) =>
           navigate('/login', {
             state: {
-              notice: `Account created. We've sent a confirmation link to ${email}: open it, then log in.`,
+              notice: t('auth.accountCreated', { email }),
             } satisfies AuthLocationState,
           })
         }

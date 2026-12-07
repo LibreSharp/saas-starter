@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,6 +17,7 @@ const devEmail: string = import.meta.env.DEV ? (import.meta.env.VITE_DEV_LOGIN_E
 const devPassword: string = import.meta.env.DEV ? (import.meta.env.VITE_DEV_LOGIN_PASSWORD ?? '') : ''
 
 export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
+  const { t } = useTranslation()
   const { login } = useAuth()
   const [email, setEmail] = useState(devEmail)
   const [password, setPassword] = useState(devPassword)
@@ -56,7 +58,7 @@ export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
       setTokens(await loginWithPasskey())
       onSuccess?.()
     } catch (e) {
-      if (!isCancelled(e)) setError(e instanceof Error ? e.message : 'Passkey login failed')
+      if (!isCancelled(e)) setError(e instanceof Error ? e.message : t('auth.passkeyFailed'))
     }
   }
 
@@ -77,11 +79,11 @@ export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
       {devEmail && (
         <p className="text-sm text-muted-foreground">
-          Development: pre-filled with the demo user <strong>{devEmail}</strong>.
+          <Trans i18nKey="auth.devPrefilled" values={{ email: devEmail }} components={{ strong: <strong /> }} />
         </p>
       )}
 
-      <FormField label="Email">
+      <FormField label={t('auth.email')}>
         <Input
           type="email"
           required
@@ -90,7 +92,7 @@ export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
           onChange={(event) => setEmail(event.target.value)}
         />
       </FormField>
-      <FormField label="Password">
+      <FormField label={t('auth.password')}>
         <Input
           type="password"
           required
@@ -103,12 +105,12 @@ export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {refusal === 'LockedOut' && (
         <Link to="/forgot-password" className="text-sm text-primary underline underline-offset-4">
-          Reset your password
+          {t('auth.resetTitle')}
         </Link>
       )}
       {refusal === 'EmailNotConfirmed' &&
         (resent ? (
-          <SuccessText>We've sent a new confirmation link to {email}.</SuccessText>
+          <SuccessText>{t('auth.confirmationResent', { email })}</SuccessText>
         ) : (
           <Button
             type="button"
@@ -119,17 +121,17 @@ export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
               setResent(true)
             }}
           >
-            Send the confirmation email again
+            {t('auth.resendConfirmation')}
           </Button>
         ))}
 
       <Button type="submit" disabled={submitting}>
-        {submitting ? 'Logging in…' : 'Log in'}
+        {submitting ? t('auth.loggingIn') : t('auth.logIn')}
       </Button>
 
       {passkeysSupported() && (
         <Button type="button" variant="outline" onClick={handlePasskey}>
-          Log in with a passkey
+          {t('auth.logInWithPasskey')}
         </Button>
       )}
     </form>

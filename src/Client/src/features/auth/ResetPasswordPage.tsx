@@ -7,9 +7,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AuthCard } from './AuthCard'
 import { FormField } from '../../components/FormField'
+import { useTranslation } from 'react-i18next'
 
 // Opened from the link in the password reset email: /reset-password?email=...&token=...
 export function ResetPasswordPage() {
+  const { t } = useTranslation()
   const [params] = useSearchParams()
   const email = params.get('email') ?? ''
   const token = params.get('token') ?? ''
@@ -28,29 +30,29 @@ export function ResetPasswordPage() {
     const { error, response } = await api.POST('/api/auth/reset-password', { body: { email, token, newPassword } })
     setSubmitting(false)
     if (!response.ok) {
-      setError(problemMessage(error, 'Could not reset your password.'))
+      setError(problemMessage(error, t('auth.resetFailed')))
       return
     }
     navigate('/login', {
       replace: true,
-      state: { notice: 'Your password has been reset. Log in with your new password.' } satisfies AuthLocationState,
+      state: { notice: t('auth.resetDone') } satisfies AuthLocationState,
     })
   }
 
   if (!email || !token) {
     return (
-      <AuthCard title="Reset your password">
-        <p role="alert" className="text-sm text-destructive">This reset link is incomplete. Open the link from the email again.</p>
-        <Link to="/forgot-password" className="text-sm text-primary underline underline-offset-4">Request a new link</Link>
+      <AuthCard title={t('auth.resetTitle')}>
+        <p role="alert" className="text-sm text-destructive">{t('auth.resetIncomplete')}</p>
+        <Link to="/forgot-password" className="text-sm text-primary underline underline-offset-4">{t('auth.requestNewLink')}</Link>
       </AuthCard>
     )
   }
 
   return (
-    <AuthCard title="Choose a new password">
+    <AuthCard title={t('auth.chooseNewPassword')}>
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">For {email}</p>
-        <FormField label="New password">
+        <p className="text-sm text-muted-foreground">{t('auth.forEmail', { email })}</p>
+        <FormField label={t('auth.newPassword')}>
           <Input
             type="password"
             required
@@ -60,7 +62,7 @@ export function ResetPasswordPage() {
             onChange={(event) => setNewPassword(event.target.value)}
           />
         </FormField>
-        <FormField label="Confirm new password">
+        <FormField label={t('auth.confirmNewPassword')}>
           <Input
             type="password"
             required
@@ -70,14 +72,14 @@ export function ResetPasswordPage() {
             onChange={(event) => setConfirmPassword(event.target.value)}
           />
         </FormField>
-        {mismatch && <p role="alert" className="text-sm text-destructive">The passwords don't match.</p>}
+        {mismatch && <p role="alert" className="text-sm text-destructive">{t('auth.passwordsDontMatch')}</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button type="submit" disabled={submitting || mismatch}>
-          Set new password
+          {t('auth.setNewPassword')}
         </Button>
         {error && (
           <Link to="/forgot-password" className="text-center text-sm text-primary underline underline-offset-4">
-            Request a new link
+            {t('auth.requestNewLink')}
           </Link>
         )}
       </form>

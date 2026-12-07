@@ -12,7 +12,8 @@
     "remove": "Remove",
     "rename": "Rename",
     "delete": "Delete",
-    "saveFailed": "Could not save that. Please try again."
+    "saveFailed": "Could not save that. Please try again.",
+    "mainNavigation": "Main"
   },
   "footer": {
     "copyright": "© {{year}} {{appName}}"
@@ -488,6 +489,8 @@
     "couldNotRevokeTheInvitation": "Could not revoke the invitation.",
     "couldNotLoadTheInvitation": "Could not load the invitation.",
     "couldNotAcceptTheInvitation": "Could not accept the invitation.",
-    "couldNotCreateYourAccount": "Could not create your account."
+    "couldNotCreateYourAccount": "Could not create your account.",
+    "somethingWentWrong": "Something went wrong",
+    "reload": "Reload the page"
   }
 }

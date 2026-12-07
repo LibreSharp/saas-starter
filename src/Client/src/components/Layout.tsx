@@ -46,6 +46,7 @@ export function NavGroup({ label, children }: { label?: string; children: ReactN
 // the app name, navigation and actions such as "Log in", the current route's page in <Outlet />,
 // and the footer.
 export function Layout({ nav, actions }: { nav?: ReactNode; actions?: ReactNode }) {
+  const { t } = useTranslation()
   return (
     <Frame>
       <header className="border-b bg-background">
@@ -53,7 +54,7 @@ export function Layout({ nav, actions }: { nav?: ReactNode; actions?: ReactNode 
           <Link to="/" className="font-semibold">
             {appName}
           </Link>
-          <nav aria-label="Main" className="flex grow items-center gap-1">
+          <nav aria-label={t('common.mainNavigation')} className="flex grow items-center gap-1">
             {nav}
           </nav>
           {actions}
@@ -75,13 +76,14 @@ export function Layout({ nav, actions }: { nav?: ReactNode; actions?: ReactNode 
 //   nav: NavGroups of NavItems. Add your own pages to it as the app grows.
 //   account: the notifications and user menu.
 export function AppShell({ top, nav, account }: { top?: ReactNode; nav: ReactNode; account: ReactNode }) {
+  const { t } = useTranslation()
   return (
     <Frame className="md:grid md:grid-cols-[16rem_minmax(0,1fr)]">
       {/* One header: a row across the top on narrow screens, the sidebar from md up. */}
       <header className="sticky top-0 z-40 flex h-14 items-center gap-1 border-b bg-background px-2 md:h-screen md:flex-col md:items-stretch md:gap-2 md:self-start md:border-r md:border-b-0 md:border-sidebar-border md:bg-sidebar md:p-3">
         <MobileNavigation nav={nav} />
         <div className="flex h-10 min-w-0 flex-1 items-center md:flex-none">{top ?? <AppName />}</div>
-        <nav aria-label="Main" className="hidden md:-mx-1 md:flex md:flex-1 md:flex-col md:overflow-y-auto md:px-1">
+        <nav aria-label={t('common.mainNavigation')} className="hidden md:-mx-1 md:flex md:flex-1 md:flex-col md:overflow-y-auto md:px-1">
           {nav}
         </nav>
         <div className="flex items-center gap-1 md:border-t md:border-sidebar-border md:pt-3">{account}</div>
@@ -115,7 +117,7 @@ function MobileNavigation({ nav }: { nav: ReactNode }) {
           <AppName />
         </div>
         <nav
-          aria-label="Main"
+          aria-label={t('common.mainNavigation')}
           className="-mx-1 flex flex-1 flex-col overflow-y-auto px-1"
           onClick={(event) => {
             if ((event.target as HTMLElement).closest('a')) setOpen(false)

@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { isRouteErrorResponse, Links, Meta, Scripts, ScrollRestoration } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { App } from './App'
 import { appName } from './components/PageMeta'
@@ -68,14 +69,15 @@ export function HydrateFallback() {
 
 // An error while rendering, or in loading a page's code (for example after a new deployment).
 export function ErrorBoundary({ error }: { error: unknown }) {
-  const message = isRouteErrorResponse(error) ? `${error.status} ${error.statusText}` : 'Something went wrong'
+  const { t } = useTranslation()
+  const message = isRouteErrorResponse(error) ? `${error.status} ${error.statusText}` : t('errors.somethingWentWrong')
   return (
     <div className="mx-auto max-w-3xl px-6 py-16">
       <title>{`${message} · ${appName}`}</title>
       <meta name="robots" content="noindex" />
       <h1 className="mb-2 text-2xl font-semibold">{message}</h1>
       <Button variant="link" className="px-0" onClick={() => window.location.reload()}>
-        Reload the page
+        {t('errors.reload')}
       </Button>
     </div>
   )

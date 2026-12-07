@@ -1,3 +1,4 @@
+import i18n, { currentLocale } from '../../lib/i18n'
 import type { components } from '../../lib/api/schema'
 import catalogue from './plans.json'
 
@@ -11,7 +12,7 @@ export const planCatalogue = catalogue as PlanCatalogue
 
 // A price in the currency's smallest unit (cents), as the API gives it, for display: "$12", or
 // "$12.50" when there are cents.
-export function formatPrice(amount: number | string, currency: string, locale?: string): string {
+export function formatPrice(amount: number | string, currency: string, locale = currentLocale()): string {
   const digits = new Intl.NumberFormat(locale, { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2
   const value = Number(amount) / 10 ** digits
   return new Intl.NumberFormat(locale, {
@@ -21,8 +22,8 @@ export function formatPrice(amount: number | string, currency: string, locale?: 
   }).format(value)
 }
 
-export function formatLimit(limit: number | string | null | undefined, locale?: string): string {
-  return limit === null || limit === undefined ? 'Unlimited' : Number(limit).toLocaleString(locale)
+export function formatLimit(limit: number | string | null | undefined, locale = currentLocale()): string {
+  return limit === null || limit === undefined ? i18n.t('billing.unlimited') : Number(limit).toLocaleString(locale)
 }
 
 export const planName = (id: string) => planCatalogue.plans.find((plan) => plan.id === id)?.name ?? id

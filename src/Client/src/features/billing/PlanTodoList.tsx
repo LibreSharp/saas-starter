@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -10,6 +11,7 @@ import { billingKeys, useBilling } from './billingQueries'
 // warning as open Todos near the plan's limit. The API enforces both (402 Payment Required); this
 // only explains them before the user runs into them.
 export function PlanTodoList() {
+  const { t } = useTranslation()
   const billing = useBilling()
   const todos = useTodos()
   const queryClient = useQueryClient()
@@ -25,13 +27,11 @@ export function PlanTodoList() {
     plan && open && (open.reached || open.nearLimit) ? (
       <Alert role="status" variant="warning" className="mb-4">
         <AlertDescription>
-        {open.reached
-          ? `You've reached the ${plan.planName} plan's ${open.limit} open Todos: complete some, or `
-          : `${open.used} of the ${plan.planName} plan's ${open.limit} open Todos used. Need more? `}
-        <Link to="/pricing" className="font-medium underline">
-          upgrade
-        </Link>
-        .
+        <Trans
+          i18nKey={open.reached ? 'billing.todoLimitReached' : 'billing.todoLimitNear'}
+          values={{ plan: plan.planName, limit: open.limit, used: open.used }}
+          components={{ upgrade: <Link to="/pricing" className="font-medium underline" /> }}
+        />
         </AlertDescription>
       </Alert>
     ) : undefined
@@ -42,7 +42,7 @@ export function PlanTodoList() {
       remindersEnabled={plan ? plan.features.includes('TodoReminders') : true}
       reminderUpsell={
         <Link to="/pricing" className="text-sm text-muted-foreground underline underline-offset-4">
-          Reminders: upgrade
+          {t('billing.remindersUpgrade')}
         </Link>
       }
       notice={notice}

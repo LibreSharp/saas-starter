@@ -7,8 +7,11 @@ const sources = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}'],
 function has(key: string): boolean {
   let node: unknown = en
   for (const part of key.split('.')) {
-    if (typeof node !== 'object' || node === null || !(part in node)) return false
-    node = (node as Record<string, unknown>)[part]
+    if (typeof node !== 'object' || node === null) return false
+    const record = node as Record<string, unknown>
+    // A key with plural forms is stored as key_one, key_other ...
+    node = part in record ? record[part] : (record[`${part}_other`] ?? undefined)
+    if (node === undefined) return false
   }
   return typeof node === 'string'
 }

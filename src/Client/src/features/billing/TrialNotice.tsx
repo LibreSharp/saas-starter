@@ -1,10 +1,12 @@
 import { Link } from 'react-router'
 import { cn } from '@/lib/utils'
 import { daysLeft, useBilling } from './billingQueries'
+import { useTranslation } from 'react-i18next'
 
 // In the sidebar, under the navigation: how long the organisation's trial has left, or that a
 // payment failed, linking to its billing. Nothing on a plan that's paid up (or free).
 export function TrialNotice() {
+  const { t } = useTranslation()
   const billing = useBilling()
   if (!billing.data) return null
   const { status, planName, trialEndsAt } = billing.data
@@ -20,9 +22,9 @@ export function TrialNotice() {
         failed && 'border-destructive/40',
       )}
     >
-      <span className={cn('block font-medium', failed && 'text-destructive')}>{failed ? 'Payment failed' : `${planName} trial`}</span>
+      <span className={cn('block font-medium', failed && 'text-destructive')}>{failed ? t('billing.statusPastDue') : t('billing.trialName', { plan: planName })}</span>
       <span className="block text-xs text-muted-foreground">
-        {failed ? 'Update your payment details' : `${days} ${days === 1 ? 'day' : 'days'} left · see plans`}
+        {failed ? t('billing.updatePaymentShort') : t('billing.daysLeftSee', { count: days })}
       </span>
     </Link>
   )

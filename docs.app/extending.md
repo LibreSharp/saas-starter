@@ -81,6 +81,7 @@ that file.
 |---|---|
 | A page | A route in `src/Client/src/routes.ts` and its path in `pages.ts` (`index: true` makes it public and pre-rendered; a test checks the two match) |
 | API calls | Hooks in the feature's `...Queries.ts`, with the typed client (`lib/api/client.ts`). After changing the API, regenerate the types with `npm run gen:api` |
+| Text | A key in `src/Client/src/locales/en.json` and `t('key')` in the component; see [Add a language](how-to/add-a-language.md) |
 | Components | `src/Client/src/components/ui/` has the shadcn/ui components; add more with the shadcn CLI |
 <!--#if (Identity) -->
 | A section in Settings | A component in your feature, and one line in `features/account/SettingsPage.tsx` |

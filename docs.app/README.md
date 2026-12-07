@@ -43,6 +43,7 @@ option, and how to upgrade to newer versions of the template.
 <!--#if (Aspire) -->
 - [Run everything with Aspire](how-to/run-with-aspire.md)
 <!--#endif -->
+- [Add a language](how-to/add-a-language.md): the interface's text in resource files
 - [Put Cloudflare in front](how-to/put-cloudflare-in-front.md)
 <!--#if (IsEfCore) -->
 - [Change the database schema (EF Core migrations)](how-to/add-a-migration.md)

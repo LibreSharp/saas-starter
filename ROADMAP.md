@@ -64,11 +64,20 @@ almost nothing: it's the promise, made once those releases have shown that the u
 What apps outside English-speaking countries need from the start, and the Critter Stack's next
 major versions. If translations turn out large, they become v0.12.0 on their own.
 
-- [ ] **Translations,** (started: react-i18next, `locales/en.json`, the language switch and
-      locale-aware dates are in; moving the pages' text into `en.json` is left) in the client (react-i18next) and the server (emails and notifications in
+- [ ] **Translations,** in the client (react-i18next) and the server (emails and notifications in
       the recipient's language and time zone), under "Wanted by apps". Moving every string of
       the UI into resource files after 1.0 would make one huge patch for every app; done before,
       apps start that way.
+      - [x] The client: every text of the sign-in, account, organisation, billing, todo,
+            notification and consent pages, and the app frames, in `locales/en.json`; a language
+            switch (footer and Settings); dates and numbers in the chosen language; a test that
+            every key the code uses exists; `docs.app/how-to/add-a-language.md`. The back office,
+            Integrations and the starter terms and privacy pages stay English.
+      - [ ] The server: each user's language and time zone in Settings, the API's messages
+            (validation, plan names), emails and notifications in the recipient's language, and
+            the language sent with requests.
+      - [ ] Check the pages' layout in a long language, and pre-render per language if search
+            engines should see more than English.
 - [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track") once they're released; release
       candidates as of 30 November 2026 (Wolverine 7.0.0-rc.1, Marten 10.0.0-rc.3). Handlers
       already have separate chains, and query values that don't parse already answer 400 (both

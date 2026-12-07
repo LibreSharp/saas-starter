@@ -714,7 +714,8 @@ Needed by six or more of the apps:
 - [ ] **Translations on the server too** (with react-i18next under "Frontend quality"): each
       user's language and time zone in Settings; emails and notifications sent in the recipient's
       language; dates and scheduled messages in their time zone. The Thai apps need Thai and
-      English from the first day.
+      English from the first day. Hairy Notes needs each player's time zone for its daily caps
+      ("today" is the player's day); until then it stores the browser's on its player profile.
 - [ ] **Search:** PostgreSQL full-text search with a worked example (Marten's full-text index;
       Npgsql's `tsvector` support with EF Core), and a command menu (Ctrl+K) in the app shell for
       finding records and pages. Later, pgvector (PostgreSQL licence) for semantic search, for
@@ -764,13 +765,108 @@ Needed by three to five of the apps:
 - [ ] **A public API reference in production** (opt-in, with Scalar), for apps whose customers use
       API keys.
 
+Found while building Hairy Notes, the template's test app (each needed for real, not planned):
+
+- [ ] **An `OrganisationCreated` message,** published with the creation through the outbox as
+      `OrganisationDeleted` is, saying whether it's the account's own organisation (made at first
+      sign-in by `OrganisationAccess.ChooseAsync`) or one they created. Features can't set up their
+      own data for a new organisation today. Hairy Notes needed it to mark the account's own
+      organisation as its Personal workspace; it added the message to `OrganisationStore` by hand.
+      Document the pattern with it: an app's own details of an organisation go in a document keyed
+      by the organisation's id, not as properties on `Organisation`, so upgrades don't touch them.
+- [ ] **One home page for signed-in users:** `/todos` is written into the route guard, the
+      invitation, join and external sign-in pages, leaving or deleting an organisation, the home
+      page's button and their tests. An app whose main page isn't the Todos changes nine places,
+      and the end-to-end tests that expect to land on the Todos. A constant (`lib/home.ts`) would
+      make it one. Hairy Notes starts on its boards; it missed the join page and the
+      organisation page at first, which only the full end-to-end suite caught.
+- [ ] **Ordering with fractional indexes:** a `Ranks` helper in C# and TypeScript that give the
+      same keys (the CC0 `fractional-indexing` algorithm), and a worked example of drag and drop
+      reordering (one write per move, ranks compared ordinally, never by culture or database
+      collation). Kanban boards, ordered galleries ("Several pictures per record"), checklists and
+      priorities all need it. Hairy Notes ported the algorithm to C# for its lists, cards and
+      checklist items (`Features/Boards/Ranks.cs`, with the reference tests).
+- [ ] **Answering with an event-sourced record's new state:** the Todos example only answers 204.
+      An endpoint that returns the aggregate after appending events (so TanStack Query can update
+      its cache without a refetch) mustn't apply the events to the aggregate `FetchForWriting`
+      loaded: the inline snapshot applies them again on save, and lists inside it get duplicates.
+      Show the safe way (Wolverine's `UpdatedAggregate`, or a copy) in the example and
+      `docs/architecture.md`. Hairy Notes hit the duplicates with card checklists.
+- [ ] **Attachments for any record:** the signed-URL upload flow is reusable in parts
+      (`TodoAttachmentFiles`, `AttachmentOptions`), but the upload tokens, the pending upload,
+      the clean-up message and its handler, the limit's name (`MaxPerTodo`) and its message ("A
+      todo can have at most...") are all the Todo's. A second record with files copies about 150
+      lines. An `Attachments` building block keyed by an owner (a record type and id, with a hook
+      to load and change its list) would make it one registration. Hairy Notes copied it for cards.
+- [ ] **Required properties in the OpenAPI document:** every property of a class (`Todo`) is
+      optional in the generated TypeScript, so the client writes `todo.id!` everywhere. Mark
+      non-nullable properties as required (a schema transformer, or `required` members) so the
+      types say what the API always sends. Hairy Notes wraps each type in `Required<...>`.
+      Numbers have the same problem: every `int` and `double` comes out as `string | number`
+      (the API reads numbers from strings, so the document allows both), and the client can't do
+      sums with them. Hairy Notes wrote its game types by hand.
+- [ ] **Retrying optimistic concurrency clashes:** a worked example of a background handler that
+      changes a versioned document (or appends to a stream) and is retried when another message
+      changed it first, with the retry policy in one place. The catch is that Marten reports
+      several clashes in one save as an `AggregateException`, so
+      `OnException<ConcurrencyException>()` alone misses them and the message goes to the
+      dead-letter queue. Hairy Notes hit this scoring two additions at once (one player's profile
+      and daily tally); it matches the inner exceptions in `ScoringHandler.Configure`.
+- [ ] **Themes beyond light and dark:** the theme is `system | light | dark` in four places
+      (`lib/theme.ts` with its inline script, `ThemeSelect`, and the API's `Themes.All`). A theme
+      registry (a name, its token file of shadcn/ui variables, whether it's dark, which is the
+      default) would let an app add its own without editing them, with a contrast test over the
+      token files. Hairy Notes added its Toxic theme as the default by editing all four
+      (`themes/toxic.css`, with `themes/themes.test.ts` checking WCAG AA).
+- [ ] **Flaky cross-tab sign-out test:** `sessionRestore.test.ts` ("signs out every tab when one
+      signs out") waits one tick for a `BroadcastChannel` message, which isn't always enough on
+      a busy machine. Wait for the result (`vi.waitFor`) instead. It failed twice in Hairy Notes'
+      client suite; fixed there.
+- [ ] **Per-person data across organisations, documented:** event streams are all tenanted (the
+      events use conjoined tenancy), so data that belongs to a person in every organisation can't
+      be an event stream; it has to be global documents, which `docs/architecture.md` doesn't say.
+      Explain the choice there, with how to keep a ledger of documents instead. Hairy Notes found
+      it planning per-player XP and combos, and keeps them in global documents.
+- [ ] **Several apps on one server:** `deploy/` gives each app its own PostgreSQL and its own
+      Caddy, and each Caddy wants ports 80 and 443, so a second app can't share the VPS. Add a
+      documented option: one shared Caddy (or Traefik) routing by hostname to each app's
+      container over a shared Docker network, apps joining it with a small compose override,
+      and either one PostgreSQL with a database and login per app or one per app. Keep the apps
+      isolated: a Docker network per app (the shared Caddy joins each, so apps can't reach one
+      another), a PostgreSQL per app, memory and CPU limits, `cap_drop: ALL`, `no-new-privileges`
+      and a read-only root filesystem, and no Docker socket mounted. Cover backing up every
+      database and the per-app `.env`, and a memory budget per app. Hairy Notes' owner plans
+      many apps on the template, wants good isolation between them, and wants them on cheap
+      hosting.
+- [ ] **A deploy workflow in generated apps:** the generated CI tests the app but never ships
+      it, and `deploy/README.md` only describes building and copying the image by hand. Add an
+      optional GitHub Actions workflow (on a version tag, or a manual run) that runs
+      `PublishContainer`, pushes the image to ghcr.io, then connects over SSH with a
+      restricted key and runs `docker compose pull app && docker compose up -d app`. Include a
+      rollback by tag and a note on what a restart does to open SignalR connections. Hairy Notes'
+      owner wants each of many apps to deploy by itself from its own CI.
+- [x] **Starting-point terms and privacy pages:** `/terms` and `/privacy` (`features/legal/`),
+      plain-language drafts that match what the template collects (accounts, files, audit trail,
+      cookies, optional payments and analytics), with who-runs-it details in one file
+      (`operator.ts`) and a note in each page that it is not legal advice. Each app fills in
+      `operator.ts`, sets `Legal:TermsUrl` and `Legal:PrivacyUrl` to `/terms` and `/privacy`, and
+      has a lawyer read them. Until then the settings stay empty and the pages aren't linked.
+      Hairy Notes needed them (its sign-up tickbox was ready, but there was nothing to link to).
+- [ ] **A fuller sales page:** `HomePage` is a promise, three benefits and one button. Give it the
+      shape a product page needs, with the words left for the app to write: a promise and who it's
+      for, the idea in a few lines, how it works in three steps, the features, an About section, a
+      closing call to action, and the pricing page linked. Also stop saying "Start your free
+      trial" whenever `/pricing` exists: say it only when `trialDays` is above zero (an app with a
+      free plan says "Get started"; Hairy Notes, always free for people, needed its own wording).
+
 Not for the template, though several of the apps share them:
 
 - **Listings with custom fields, reviews, maps and location search, saved-search alerts, and a
-  custom domain per site:** these belong in a separate site kit built on the template (see
-  "Extension points" below).
-- **Social features:** profiles, follows, feeds, forums, groups, and events with ticketing. The
-  community apps share these, so they could become a second kit of the same kind.
+  custom domain per site:** these belong in a separate kit built on the template, the
+  Platform Kit (see "Extension points" below).
+- **Social features and marketplace payments:** profiles, follows, feeds, forums, groups, events
+  with ticketing, and orders between members. The community and marketplace apps share these, so
+  they are modules of the same Platform Kit.
 - **CRM pipelines, booking and calendar sync, newsletters, web crawling and PDF documents:** these
   are specific to one or two apps. For PDFs, note that QuestPDF is free only below a revenue
   limit; PDFsharp is MIT.

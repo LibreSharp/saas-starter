@@ -6,6 +6,9 @@ import { index, route, type RouteConfig } from '@react-router/dev/routes'
 // When you add a page, add its path to pages.ts too.
 export default [
   index('routes/home.tsx'),
+  // Starting-point legal documents: link to them with Legal:TermsUrl and Legal:PrivacyUrl.
+  route('terms', 'routes/terms.tsx'),
+  route('privacy', 'routes/privacy.tsx'),
   route('todos', 'routes/todos.tsx'),
   route('*', 'routes/not-found.tsx'),
 ] satisfies RouteConfig

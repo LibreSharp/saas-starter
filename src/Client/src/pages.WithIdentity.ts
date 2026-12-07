@@ -11,6 +11,8 @@ export interface Page {
 
 export const pages: Page[] = [
   { path: '/', index: true },
+  { path: '/terms', index: true },
+  { path: '/privacy', index: true },
   { path: '/todos', index: false },
   { path: '/login', index: false },
   { path: '/register', index: false },

@@ -216,6 +216,13 @@ a full address. Then:
   Everyone is asked to accept the new version ("We've updated our terms") the next time they use
   the app.
 
+**Starting-point documents are included.** `/terms` and `/privacy` are plain-language drafts
+(`features/legal/TermsPage.tsx`, `PrivacyPage.tsx`) that describe what the template collects.
+They're a template, not legal advice. To use them: fill in who runs the app in
+`features/legal/operator.ts`, read every section and delete what doesn't apply (paid plans,
+analytics), add what your own features collect or share, have a lawyer check them for the places
+your people live, then set `Legal:TermsUrl=/terms` and `Legal:PrivacyUrl=/privacy`.
+
 Without either setting, there are no links and nothing to accept. The prompt is in the client
 (`features/account/TermsGate.tsx`); the API doesn't refuse other requests from someone who hasn't
 accepted yet, so API keys and mobile apps keep working. If you need that, check

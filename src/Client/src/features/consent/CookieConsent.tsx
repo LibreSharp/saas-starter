@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label'
 import { chooseConsent, closeConsentSettings, openConsentSettings, useConsent, type ConsentChoice } from './consent'
 import { useConsentOptions } from './consentQueries'
 import { applyConsent } from './tagManager'
+import { useTranslation } from 'react-i18next'
 
 // Asks each visitor which optional cookies they accept, when the app uses Google Tag Manager
 // (Analytics:GoogleTagManagerId; without it the app sets no cookies that need consent, so this
@@ -24,6 +25,7 @@ export function CookieConsent() {
 }
 
 function ConsentBanner({ version, current, editing }: { version: number; current: ConsentChoice | null; editing: boolean }) {
+  const { t } = useTranslation()
   const [choosing, setChoosing] = useState(editing)
   const titleId = useId()
   const choose = (choice: ConsentChoice) => chooseConsent(version, choice)
@@ -34,12 +36,10 @@ function ConsentBanner({ version, current, editing }: { version: number; current
       className="fixed inset-x-0 bottom-0 z-50 border-t bg-background p-4 shadow-lg sm:inset-x-auto sm:right-4 sm:bottom-4 sm:max-w-md sm:rounded-lg sm:border"
     >
       <h2 id={titleId} className="font-semibold">
-        Cookies
+        {t('consent.title')}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        We use cookies the site needs to work. With your permission, we'd also use cookies to see how the site is used
-        and to measure our marketing. You can change your mind at any time with "Cookie settings" at the bottom of the
-        page.
+        {t('consent.intro')}
       </p>
       {choosing || editing ? (
         <ChooseCookies
@@ -50,13 +50,13 @@ function ConsentBanner({ version, current, editing }: { version: number; current
       ) : (
         <div className="mt-3 flex flex-wrap justify-end gap-2">
           <Button variant="ghost" size="sm" onClick={() => setChoosing(true)}>
-            Choose
+            {t('consent.choose')}
           </Button>
           <Button variant="outline" size="sm" onClick={() => choose({ analytics: false, marketing: false })}>
-            Reject all
+            {t('consent.rejectAll')}
           </Button>
           <Button size="sm" onClick={() => choose({ analytics: true, marketing: true })}>
-            Accept all
+            {t('consent.acceptAll')}
           </Button>
         </div>
       )}
@@ -73,6 +73,7 @@ function ChooseCookies({
   onSave: (choice: ConsentChoice) => void
   onCancel: () => void
 }) {
+  const { t } = useTranslation()
   const [choice, setChoice] = useState(initial)
   return (
     <form
@@ -83,29 +84,29 @@ function ChooseCookies({
       }}
     >
       <CookieOption
-        label="Necessary"
-        description="Keep the site working, such as remembering these choices. Always on."
+        label={t('consent.necessary')}
+        description={t('consent.necessaryText')}
         checked
         disabled
       />
       <CookieOption
-        label="Analytics"
-        description="Count visits and see which pages are used, so we can improve the site."
+        label={t('consent.analytics')}
+        description={t('consent.analyticsText')}
         checked={choice.analytics}
         onChange={(analytics) => setChoice({ ...choice, analytics })}
       />
       <CookieOption
-        label="Marketing"
-        description="Measure and personalise our advertising."
+        label={t('consent.marketing')}
+        description={t('consent.marketingText')}
         checked={choice.marketing}
         onChange={(marketing) => setChoice({ ...choice, marketing })}
       />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button type="submit" size="sm">
-          Save choices
+          {t('consent.save')}
         </Button>
       </div>
     </form>
@@ -149,11 +150,12 @@ function CookieOption({
 // "Cookie settings" for the footer (and Settings), where people can change their mind; only when there's
 // something to choose.
 export function CookieSettingsLink() {
+  const { t } = useTranslation()
   const options = useConsentOptions()
   if (!options.data?.googleTagManagerId) return null
   return (
     <button type="button" className="underline underline-offset-4" onClick={openConsentSettings}>
-      Cookie settings
+      {t('consent.settings')}
     </button>
   )
 }

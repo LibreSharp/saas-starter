@@ -6,7 +6,8 @@
     "pageNotFound": "Page not found",
     "goHome": "Go to the home page",
     "loading": "Loading…",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "cancel": "Cancel"
   },
   "footer": {
     "copyright": "© {{year}} {{appName}}"
@@ -103,5 +104,27 @@
     "remindersText": "Set a time on a todo and you'll be reminded when it comes round.",
     "filesTitle": "Files where the work is",
     "filesText": "Attach the document or picture a todo is about, so nobody has to go looking for it."
+  },
+  "consent": {
+    "title": "Cookies",
+    "intro": "We use cookies the site needs to work. With your permission, we'd also use cookies to see how the site is used and to measure our marketing. You can change your mind at any time with \"Cookie settings\" at the bottom of the page.",
+    "choose": "Choose",
+    "rejectAll": "Reject all",
+    "acceptAll": "Accept all",
+    "necessary": "Necessary",
+    "necessaryText": "Keep the site working, such as remembering these choices. Always on.",
+    "analytics": "Analytics",
+    "analyticsText": "Count visits and see which pages are used, so we can improve the site.",
+    "marketing": "Marketing",
+    "marketingText": "Measure and personalise our advertising.",
+    "save": "Save choices",
+    "settings": "Cookie settings"
+  },
+  "legal": {
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "documentsBoth": "the <terms>terms of service</terms> and <privacy>privacy policy</privacy>",
+    "documentsTerms": "the <terms>terms of service</terms>",
+    "documentsPrivacy": "the <privacy>privacy policy</privacy>"
   }
 }

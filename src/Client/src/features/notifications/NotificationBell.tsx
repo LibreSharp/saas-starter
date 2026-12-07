@@ -10,15 +10,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { formatDateTime } from '@/lib/format'
 import { useRealtime } from '../../lib/realtime'
 import { notificationKeys, useMarkRead, useNotifications } from './notificationQueries'
-
-const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+import { useTranslation } from 'react-i18next'
 
 // The header's notifications: a bell with the number unread, opening the latest. Opening one marks
 // it read and goes to its page. The list refreshes as notifications arrive (over the tab's realtime
 // connection).
 export function NotificationBell() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const notifications = useNotifications()
   const markRead = useMarkRead()
@@ -34,7 +35,7 @@ export function NotificationBell() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'} className="relative">
+        <Button variant="ghost" size="icon-sm" aria-label={unread > 0 ? t('notifications.bellUnread', { count: unread }) : t('notifications.title')} className="relative">
           <BellIcon aria-hidden="true" />
           {unread > 0 && (
             <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 text-primary-foreground">
@@ -45,16 +46,16 @@ export function NotificationBell() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
         <div className="flex items-center justify-between">
-          <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+          <DropdownMenuLabel>{t('notifications.title')}</DropdownMenuLabel>
           {unread > 0 && (
             <Button variant="link" size="sm" onClick={() => markRead.mutate(undefined)}>
-              Mark all read
+              {t('notifications.markAllRead')}
             </Button>
           )}
         </div>
         <DropdownMenuSeparator />
         {notifications.isError && <p className="px-2 py-3 text-sm text-destructive">{notifications.error.message}</p>}
-        {notifications.isSuccess && list.length === 0 && <p className="px-2 py-3 text-sm text-muted-foreground">Nothing yet.</p>}
+        {notifications.isSuccess && list.length === 0 && <p className="px-2 py-3 text-sm text-muted-foreground">{t('notifications.empty')}</p>}
         {list.map((n) => (
           <DropdownMenuItem
             key={n.id}
@@ -66,7 +67,7 @@ export function NotificationBell() {
           >
             <span className={n.read ? 'text-muted-foreground' : 'font-medium'}>{n.title}</span>
             {n.body && <span className="text-xs text-muted-foreground">{n.body}</span>}
-            <span className="text-xs text-muted-foreground">{timeFormat.format(new Date(n.createdAt))}</span>
+            <span className="text-xs text-muted-foreground">{formatDateTime(n.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}</span>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

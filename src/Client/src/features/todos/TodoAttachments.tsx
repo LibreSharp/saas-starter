@@ -4,11 +4,13 @@ import type { components } from '@/lib/api/schema'
 import { Button } from '@/components/ui/button'
 import { formatSize } from '@/lib/formatSize'
 import { downloadAttachment, useAttachFile, useRemoveAttachment } from './todoQueries'
+import { useTranslation } from 'react-i18next'
 
 type Attachment = components['schemas']['TodoAttachment']
 
 // "Attach file" beside a Todo: picks a file and uploads it (see useAttachFile).
 export function AttachFileButton({ todoId, title, onError }: { todoId: string; title: string; onError: (message: string | null) => void }) {
+  const { t } = useTranslation()
   const input = useRef<HTMLInputElement>(null)
   const attach = useAttachFile(todoId)
 
@@ -29,11 +31,11 @@ export function AttachFileButton({ todoId, title, onError }: { todoId: string; t
         variant="link"
         type="button"
         className="h-auto px-0"
-        aria-label={`Attach file to ${title}`}
+        aria-label={t('todos.attachTo', { title })}
         disabled={attach.isPending}
         onClick={() => input.current?.click()}
       >
-        {attach.isPending ? 'Uploading…' : 'Attach file'}
+        {attach.isPending ? t('todos.uploading') : t('todos.attach')}
       </Button>
     </>
   )
@@ -41,6 +43,7 @@ export function AttachFileButton({ todoId, title, onError }: { todoId: string; t
 
 // A Todo's files: each downloads when clicked, and can be removed.
 export function AttachmentList({ todoId, attachments, onError }: { todoId: string; attachments: Attachment[]; onError: (message: string | null) => void }) {
+  const { t } = useTranslation()
   const remove = useRemoveAttachment(todoId)
   const [downloading, setDownloading] = useState<string | null>(null)
 
@@ -59,7 +62,7 @@ export function AttachmentList({ todoId, attachments, onError }: { todoId: strin
   }
 
   return (
-    <ul className="mt-2 space-y-1" aria-label="Attachments">
+    <ul className="mt-2 space-y-1" aria-label={t('todos.attachments')}>
       {attachments.map((attachment) => (
         <li key={attachment.id} className="flex items-center gap-2 text-sm">
           <PaperclipIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
@@ -78,7 +81,7 @@ export function AttachmentList({ todoId, attachments, onError }: { todoId: strin
             size="icon-xs"
             type="button"
             className="shrink-0"
-            aria-label={`Remove ${attachment.fileName}`}
+            aria-label={t('todos.removeAttachment', { name: attachment.fileName })}
             disabled={remove.isPending}
             onClick={() => remove.mutate(attachment.id, { onError: (error) => onError(error.message) })}
           >

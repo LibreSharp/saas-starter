@@ -4,7 +4,9 @@
     "menu": "Menu",
     "menuDescription": "The app's pages",
     "pageNotFound": "Page not found",
-    "goHome": "Go to the home page"
+    "goHome": "Go to the home page",
+    "loading": "Loading…",
+    "saved": "Saved."
   },
   "footer": {
     "copyright": "© {{year}} {{appName}}"
@@ -20,5 +22,40 @@
   },
   "time": {
     "justNow": "just now"
+  },
+  "todos": {
+    "title": "Todos",
+    "placeholder": "What needs doing?",
+    "add": "Add",
+    "reminder": "Reminder: {{title}}",
+    "dismiss": "Dismiss",
+    "reminderSet": "Reminder set for {{when}}.",
+    "emptyTitle": "Nothing to do yet",
+    "emptyHint": "Add a todo above. It shows up straight away in your other open tabs, and you can set a reminder or attach a file to it.",
+    "remindAbout": "Remind me about {{title}}",
+    "remindMe": "Remind me…",
+    "remindInMinute": "in 1 minute",
+    "remindInHour": "in 1 hour",
+    "remindTomorrow": "tomorrow",
+    "complete": "Complete",
+    "attachTo": "Attach file to {{title}}",
+    "uploading": "Uploading…",
+    "attach": "Attach file",
+    "attachments": "Attachments",
+    "removeAttachment": "Remove {{name}}"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bellUnread": "Notifications, {{count}} unread",
+    "markAllRead": "Mark all read",
+    "empty": "Nothing yet.",
+    "dataTitle": "Your data",
+    "dataDescription": "Download everything this app stores about you, as a JSON file.",
+    "dataDownload": "Download your data",
+    "unsubscribe": "Unsubscribe",
+    "unsubscribeAsk": "Stop getting this kind of notification by email?",
+    "unsubscribed": "You won't get emails about “{{description}}” any more. They still appear under the bell when you're logged in. To change this later, go to <settings>Settings</settings>.",
+    "emailTitle": "Email notifications",
+    "emailDescription": "Notifications always appear under the bell. Choose which are emailed too."
   }
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useMatches } from 'react-router'
 
 // The app's name as people see it: in every page title, the header and the sidebar. It comes
@@ -19,10 +20,14 @@ export interface PageHandle {
 // canonical URL is relative to the site (search engines resolve it), because the build doesn't
 // know the site's address.
 export function PageMeta() {
+  const { t } = useTranslation()
   const matches = useMatches()
   const handle = [...matches].reverse().find((match) => match.handle)?.handle as PageHandle | undefined
   const pathname = matches.at(-1)?.pathname ?? '/'
-  const title = handle?.title ? `${handle.title} · ${appName}` : appName
+  // A title like "Members · Organisation" is translated part by part (titles in the resource
+  // files); a part with no translation shows as written.
+  const translated = handle?.title?.split(' · ').map((part) => t(`titles.${part}`, { defaultValue: part }))
+  const title = translated ? `${translated.join(' · ')} · ${appName}` : appName
 
   return (
     <>

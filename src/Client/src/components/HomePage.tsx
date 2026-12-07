@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { BellRingIcon, PaperclipIcon, RadioIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -15,24 +16,22 @@ export interface HomeLocationState {
 const benefits = [
   {
     icon: RadioIcon,
-    title: 'Everyone sees the same list',
-    text: 'Add or tick off a todo and it changes on every open screen at once, with no reloading.',
+    key: 'live',
   },
   {
     icon: BellRingIcon,
-    title: 'Reminders that arrive',
-    text: "Set a time on a todo and you'll be reminded when it comes round.",
+    key: 'reminders',
   },
   {
     icon: PaperclipIcon,
-    title: 'Files where the work is',
-    text: 'Attach the document or picture a todo is about, so nobody has to go looking for it.',
+    key: 'files',
   },
 ]
 
 const has = (path: string) => pages.some((page) => page.path === path)
 
 export function HomePage() {
+  const { t } = useTranslation()
   const state = useLocation().state as HomeLocationState | null
   // The ways in this app has: an account (with a trial when there's pricing), or straight in.
   const signUp = has('/register')
@@ -42,27 +41,27 @@ export function HomePage() {
     <div className="mx-auto max-w-3xl px-6 py-16 sm:py-24">
       {state?.notice && <Notice className="mb-8">{state.notice}</Notice>}
       <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-        Get things done together, without the chasing
+        {t('home.headline')}
       </h1>
       <p className="mt-5 max-w-xl text-lg text-pretty text-muted-foreground">
-        One shared list for your team, with reminders and files, that updates for everyone the moment it changes.
+        {t('home.lead')}
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
         <Button asChild size="lg">
-          <Link to={signUp ? '/register' : '/todos'}>{signUp ? (pricing ? 'Start your free trial' : 'Create your account') : 'Open your todos'}</Link>
+          <Link to={signUp ? '/register' : '/todos'}>{signUp ? (pricing ? t('home.startTrial') : t('home.createAccount')) : t('home.openTodos')}</Link>
         </Button>
         {pricing && (
           <Button asChild size="lg" variant="outline">
-            <Link to="/pricing">See pricing</Link>
+            <Link to="/pricing">{t('home.seePricing')}</Link>
           </Button>
         )}
       </div>
       <ul className="mt-16 grid gap-8 border-t pt-10 sm:grid-cols-3 sm:gap-6">
-        {benefits.map(({ icon: Icon, title, text }) => (
-          <li key={title}>
+        {benefits.map(({ icon: Icon, key }) => (
+          <li key={key}>
             <Icon aria-hidden="true" className="size-5 text-primary" />
-            <h2 className="mt-3 font-medium">{title}</h2>
-            <p className="mt-1 text-sm text-pretty text-muted-foreground">{text}</p>
+            <h2 className="mt-3 font-medium">{t(`home.${key}Title`)}</h2>
+            <p className="mt-1 text-sm text-pretty text-muted-foreground">{t(`home.${key}Text`)}</p>
           </li>
         ))}
       </ul>

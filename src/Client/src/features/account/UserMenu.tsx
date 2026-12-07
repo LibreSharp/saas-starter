@@ -12,13 +12,15 @@ import {
 import { useAuth } from '../auth/useAuth'
 import { useMe } from './accountQueries'
 import { UserAvatar } from './UserAvatar'
+import { useTranslation } from 'react-i18next'
 
 // The signed-in user's picture and name (just the picture on narrow screens), opening a menu
 // with Settings and Log out.
 export function UserMenu() {
+  const { t } = useTranslation()
   const { logout } = useAuth()
   const me = useMe()
-  const name = me.data?.displayName || me.data?.email || 'Account'
+  const name = me.data?.displayName || me.data?.email || t('account.title')
 
   return (
     <DropdownMenu>
@@ -44,11 +46,11 @@ export function UserMenu() {
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link to="/settings">Settings</Link>
+          <Link to="/settings">{t('nav.settings')}</Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         {/* Clears the tokens; RequireAuth then redirects to /login. */}
-        <DropdownMenuItem onSelect={() => void logout()}>Log out</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => void logout()}>{t('account.logOut')}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

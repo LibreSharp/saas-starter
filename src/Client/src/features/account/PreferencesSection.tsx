@@ -2,6 +2,8 @@ import { useId } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Section } from '../../components/Section'
+import { LanguageSelect } from '../../components/LanguageSelect'
+import { languages } from '@/lib/i18n'
 import { ThemeSelect } from '../../components/ThemeSelect'
 import { openConsentSettings, useConsent, type ConsentChoice } from '../consent/consent'
 import { useConsentOptions } from '../consent/consentQueries'
@@ -10,21 +12,32 @@ import { useLegalOptions } from '../legal/legalQueries'
 import { useAuthOptions } from '../auth/authQueries'
 import { usePreferences, useSaveProductNews } from './accountQueries'
 import { formatDate } from '@/lib/format'
+import { Trans, useTranslation } from 'react-i18next'
 
 // Settings: the theme, the cookie choice, product news and the accepted terms. The cookie choice and
 // terms are also in the footer and the terms prompt; saving them to the account is
 // PreferencesSync's job.
 export function PreferencesSection() {
+  const { t } = useTranslation()
+  const languageId = useId()
   const themeId = useId()
   return (
-    <Section title="Preferences" description="The theme, cookies, product news, and the terms you accepted.">
+    <Section title={t('preferences.title')} description={t('preferences.description')}>
       <div className="space-y-6">
         <div className="flex items-center gap-4">
           <label htmlFor={themeId} className="text-sm">
-            Theme
+            {t('theme.label')}
           </label>
           <ThemeSelect id={themeId} size="default" />
         </div>
+        {languages.length > 1 && (
+          <div className="flex items-center gap-4">
+            <label htmlFor={languageId} className="text-sm">
+              {t('language.label')}
+            </label>
+            <LanguageSelect id={languageId} size="default" />
+          </div>
+        )}
         <CookiePreference />
         <ProductNewsPreference />
         <TermsPreference />
@@ -33,27 +46,28 @@ export function PreferencesSection() {
   )
 }
 
-function describeConsent(choice: ConsentChoice | null) {
-  if (!choice) return "You haven't chosen which cookies to accept yet."
-  if (choice.analytics && choice.marketing) return 'You accept analytics and marketing cookies.'
-  if (choice.analytics) return 'You accept analytics cookies, but not marketing cookies.'
-  if (choice.marketing) return 'You accept marketing cookies, but not analytics cookies.'
-  return 'You accept only the cookies this app needs to work.'
+function consentKey(choice: ConsentChoice | null) {
+  if (!choice) return 'preferences.consentNone'
+  if (choice.analytics && choice.marketing) return 'preferences.consentAll'
+  if (choice.analytics) return 'preferences.consentAnalytics'
+  if (choice.marketing) return 'preferences.consentMarketing'
+  return 'preferences.consentNecessary'
 }
 
 // Only when there's something to choose (Analytics:GoogleTagManagerId is set).
 function CookiePreference() {
+  const { t } = useTranslation()
   const options = useConsentOptions()
   const { choice } = useConsent(options.data?.version)
   if (!options.data?.googleTagManagerId) return null
   return (
     <div className="flex items-center justify-between gap-4">
       <p className="text-sm">
-        <span className="block">Cookies</span>
-        <span className="text-muted-foreground">{describeConsent(choice)}</span>
+        <span className="block">{t('consent.title')}</span>
+        <span className="text-muted-foreground">{t(consentKey(choice))}</span>
       </p>
       <Button variant="outline" type="button" onClick={openConsentSettings}>
-        Cookie settings
+        {t('consent.settings')}
       </Button>
     </div>
   )
@@ -61,6 +75,7 @@ function CookiePreference() {
 
 // Only when the app asks (Accounts:AskForProductNews). Unticked unless they said yes.
 function ProductNewsPreference() {
+  const { t } = useTranslation()
   const id = useId()
   const options = useAuthOptions()
   const preferences = usePreferences()
@@ -78,9 +93,9 @@ function ProductNewsPreference() {
           onCheckedChange={(value) => save.mutate(value === true)}
         />
         <label htmlFor={id}>
-          <span className="block">Send me product news</span>
+          <span className="block">{t('preferences.productNews')}</span>
           <span className="text-muted-foreground">
-            New features and offers, by email. {choice && `Changed on ${formatDate(choice.chosenAt)}.`}
+            {t('preferences.productNewsText')} {choice && t('preferences.changedOn', { date: formatDate(choice.chosenAt) })}
           </span>
         </label>
       </div>
@@ -97,19 +112,18 @@ function TermsPreference() {
 }
 
 function AcceptedTerms({ termsUrl, privacyUrl }: { termsUrl: string | null; privacyUrl: string | null }) {
+  const { t } = useTranslation()
   const preferences = usePreferences()
   const accepted = preferences.data?.terms
   const documents = <LegalDocuments termsUrl={termsUrl} privacyUrl={privacyUrl} />
   return (
     <p className="text-sm">
-      <span className="block">Terms</span>
+      <span className="block">{t('legal.terms')}</span>
       <span className="text-muted-foreground">
         {accepted ? (
-          <>
-            You accepted {documents} on {formatDate(accepted.acceptedAt)}.
-          </>
+          <Trans i18nKey="preferences.accepted" values={{ date: formatDate(accepted.acceptedAt) }} components={{ documents }} />
         ) : (
-          <>See {documents}.</>
+          <Trans i18nKey="preferences.see" components={{ documents }} />
         )}
       </span>
     </p>

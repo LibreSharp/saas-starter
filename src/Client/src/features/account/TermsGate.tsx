@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   AlertDialog,
   AlertDialogContent,
@@ -27,6 +28,7 @@ export function TermsGate() {
 }
 
 function SignedInTermsGate({ version, termsUrl, privacyUrl }: { version: number; termsUrl: string | null; privacyUrl: string | null }) {
+  const { t } = useTranslation()
   const { logout } = useAuth()
   const preferences = usePreferences()
   const accept = useAcceptTerms()
@@ -37,9 +39,9 @@ function SignedInTermsGate({ version, termsUrl, privacyUrl }: { version: number;
     <AlertDialog open>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{accepted ? "We've updated our terms" : 'Accept our terms'}</AlertDialogTitle>
+          <AlertDialogTitle>{accepted ? t('terms.updated') : t('terms.accept')}</AlertDialogTitle>
           <AlertDialogDescription>
-            To keep using the app, please read and accept <LegalDocuments termsUrl={termsUrl} privacyUrl={privacyUrl} />.
+            <Trans i18nKey="terms.keepUsing" components={{ documents: <LegalDocuments termsUrl={termsUrl} privacyUrl={privacyUrl} /> }} />
           </AlertDialogDescription>
         </AlertDialogHeader>
         {accept.error && (
@@ -49,10 +51,10 @@ function SignedInTermsGate({ version, termsUrl, privacyUrl }: { version: number;
         )}
         <AlertDialogFooter>
           <Button variant="outline" onClick={() => void logout()}>
-            Sign out
+            {t('sessions.signOut')}
           </Button>
           <Button disabled={accept.isPending} onClick={() => accept.mutate(version)}>
-            Accept
+            {t('terms.acceptButton')}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -61,11 +63,12 @@ function SignedInTermsGate({ version, termsUrl, privacyUrl }: { version: number;
 }
 
 function useAcceptTerms() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (version: number) => {
       const { error, response } = await api.PUT('/api/account/terms', { body: { version } })
-      if (!response.ok) throw new Error(problemMessage(error, 'Could not save that. Please try again.'))
+      if (!response.ok) throw new Error(problemMessage(error, t('common.saveFailed')))
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: accountKeys.preferences }),
   })

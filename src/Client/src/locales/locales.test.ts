@@ -24,6 +24,7 @@ describe('en.json', () => {
         if (!has(key)) missing.push(`${file}: ${key}`)
       }
     }
+    expect(Object.keys(sources).length).toBeGreaterThan(50)
     expect(missing).toEqual([])
   })
 })

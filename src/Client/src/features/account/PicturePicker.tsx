@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { preparePicture } from './pictures'
+import { useTranslation } from 'react-i18next'
 
 interface Action<T> {
   mutate: (value: T) => void
@@ -25,6 +26,7 @@ export function PicturePicker({
   label: string
   help?: string
 }) {
+  const { t } = useTranslation()
   const input = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
   const busy = upload.isPending || remove.isPending
@@ -36,7 +38,7 @@ export function PicturePicker({
     try {
       upload.mutate(await preparePicture(file))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not read that picture.')
+      setError(e instanceof Error ? e.message : t('picture.readFailed'))
     } finally {
       // Choosing the same file again should upload it again.
       if (input.current) input.current.value = ''
@@ -49,11 +51,11 @@ export function PicturePicker({
       <div className="space-y-2">
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}>
-            {hasPicture ? `Change ${label}` : `Upload ${label}`}
+            {hasPicture ? t('picture.change', { label }) : t('picture.upload', { label })}
           </Button>
           {hasPicture && (
             <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => remove.mutate()}>
-              Remove
+              {t('common.remove')}
             </Button>
           )}
           <input
@@ -61,7 +63,7 @@ export function PicturePicker({
             type="file"
             accept="image/png,image/jpeg,image/webp,image/gif"
             className="sr-only"
-            aria-label={`Choose a ${label}`}
+            aria-label={t('picture.choose', { label })}
             tabIndex={-1}
             onChange={(e) => void choose(e.target.files?.[0])}
           />

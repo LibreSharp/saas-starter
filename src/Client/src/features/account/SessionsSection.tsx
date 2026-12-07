@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -7,9 +8,6 @@ import { timeAgo } from '../../lib/timeAgo'
 import { describeDevice } from '../../lib/userAgent'
 import { useSessions, useSignOutSession } from './accountQueries'
 import { formatDateTime } from '@/lib/format'
-
-const description =
-  'Where you’re signed in. Sign out a device you don’t recognise, or one you no longer use; it stops working within a few minutes.'
 
 // How many other sessions show before "Show all".
 const shownAtFirst = 3
@@ -25,12 +23,13 @@ function When({ at }: { at: string }) {
 
 // Settings: the user's sessions (one per sign-in on a device), and signing them out.
 export function SessionsSection() {
+  const { t } = useTranslation()
   const sessions = useSessions()
   const signOut = useSignOutSession()
   const [showAll, setShowAll] = useState(false)
 
-  if (sessions.isPending) return <Section title="Sessions"><p className="text-muted-foreground">Loading…</p></Section>
-  if (sessions.isError) return <Section title="Sessions"><p role="alert" className="text-sm text-destructive">{sessions.error.message}</p></Section>
+  if (sessions.isPending) return <Section title={t('sessions.title')}><p className="text-muted-foreground">{t('common.loading')}</p></Section>
+  if (sessions.isError) return <Section title={t('sessions.title')}><p role="alert" className="text-sm text-destructive">{sessions.error.message}</p></Section>
 
   const others = sessions.data.filter((session) => !session.current)
   // This device first, then the most recently used; just a few unless asked for all of them.
@@ -42,22 +41,23 @@ export function SessionsSection() {
   const shown = hidden > 0 ? ordered.slice(0, shownAtFirst + 1) : ordered
 
   return (
-    <Section title="Sessions" description={description}>
-      <ul aria-label="Sessions" className={cn('divide-y divide-border', (others.length > 0 || hidden > 0) && 'mb-4')}>
+    <Section title={t('sessions.title')} description={t('sessions.description')}>
+      <ul aria-label={t('sessions.title')} className={cn('divide-y divide-border', (others.length > 0 || hidden > 0) && 'mb-4')}>
         {shown.map((session) => (
           <li key={session.id} className="flex items-center justify-between gap-4 py-2 text-sm">
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-medium">{describeDevice(session.userAgent)}</span>
-                {session.current && <Badge variant="secondary">This device</Badge>}
+                {session.current && <Badge variant="secondary">{t('sessions.thisDevice')}</Badge>}
               </div>
               <div className="text-muted-foreground">
-                {session.current ? 'Active now' : <>Active <When at={session.lastActiveAt} /></>} · signed in <When at={session.startedAt} />
+                {session.current ? t('sessions.activeNow') : <Trans i18nKey="sessions.active" components={{ when: <When at={session.lastActiveAt} /> }} />} ·{' '}
+                <Trans i18nKey="sessions.signedIn" components={{ when: <When at={session.startedAt} /> }} />
               </div>
             </div>
             {!session.current && (
               <Button variant="outline" size="sm" type="button" disabled={signOut.isPending} onClick={() => signOut.mutate(session.id)}>
-                Sign out
+                {t('sessions.signOut')}
               </Button>
             )}
           </li>
@@ -67,12 +67,12 @@ export function SessionsSection() {
       <div className="flex flex-wrap gap-2">
         {hidden > 0 && (
           <Button variant="ghost" type="button" onClick={() => setShowAll(true)}>
-            Show all ({ordered.length})
+            {t('sessions.showAll', { count: ordered.length })}
           </Button>
         )}
         {others.length > 0 && (
           <Button variant="outline" type="button" disabled={signOut.isPending} onClick={() => signOut.mutate('others')}>
-            Sign out everywhere else
+            {t('sessions.signOutOthers')}
           </Button>
         )}
       </div>

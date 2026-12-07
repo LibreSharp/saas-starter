@@ -11,7 +11,8 @@
     "save": "Save",
     "remove": "Remove",
     "rename": "Rename",
-    "delete": "Delete"
+    "delete": "Delete",
+    "saveFailed": "Could not save that. Please try again."
   },
   "footer": {
     "copyright": "© {{year}} {{appName}}"
@@ -247,6 +248,54 @@
     "deleteAccount": "Delete account",
     "deleteAccountDescription": "This permanently deletes your account and all your todos. It can't be undone.",
     "deleteMyAccount": "Delete my account",
-    "typeEmail": "Type your email address to confirm"
+    "typeEmail": "Type your email address to confirm",
+    "security": "Security",
+    "description": "Your account: how you sign in, keep it secure, and hear from us."
+  },
+  "picture": {
+    "readFailed": "Could not read that picture.",
+    "change": "Change {{label}}",
+    "upload": "Upload {{label}}",
+    "choose": "Choose a {{label}}"
+  },
+  "preferences": {
+    "title": "Preferences",
+    "description": "The theme, cookies, product news, and the terms you accepted.",
+    "consentNone": "You haven't chosen which cookies to accept yet.",
+    "consentAll": "You accept analytics and marketing cookies.",
+    "consentAnalytics": "You accept analytics cookies, but not marketing cookies.",
+    "consentMarketing": "You accept marketing cookies, but not analytics cookies.",
+    "consentNecessary": "You accept only the cookies this app needs to work.",
+    "productNews": "Send me product news",
+    "productNewsText": "New features and offers, by email.",
+    "changedOn": "Changed on {{date}}.",
+    "accepted": "You accepted <documents/> on {{date}}.",
+    "see": "See <documents/>."
+  },
+  "sessions": {
+    "title": "Sessions",
+    "description": "Where you’re signed in. Sign out a device you don’t recognise, or one you no longer use; it stops working within a few minutes.",
+    "thisDevice": "This device",
+    "activeNow": "Active now",
+    "active": "Active <when/>",
+    "signedIn": "signed in <when/>",
+    "signOut": "Sign out",
+    "showAll": "Show all ({{count}})",
+    "signOutOthers": "Sign out everywhere else"
+  },
+  "terms": {
+    "updated": "We've updated our terms",
+    "accept": "Accept our terms",
+    "keepUsing": "To keep using the app, please read and accept <documents/>.",
+    "acceptButton": "Accept"
+  },
+  "account": {
+    "title": "Account",
+    "logOut": "Log out"
+  },
+  "nav": {
+    "settings": "Settings",
+    "manage": "Manage",
+    "admin": "Admin"
   }
 }

@@ -19,6 +19,7 @@ import { onOrganisationLost } from '../../lib/api/client'
 import { useAuth } from '../auth/useAuth'
 import { useOrganisations, useSwitchOrganisation } from './organisationQueries'
 import { OrganisationAvatar } from '../account/UserAvatar'
+import { useTranslation } from 'react-i18next'
 
 // The organisation picker at the top of the sidebar, for signed-in users: the current
 // organisation, opening a menu of the user's others and its settings. Every page shows the
@@ -31,6 +32,7 @@ export function OrganisationSwitcher() {
 }
 
 function SignedInSwitcher() {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const organisations = useOrganisations()
   const switchTo = useSwitchOrganisation()
@@ -63,19 +65,19 @@ function SignedInSwitcher() {
             className="h-10 w-full min-w-0 justify-start gap-2.5 px-1.5"
           >
             {current && <OrganisationAvatar size="sm" name={current.name} logoUrl={current.logoUrl} />}
-            <span className="sr-only">Organisation: </span>
-            <span className="min-w-0 flex-1 truncate text-left text-sm font-semibold">{current?.name ?? 'Organisation'}</span>
+            <span className="sr-only">{t('organisation.title')}: </span>
+            <span className="min-w-0 flex-1 truncate text-left text-sm font-semibold">{current?.name ?? t('organisation.title')}</span>
             <ChevronsUpDownIcon aria-hidden="true" className="text-muted-foreground" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-56">
-          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Organisations</DropdownMenuLabel>
+          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{t('organisation.organisations')}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={current?.id ?? ''} onValueChange={(id) => switchTo.mutate(id)}>
             {organisations.data.map((o) => (
               <DropdownMenuRadioItem key={o.id} value={o.id} className="gap-2">
                 <OrganisationAvatar size="sm" name={o.name} logoUrl={o.logoUrl} />
                 <span className="min-w-0 flex-1 truncate">{o.name}</span>
-                {o.requiresTwoFactor && !o.isCurrent && <span className="text-xs text-muted-foreground">needs two-factor</span>}
+                {o.requiresTwoFactor && !o.isCurrent && <span className="text-xs text-muted-foreground">{t('organisation.needsTwoFactor')}</span>}
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
@@ -83,13 +85,13 @@ function SignedInSwitcher() {
           <DropdownMenuItem asChild>
             <Link to="/organisation">
               <Building2Icon aria-hidden="true" />
-              Organisation
+              {t('organisation.title')}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link to="/organisation/new">
               <PlusIcon aria-hidden="true" />
-              New organisation
+              {t('organisation.newTitle')}
             </Link>
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -98,18 +100,17 @@ function SignedInSwitcher() {
         <Notice tone="warning" className="fixed right-4 bottom-4 z-50 max-w-sm shadow-lg">
           <span role="alert">{switchTo.error.message}</span>{' '}
           <Button variant="link" size="sm" className="h-auto px-0" onClick={() => switchTo.reset()}>
-            Dismiss
+            {t('todos.dismiss')}
           </Button>
         </Notice>
       )}
       {lost && (
         <Notice tone="warning" className="fixed right-4 bottom-4 z-50 max-w-sm shadow-lg">
           <span role="alert">
-            You no longer have access to the organisation you were working in, and your last change
-            there wasn&apos;t saved. You&apos;re now in {current?.name ?? 'another organisation'}.
+            {t('organisation.lost', { name: current?.name ?? t('organisation.another') })}
           </span>{' '}
           <Button variant="link" size="sm" className="h-auto px-0" onClick={() => setLost(false)}>
-            Dismiss
+            {t('todos.dismiss')}
           </Button>
         </Notice>
       )}

@@ -36,6 +36,7 @@ import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Reveal, RevealActions } from '../../components/Reveal'
+import { useTranslation } from 'react-i18next'
 
 function Problem({ error }: { error: Error | null }) {
   return error ? <p role="alert" className="text-sm text-destructive">{error.message}</p> : null
@@ -44,11 +45,12 @@ function Problem({ error }: { error: Error | null }) {
 // /organisation and the pages under it: the current organisation's name and logo above its tabs.
 // What each role may do is enforced by the API; the pages only hide what the user can't do.
 export function OrganisationLayout() {
+  const { t } = useTranslation()
   const organisation = useCurrentOrganisation()
   if (organisation.isPending)
     return (
       <Page>
-        <p className="text-muted-foreground">Loading…</p>
+        <p className="text-muted-foreground">{t('common.loading')}</p>
       </Page>
     )
   if (organisation.isError)
@@ -68,7 +70,7 @@ export function OrganisationLayout() {
           {organisation.data.name}
         </>
       }
-      tabs={{ label: 'Organisation', items: organisationTabs(organisation.data.role) }}
+      tabs={{ label: t('organisation.title'), items: organisationTabs(organisation.data.role, t) }}
     >
       <Outlet context={organisation.data} />
     </Page>
@@ -108,8 +110,9 @@ export function BillingSettings() {
 
 // /organisation/new: another organisation, owned by the user, who then works in it.
 export function NewOrganisationPage() {
+  const { t } = useTranslation()
   return (
-    <Page title="New organisation" description="For a team or client of your own: you'll be its owner, and can invite others into it.">
+    <Page title={t('organisation.newTitle')} description={t('organisation.newDescription')}>
       <CreateSection />
     </Page>
   )
@@ -117,12 +120,13 @@ export function NewOrganisationPage() {
 
 // Owners: everything stored for the organisation, as a JSON file (for a customer moving elsewhere).
 function OrganisationDataSection() {
+  const { t } = useTranslation()
   const download = useMutation({ mutationFn: () => downloadFile('/api/organisation/export', 'organisation-data.json') })
   return (
-    <Section title="Organisation data" description="Download everything stored for this organisation: its Todos, members, billing and integrations (never keys or secrets).">
+    <Section title={t('organisation.dataTitle')} description={t('organisation.dataDescription')}>
       <Problem error={download.error} />
       <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
-        Download organisation data
+        {t('organisation.dataDownload')}
       </Button>
     </Section>
   )
@@ -130,17 +134,18 @@ function OrganisationDataSection() {
 
 // Owners and admins set the logo shown in the switcher and on this page.
 function LogoSection({ name, logoUrl }: { name: string; logoUrl: string | null }) {
+  const { t } = useTranslation()
   const upload = useUploadLogo()
   const remove = useRemoveLogo()
   return (
-    <Section title="Logo" description="Shown in the switcher and at the top of these pages.">
+    <Section title={t('organisation.logo')} description={t('organisation.logoDescription')}>
       <PicturePicker
-        label="logo"
+        label={t('organisation.logoLabel')}
         preview={<OrganisationAvatar size="lg" className="size-16" name={name} logoUrl={logoUrl} />}
         hasPicture={!!logoUrl}
         upload={upload}
         remove={remove}
-        help="A square picture works best. Without one, the organisation's initials are shown."
+        help={t('organisation.logoHelp')}
       />
     </Section>
   )
@@ -149,11 +154,12 @@ function LogoSection({ name, logoUrl }: { name: string; logoUrl: string | null }
 // Owners: require two-factor authentication of every member (the API refuses the owner who
 // hasn't got it themselves). The members list shows who has it.
 function TwoFactorRequirementSection({ required }: { required: boolean }) {
+  const { t } = useTranslation()
   const change = useRequireTwoFactor()
   return (
     <Section
-      title="Two-factor authentication"
-      description="Only let in members who have two-factor authentication on (or sign in only with passkeys). Members without it lose access straight away, and are asked to turn it on in their Settings."
+      title={t('twoFactor.title')}
+      description={t('organisation.requireTwoFactorDescription')}
     >
       <div className="flex items-center gap-2">
         <Checkbox
@@ -162,7 +168,7 @@ function TwoFactorRequirementSection({ required }: { required: boolean }) {
           disabled={change.isPending}
           onCheckedChange={(checked) => change.mutate(checked === true)}
         />
-        <Label htmlFor="require-two-factor">Require two-factor authentication for every member</Label>
+        <Label htmlFor="require-two-factor">{t('organisation.requireTwoFactor')}</Label>
       </div>
       <Problem error={change.error} />
     </Section>
@@ -170,10 +176,11 @@ function TwoFactorRequirementSection({ required }: { required: boolean }) {
 }
 
 function RenameSection({ name }: { name: string }) {
+  const { t } = useTranslation()
   const rename = useRenameOrganisation()
   const [value, setValue] = useState(name)
   return (
-    <Section title="Name" description="Shown to everyone in the organisation, and in the switcher.">
+    <Section title={t('organisation.name')} description={t('organisation.nameDescription')}>
       <form
         onSubmit={(e: FormEvent) => {
           e.preventDefault()
@@ -181,9 +188,9 @@ function RenameSection({ name }: { name: string }) {
         }}
         className="flex gap-2"
       >
-        <label className="sr-only" htmlFor="organisation-name">Organisation name</label>
+        <label className="sr-only" htmlFor="organisation-name">{t('organisation.nameLabel')}</label>
         <Input id="organisation-name" required maxLength={100} value={value} onChange={(e) => setValue(e.target.value)} />
-        <Button type="submit" variant="outline" disabled={rename.isPending}>Rename</Button>
+        <Button type="submit" variant="outline" disabled={rename.isPending}>{t('common.rename')}</Button>
       </form>
       <Problem error={rename.error} />
     </Section>
@@ -191,6 +198,7 @@ function RenameSection({ name }: { name: string }) {
 }
 
 function MembersSection({ myRole }: { myRole: string }) {
+  const { t } = useTranslation()
   const members = useMembers()
   const me = useMe()
   const changeRole = useChangeRole()
@@ -201,8 +209,8 @@ function MembersSection({ myRole }: { myRole: string }) {
   const assignable = roles.filter((r) => r !== 'Owner' || myRole === 'Owner')
 
   return (
-    <Section title="Everyone" description="Who works in this organisation, and their roles.">
-      {members.isPending && <p className="text-muted-foreground">Loading…</p>}
+    <Section title={t('organisation.everyone')} description={t('organisation.everyoneDescription')}>
+      {members.isPending && <p className="text-muted-foreground">{t('common.loading')}</p>}
       <Problem error={members.error ?? changeRole.error ?? (remove.variables?.leaving ? null : remove.error)} />
       <ul className="divide-y divide-border">
         {members.data?.map((member) => (
@@ -211,10 +219,10 @@ function MembersSection({ myRole }: { myRole: string }) {
               <UserAvatar size="sm" email={member.email} name={member.displayName} pictureUrl={member.pictureUrl} />
               <span>
                 {member.displayName || member.email}
-                {member.userId === me.data?.userId && <span className="text-muted-foreground"> (you)</span>}
+                {member.userId === me.data?.userId && <span className="text-muted-foreground"> {t('organisation.you')}</span>}
                 {member.twoFactorEnabled && (
                   <Badge variant="outline" className="ml-2">
-                    2FA<span className="sr-only">: two-factor authentication is on</span>
+                    2FA<span className="sr-only">: {t('organisation.twoFactorOn')}</span>
                   </Badge>
                 )}
               </span>
@@ -222,20 +230,20 @@ function MembersSection({ myRole }: { myRole: string }) {
             <span className="flex items-center gap-3">
               {canManage(member.role) && member.userId !== me.data?.userId ? (
                 <>
-                  <label className="sr-only" htmlFor={`role-${member.userId}`}>Role of {member.email}</label>
+                  <label className="sr-only" htmlFor={`role-${member.userId}`}>{t('organisation.roleOf', { email: member.email })}</label>
                   <NativeSelect
                     id={`role-${member.userId}`}
                     value={member.role}
                     onChange={(e) => changeRole.mutate({ userId: member.userId, role: e.target.value as OrganisationRole })}
                   >
-                    {assignable.map((r) => <NativeSelectOption key={r}>{r}</NativeSelectOption>)}
+                    {assignable.map((r) => <NativeSelectOption key={r} value={r}>{t(`roles.${r}`)}</NativeSelectOption>)}
                   </NativeSelect>
                   <Button variant="link" size="sm" type="button" className="h-auto px-0" onClick={() => remove.mutate({ userId: member.userId, leaving: false })}>
-                    Remove
+                    {t('common.remove')}
                   </Button>
                 </>
               ) : (
-                <span className="text-muted-foreground">{member.role}</span>
+                <span className="text-muted-foreground">{t(`roles.${member.role}`, { defaultValue: member.role })}</span>
               )}
             </span>
           </li>
@@ -246,6 +254,7 @@ function MembersSection({ myRole }: { myRole: string }) {
 }
 
 function InvitationsSection({ myRole }: { myRole: string }) {
+  const { t } = useTranslation()
   const invitations = useInvitations(true)
   const invite = useInvite()
   const revoke = useRevokeInvitation()
@@ -258,29 +267,29 @@ function InvitationsSection({ myRole }: { myRole: string }) {
   }
 
   return (
-    <Section title="Invite people" description="They get an email with a link to join.">
+    <Section title={t('organisation.invite')} description={t('organisation.inviteDescription')}>
       <form onSubmit={send} className="flex flex-wrap gap-2">
-        <label className="sr-only" htmlFor="invite-email">Email to invite</label>
+        <label className="sr-only" htmlFor="invite-email">{t('organisation.inviteEmail')}</label>
         <Input id="invite-email" type="email" required placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="min-w-56 flex-1" />
-        <label className="sr-only" htmlFor="invite-role">Role</label>
+        <label className="sr-only" htmlFor="invite-role">{t('organisation.role')}</label>
         <NativeSelect id="invite-role" value={role} onChange={(e) => setRole(e.target.value as OrganisationRole)}>
-          {roles.filter((r) => r !== 'Owner' || myRole === 'Owner').map((r) => <NativeSelectOption key={r}>{r}</NativeSelectOption>)}
+          {roles.filter((r) => r !== 'Owner' || myRole === 'Owner').map((r) => <NativeSelectOption key={r} value={r}>{t(`roles.${r}`)}</NativeSelectOption>)}
         </NativeSelect>
-        <Button type="submit" disabled={invite.isPending}>Invite</Button>
+        <Button type="submit" disabled={invite.isPending}>{t('organisation.inviteButton')}</Button>
       </form>
-      {invite.isSuccess && <SuccessText className="mt-2">Invitation sent.</SuccessText>}
+      {invite.isSuccess && <SuccessText className="mt-2">{t('organisation.inviteSent')}</SuccessText>}
       <Problem error={invite.error ?? revoke.error} />
       {invitations.data && invitations.data.length > 0 && (
         <>
-          <h3 className="mt-6 mb-2 text-sm font-semibold text-muted-foreground">Waiting to join</h3>
+          <h3 className="mt-6 mb-2 text-sm font-semibold text-muted-foreground">{t('organisation.waiting')}</h3>
           <ul className="divide-y divide-border">
             {invitations.data.map((invitation) => (
               <li key={invitation.id} className="flex items-center justify-between py-2 text-sm">
                 <span>
-                  {invitation.email} <span className="text-muted-foreground">({invitation.role})</span>
+                  {invitation.email} <span className="text-muted-foreground">({t(`roles.${invitation.role}`, { defaultValue: invitation.role })})</span>
                 </span>
                 <Button variant="link" size="sm" type="button" className="h-auto px-0" onClick={() => revoke.mutate(invitation.id)}>
-                  Revoke
+                  {t('organisation.revoke')}
                 </Button>
               </li>
             ))}
@@ -292,11 +301,12 @@ function InvitationsSection({ myRole }: { myRole: string }) {
 }
 
 function CreateSection() {
+  const { t } = useTranslation()
   const create = useCreateOrganisation()
   const navigate = useNavigate()
   const [name, setName] = useState('')
   return (
-    <Section title="Name" description="You can change it later, and add a logo.">
+    <Section title={t('organisation.name')} description={t('organisation.createDescription')}>
       <form
         onSubmit={(e: FormEvent) => {
           e.preventDefault()
@@ -304,9 +314,9 @@ function CreateSection() {
         }}
         className="flex gap-2"
       >
-        <label className="sr-only" htmlFor="new-organisation">New organisation name</label>
-        <Input id="new-organisation" required maxLength={100} placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-        <Button type="submit" disabled={create.isPending}>Create</Button>
+        <label className="sr-only" htmlFor="new-organisation">{t('organisation.newName')}</label>
+        <Input id="new-organisation" required maxLength={100} placeholder={t('organisation.namePlaceholder')} value={name} onChange={(e) => setName(e.target.value)} />
+        <Button type="submit" disabled={create.isPending}>{t('organisation.create')}</Button>
       </form>
       <Problem error={create.error} />
     </Section>
@@ -314,6 +324,7 @@ function CreateSection() {
 }
 
 function LeaveOrDeleteSection({ isOwner, name }: { isOwner: boolean; name: string }) {
+  const { t } = useTranslation()
   const me = useMe()
   const leave = useRemoveMember()
   const remove = useDeleteOrganisation()
@@ -325,17 +336,17 @@ function LeaveOrDeleteSection({ isOwner, name }: { isOwner: boolean; name: strin
   const soleOwner = isOwner && (members.data?.filter((m) => m.role === 'Owner').length ?? 0) <= 1
 
   return (
-    <Section title="Leave or delete" tone="danger" description={isOwner ? 'Leaving takes away your access. Deleting removes the organisation and its data for everyone.' : 'Leaving takes away your access to it.'}>
+    <Section title={t('organisation.leaveOrDelete')} tone="danger" description={isOwner ? t('organisation.leaveOrDeleteOwner') : t('organisation.leaveDescription')}>
       <div className="flex flex-wrap items-start gap-3">
         {soleOwner ? (
           <p className="w-full text-sm text-muted-foreground">
-            You&apos;re its only owner, so you can&apos;t leave it: make someone else an owner first, or delete it.
+            {t('organisation.soleOwner')}
           </p>
         ) : (
-          <Reveal label={`Leave ${name}`} adds={false} tone="danger">
+          <Reveal label={t('organisation.leave', { name })} adds={false} tone="danger">
             {(close) => (
               <div className="space-y-3">
-                <p className="text-sm">You&apos;ll lose access to {name} and its data straight away, until someone invites you back.</p>
+                <p className="text-sm">{t('organisation.leaveWarning', { name })}</p>
                 <RevealActions close={close}>
                   <Button
                     variant="destructive"
@@ -343,7 +354,7 @@ function LeaveOrDeleteSection({ isOwner, name }: { isOwner: boolean; name: strin
                     disabled={!me.data || leave.isPending}
                     onClick={() => me.data && leave.mutate({ userId: me.data.userId, leaving: true }, done)}
                   >
-                    Leave {name}
+                    {t('organisation.leave', { name })}
                   </Button>
                 </RevealActions>
                 <Problem error={leave.error} />
@@ -352,7 +363,7 @@ function LeaveOrDeleteSection({ isOwner, name }: { isOwner: boolean; name: strin
           </Reveal>
         )}
         {isOwner && (
-          <Reveal label="Delete organisation" adds={false} tone="danger">
+          <Reveal label={t('organisation.delete')} adds={false} tone="danger">
             {(close) => (
               <form
                 onSubmit={(e: FormEvent) => {
@@ -362,12 +373,12 @@ function LeaveOrDeleteSection({ isOwner, name }: { isOwner: boolean; name: strin
                 className="space-y-3"
               >
                 <label className="block text-sm" htmlFor="confirm-delete">
-                  To delete {name} and all its data for everyone, type its name:
+                  {t('organisation.deleteConfirm', { name })}
                 </label>
                 <Input id="confirm-delete" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
                 <RevealActions close={close}>
                   <Button variant="destructive" type="submit" disabled={confirm !== name || remove.isPending}>
-                    Delete organisation
+                    {t('organisation.delete')}
                   </Button>
                 </RevealActions>
                 <Problem error={remove.error} />

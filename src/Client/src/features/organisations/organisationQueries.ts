@@ -257,12 +257,12 @@ export type CurrentOrganisation = NonNullable<ReturnType<typeof useCurrentOrgani
 
 // The current organisation's tabs (the routes inside OrganisationLayout, routes.ts); Integrations
 // only for those who manage it.
-export function organisationTabs(role: string) {
+export function organisationTabs(role: string, t: (key: string) => string) {
   return [
-    { to: '/organisation', label: 'General', end: true },
-    { to: '/organisation/members', label: 'Members' },
-    { to: '/organisation/billing', label: 'Billing' },
-    ...(canManageMembers(role) ? [{ to: '/organisation/integrations', label: 'Integrations' }] : []),
+    { to: '/organisation', label: t('organisation.general'), end: true },
+    { to: '/organisation/members', label: t('organisation.members') },
+    { to: '/organisation/billing', label: t('organisation.billing') },
+    ...(canManageMembers(role) ? [{ to: '/organisation/integrations', label: t('organisation.integrations') }] : []),
   ]
 }
 

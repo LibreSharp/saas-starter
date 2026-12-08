@@ -92,6 +92,20 @@ before the template promises not to change. WolverineFx 7 and Marten 10 moved to
       a team, work and school) and a blog post on tracking your goals for 2027, and keeping them
       on the app's own domain helps its search ranking. Before 1.0 so that the folder for the
       Markdown, the front matter and the page addresses are settled before apps depend on them.
+- [ ] **Wolverine best practices, the gaps** (checked against
+      [wolverinefx.net/introduction/best-practices](https://wolverinefx.net/introduction/best-practices.html)):
+      - [ ] Publish from the handler or endpoint, not from services: `OrganisationAccess` takes
+            `IMessageBus`, and `ApplicationUserManager` resolves it from `IServiceProvider`, which
+            can see the wrong message context and skip the outbox. Return the messages
+            (`OutgoingMessages`) instead.
+      - [ ] Handlers that can repeat safely: delivery is at-least-once, so a redelivery must not
+            send a second email, notification or webhook. Check the Stripe webhook dedupes on the
+            event ID, and use the inbox or logical deduplication where a handler can't be made
+            idempotent. A test handles the same message twice.
+      - [ ] Owning the dead-letter queue: what to monitor and alert on, and how to replay, in
+            `docs.app/observability.md`; `DeliverWithin` on messages that go stale (reminders).
+      - [ ] Dependency outages: a circuit breaker or `Requeue().AndPauseProcessing` for the email,
+            Stripe and storage handlers, so an outage doesn't burn through their retries.
 
 ### v0.12.0: the MCP server
 
@@ -148,6 +162,11 @@ upgrade to v0.11.0 first and then write its tools on it.
       Marten 10.0.0-rc.6). Handlers
       already have separate chains, and query values that don't parse already answer 400 (both
       Wolverine 7's defaults).
+- [ ] **Wolverine's preferred handler style,** where it makes the code simpler (the page's
+      preference, not a rule): `[Entity]` to load a single entity in the todo endpoints,
+      `Validate()` methods for rules that need services, and storage actions
+      (`Storage.Update()`, `Delete<T>`) returned instead of touching the session. The tutorial
+      and `docs.app/extending.md` change with them.
 
 ### v1.0.0: stable
 

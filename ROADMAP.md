@@ -64,7 +64,7 @@ almost nothing: it's the promise, made once those releases have shown that the u
 What apps outside English-speaking countries need from the start, what the first apps need
 before the template promises not to change. WolverineFx 7 and Marten 10 moved to v0.13.0.
 
-- [ ] **Translations,** in the client (react-i18next) and the server (emails and notifications in
+- [x] **Translations,** in the client (react-i18next) and the server (emails and notifications in
       the recipient's language and time zone), under "Wanted by apps". Moving every string of
       the UI into resource files after 1.0 would make one huge patch for every app; done before,
       apps start that way.

@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using System.Security.Claims;
 using ApiHost.Identity;
 using ApiHost.Notifications;
@@ -110,9 +111,9 @@ public static class NotificationEndpoints
             await store.SavePreferencesAsync(preferences, cancellationToken);
         }
 
-        return TypedResults.Ok(new Unsubscribed(read.Category, description));
+        return TypedResults.Ok(new Unsubscribed(read.Category, Texts.T(description)));
     }
 
     private static EmailPreferences Describe(NotificationPreferences preferences)
-        => new([.. NotificationCategories.Descriptions.Select(c => new EmailPreference(c.Key, c.Value, !preferences.EmailOff.Contains(c.Key, StringComparer.Ordinal)))]);
+        => new([.. NotificationCategories.Descriptions.Select(c => new EmailPreference(c.Key, Texts.T(c.Value), !preferences.EmailOff.Contains(c.Key, StringComparer.Ordinal)))]);
 }

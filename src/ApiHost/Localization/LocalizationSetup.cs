@@ -19,6 +19,7 @@ public static class LocalizationSetup
     {
         Texts.LoadFrom(Path.Combine(AppContext.BaseDirectory, "Locales"));
         var options = app.Services.GetRequiredService<IOptions<LocalizationOptions>>().Value;
+        Texts.DefaultLanguage = options.DefaultLanguage;
         var cultures = options.Available.Select(language => new CultureInfo(language)).ToList();
         app.UseRequestLocalization(new RequestLocalizationOptions
         {

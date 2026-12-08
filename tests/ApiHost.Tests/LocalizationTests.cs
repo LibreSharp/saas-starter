@@ -1,7 +1,13 @@
 #if (Identity)
 using System.Net;
 using ApiHost.Features.Account;
+using ApiHost.Features.Auth;
+using ApiHost.Features.Notifications;
 using ApiHost.Identity;
+using ApiHost.Identity.Email;
+using ApiHost.Notifications;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Wolverine.Tracking;
 #endif
 using System.Globalization;
 using Alba;
@@ -22,6 +28,9 @@ public class LocalizationTests
         {
             ["Language must be one of: {0}."] = "ภาษาต้องเป็นหนึ่งใน: {0}",
             ["Hello {0}"] = "สวัสดี {0}",
+            ["{0} joined {1}"] = "{0} เข้าร่วม {1}",
+            ["Your password was changed"] = "รหัสผ่านของคุณถูกเปลี่ยน",
+            ["Todo reminders you set"] = "การเตือนงานที่คุณตั้ง",
         });
     }
 
@@ -53,9 +62,11 @@ public class LocalizationTests
         }
 
         Assert.Equal(before, CultureInfo.CurrentUICulture);
+        // No choice, or one the server doesn't know, is the default language (English here), not
+        // whatever the thread was in.
         using (UserLanguage.Use("not a language"))
         {
-            Assert.Equal(before, CultureInfo.CurrentUICulture);
+            Assert.Equal("en", CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
         }
     }
 
@@ -129,6 +140,69 @@ public class LocalizationTests
     // The first message of the first field of a validation problem (JSON escapes Thai, so parse it).
     private static string? FirstError(string problem)
         => System.Text.Json.JsonDocument.Parse(problem).RootElement.GetProperty("errors").EnumerateObject().First().Value[0].GetString();
+
+    private sealed record User(string Id, string Email, string AccessToken);
+
+    private async Task<User> SignUpAsync(string? language = null)
+    {
+        var email = $"{Guid.NewGuid():N}@example.com";
+        await _fixture.RegisterConfirmedUserAsync(email, "P@ssword123!");
+        var tokens = (await _fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new LoginRequest(email, "P@ssword123!")).ToUrl("/api/auth/login");
+            s.StatusCodeShouldBeOk();
+        })).ReadAsJson<LoginResponse>()!;
+        if (language is not null)
+        {
+            await _fixture.Host.Scenario(s =>
+            {
+                s.Put.Json(new SaveLanguageRequest(language)).ToUrl("/api/account/language");
+                s.WithBearerToken(tokens.AccessToken);
+                s.StatusCodeShouldBeOk();
+            });
+        }
+
+        return new User(new JsonWebToken(tokens.AccessToken).Subject, email, tokens.AccessToken);
+    }
+
+    [Fact]
+    public async Task a_notification_and_its_email_are_in_the_recipients_language_not_the_senders()
+    {
+        var thai = await SignUpAsync("th");
+        var english = await SignUpAsync();
+
+        // Both are published from a request in Thai, as an admin's might be.
+        using (UserLanguage.Use("th"))
+        {
+            foreach (var user in new[] { thai, english })
+            {
+                await _fixture.Host.ExecuteAndWaitAsync(context => context.PublishAsync(new SendNotification(
+                    user.Id, NotificationCategories.Reminders, "{0} joined {1}", Link: "/todos", Arguments: ["Wayne", "Acme"])).AsTask());
+            }
+        }
+
+        async Task<string> TitleAsync(User user) => (await _fixture.Host.Scenario(s =>
+        {
+            s.Get.Url("/api/notifications");
+            s.WithBearerToken(user.AccessToken);
+        })).ReadAsJson<NotificationList>()!.Notifications.Single().Title;
+
+        Assert.Equal("Wayne เข้าร่วม Acme", await TitleAsync(thai));
+        Assert.Equal("Wayne joined Acme", await TitleAsync(english));
+        Assert.Contains(_fixture.Emails.SentTo(thai.Email), m => m.Subject == "Wayne เข้าร่วม Acme");
+        Assert.Contains(_fixture.Emails.SentTo(english.Email), m => m.Subject == "Wayne joined Acme");
+    }
+
+    [Fact]
+    public async Task a_security_email_is_in_the_recipients_language()
+    {
+        var thai = await SignUpAsync("th");
+
+        await _fixture.Host.ExecuteAndWaitAsync(context => context.PublishAsync(
+            new SendSecurityNotice(thai.Id, SecurityChange.PasswordChanged, "http://localhost")).AsTask());
+
+        Assert.Contains(_fixture.Emails.SentTo(thai.Email), m => m.Subject == "รหัสผ่านของคุณถูกเปลี่ยน");
+    }
 
     [Fact]
     public void no_saved_time_zone_is_utc()

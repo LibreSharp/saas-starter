@@ -52,8 +52,12 @@ public static class NotificationCategories
 }
 
 // Publish this (from an endpoint or handler, through the outbox) to notify a user;
-// NotificationHandler stores it, updates their open tabs and emails them.
-public record SendNotification(string UserId, string Category, string Title, string? Body = null, string? Link = null);
+// NotificationHandler stores it, updates their open tabs and emails them. Title and Body are
+// English texts (see Localization/Texts.cs) that the handler writes in the user's own language;
+// Arguments fill their {0}, {1}... placeholders, so a translation can put them where its language
+// wants them.
+public record SendNotification(
+    string UserId, string Category, string Title, string? Body = null, string? Link = null, string[]? Arguments = null);
 
 // Pushed to the user's open tabs over SignalR, so the sidebar's list refreshes; the client matches
 // on the stable "notification-added" name.

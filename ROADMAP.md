@@ -94,6 +94,20 @@ translations turn out large, they become a release of their own.
 
 ### v0.12.0: the MCP server
 
+Where it stands: `/mcp` already exists (see "Integrations" under Released), with the Todos as
+tools and API-key sign-in. This release adds what's missing, below.
+
+How the OAuth part is chosen (nothing is decided yet):
+
+- The template already has ASP.NET Core Identity, JWT access tokens signed by the app, rotating
+  refresh tokens, sessions in Settings and API keys. Only free, open-source dependencies are
+  allowed, which rules out Duende IdentityServer.
+- Two options: build a small authorization server in the app (authorize, token and client
+  registration endpoints, PKCE and the metadata documents MCP clients look for), reusing the
+  app's own sign-in, tokens and sessions page; or use OpenIddict, the usual free library.
+- To check first: whether the C# MCP SDK already supports the MCP authorization flow, and
+  whether OpenIddict covers dynamic client registration. If it doesn't, build it ourselves.
+  
 The endpoint's shape is a promise to every client that connects, so it's finished and settled
 before 1.0. It's a release of its own because OAuth 2.1 is large, and so that Hairy Notes can
 upgrade to v0.11.0 first and then write its tools on it.

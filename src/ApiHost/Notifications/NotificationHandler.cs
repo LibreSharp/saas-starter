@@ -1,5 +1,6 @@
 using ApiHost.Identity;
 using ApiHost.Identity.Email;
+using ApiHost.Localization;
 using ApiHost.Realtime;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -39,15 +40,24 @@ public static class NotificationHandler
     // Stores the notification and refreshes the user's open tabs; then emails it, unless they
     // turned that category's emails off.
     public static async Task<OutgoingMessages> Handle(
-        SendNotification message, INotificationStore store, IOptions<NotificationOptions> options, TimeProvider clock, CancellationToken cancellationToken)
+        SendNotification message,
+        INotificationStore store,
+        IUserPreferencesStore userPreferences,
+        IOptions<NotificationOptions> options,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
     {
+        // Written in the recipient's language, which is also what the list in the app shows.
+        using var _ = UserLanguage.Use(await RecipientLanguage.OfAsync(userPreferences, message.UserId, cancellationToken));
+        var title = Write(message.Title, message.Arguments);
+        var text = message.Body is null ? null : Write(message.Body, message.Arguments);
         var notification = new Notification
         {
             Id = Guid.CreateVersion7(),
             UserId = message.UserId,
             Category = message.Category,
-            Title = message.Title,
-            Body = message.Body,
+            Title = title,
+            Body = text,
             Link = message.Link,
             CreatedAt = clock.GetUtcNow(),
         };
@@ -57,29 +67,39 @@ public static class NotificationHandler
         var preferences = await store.PreferencesAsync(message.UserId, cancellationToken);
         if (!preferences.EmailOff.Contains(message.Category, StringComparer.Ordinal))
         {
-            messages.Add(new EmailNotification(message.UserId, message.Category, message.Title, message.Body, message.Link));
+            messages.Add(new EmailNotification(message.UserId, message.Category, title, text, message.Link));
         }
 
         return messages;
     }
 
+    private static string Write(string english, string[]? arguments)
+        => arguments is null ? Texts.T(english) : Texts.T(english, [.. arguments]);
+
     // With a one-click unsubscribe link (the List-Unsubscribe headers mail apps show as a button)
     // and one in the text. Only to a confirmed address.
     public static async Task Handle(
-        EmailNotification message, UserManager<ApplicationUser> users, IEmailSender email, UnsubscribeTokens unsubscribe, IConfiguration configuration, CancellationToken cancellationToken)
+        EmailNotification message,
+        UserManager<ApplicationUser> users,
+        IUserPreferencesStore userPreferences,
+        IEmailSender email,
+        UnsubscribeTokens unsubscribe,
+        IConfiguration configuration,
+        CancellationToken cancellationToken)
     {
         if (await users.FindByIdAsync(message.UserId) is not { EmailConfirmed: true, Email: { } address })
         {
             return;
         }
 
+        using var _ = UserLanguage.Use(await RecipientLanguage.OfAsync(userPreferences, message.UserId, cancellationToken));
         var clientUrl = configuration[ClientUrl.Setting]?.TrimEnd('/') ?? "http://localhost:5173";
         var token = Uri.EscapeDataString(unsubscribe.Create(message.UserId, message.Category));
         var body = string.Join("\n\n", new[]
         {
             message.Body,
-            message.Link is null ? null : $"Open it: {clientUrl}{message.Link}",
-            $"Don't want these emails? Unsubscribe: {clientUrl}/unsubscribe?token={token}",
+            message.Link is null ? null : Texts.T("Open it: {0}", clientUrl + message.Link),
+            Texts.T("Don't want these emails? Unsubscribe: {0}", $"{clientUrl}/unsubscribe?token={token}"),
         }.Where(part => part is not null));
         await email.SendAsync(new EmailMessage(address, message.Title, body, $"{clientUrl}/api/notifications/unsubscribe?token={token}"), cancellationToken);
     }

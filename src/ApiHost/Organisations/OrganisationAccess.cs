@@ -119,7 +119,12 @@ public class OrganisationAccess(IOrganisationStore store, IMessageBus bus, TimeP
         foreach (var manager in managers)
         {
             await bus.PublishAsync(new SendNotification(
-                manager.UserId, NotificationCategories.Members, $"{invitation.Email} joined {name}", $"They joined as {invitation.Role}.", "/organisation/members"));
+                manager.UserId,
+                NotificationCategories.Members,
+                "{0} joined {1}",
+                "They joined as {2}.",
+                "/organisation/members",
+                Arguments: [invitation.Email, name, invitation.Role]));
         }
     }
 

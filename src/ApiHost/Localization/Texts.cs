@@ -45,6 +45,10 @@ public static class Texts
 
     public static void Clear() => Catalogs.Clear();
 
+    // The language texts are in when nobody has chosen one: Localization:Languages' first (set at
+    // startup, see LocalizationSetup).
+    public static string DefaultLanguage { get; set; } = "en";
+
     // Reads every <language>.json in the folder.
     public static void LoadFrom(string folder)
     {
@@ -70,21 +74,29 @@ public static class UserLanguage
     public static IDisposable Use(string? language)
     {
         var previous = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
-        if (!string.IsNullOrWhiteSpace(language))
+        // No choice means the default language, not whatever the thread was last in (a message
+        // handler can run on a thread that served someone else's request).
+        var culture = Find(language) ?? Find(Texts.DefaultLanguage) ?? CultureInfo.InvariantCulture;
+        CultureInfo.CurrentCulture = culture;
+        CultureInfo.CurrentUICulture = culture;
+        return new Restore(previous);
+    }
+
+    private static CultureInfo? Find(string? language)
+    {
+        if (string.IsNullOrWhiteSpace(language))
         {
-            try
-            {
-                var culture = CultureInfo.GetCultureInfo(language);
-                CultureInfo.CurrentCulture = culture;
-                CultureInfo.CurrentUICulture = culture;
-            }
-            catch (CultureNotFoundException)
-            {
-                // An unknown code is English, like no choice.
-            }
+            return null;
         }
 
-        return new Restore(previous);
+        try
+        {
+            return CultureInfo.GetCultureInfo(language);
+        }
+        catch (CultureNotFoundException)
+        {
+            return null;
+        }
     }
 
     private sealed class Restore((CultureInfo Culture, CultureInfo UiCulture) previous) : IDisposable

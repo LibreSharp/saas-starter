@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using ApiHost.Identity;
 using ApiHost.Identity.Email;
+using ApiHost.Localization;
+using Microsoft.AspNetCore.Identity;
 using JasperFx.Core;
 using Microsoft.AspNetCore.WebUtilities;
 using Wolverine.ErrorHandling;
@@ -23,7 +25,13 @@ public static class OrganisationInvitationEmailHandler
     }
 
     public static async Task Handle(
-        SendOrganisationInvitation message, IOrganisationStore store, IEmailSender emailSender, TimeProvider clock, CancellationToken cancellationToken)
+        SendOrganisationInvitation message,
+        IOrganisationStore store,
+        UserManager<ApplicationUser> users,
+        IUserPreferencesStore preferences,
+        IEmailSender emailSender,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
     {
         var invitation = await store.FindInvitationAsync(message.InvitationId, cancellationToken);
         var organisation = invitation is null ? null : await store.FindAsync(invitation.OrganisationId, cancellationToken);
@@ -32,17 +40,18 @@ public static class OrganisationInvitationEmailHandler
             return;
         }
 
+        // In the invited person's language if they already have an account, else the default one.
+        var invitee = await users.FindByEmailAsync(invitation.Email);
+        using var _ = UserLanguage.Use(await RecipientLanguage.OfAsync(preferences, invitee?.Id, cancellationToken));
+
         var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         invitation.TokenHash = JwtTokenService.HashToken(token);
         await store.SaveInvitationAsync(invitation, cancellationToken);
 
         var link = QueryHelpers.AddQueryString($"{message.ClientUrl}/join", "token", token);
-        await emailSender.SendAsync(new EmailMessage(invitation.Email, $"Join {organisation.Name}", $"""
-            {message.InvitedBy} has invited you to join {organisation.Name}. To accept, open:
-
-            {link}
-
-            The link expires in a week. If you weren't expecting this, you can ignore this email.
-            """), cancellationToken);
+        await emailSender.SendAsync(new EmailMessage(invitation.Email, Texts.T("Join {0}", organisation.Name), AccountEmailHandler.Body(
+            Texts.T("{0} has invited you to join {1}. To accept, open:", message.InvitedBy, organisation.Name),
+            link,
+            Texts.T("The link expires in a week. If you weren't expecting this, you can ignore this email."))), cancellationToken);
     }
 }

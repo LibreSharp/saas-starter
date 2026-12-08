@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using JasperFx.Core;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
@@ -34,7 +35,7 @@ public static class AccountEmailHandler
     }
 
     public static async Task Handle(
-        SendEmailConfirmation message, UserManager<ApplicationUser> userManager, IEmailSender emailSender, CancellationToken cancellationToken)
+        SendEmailConfirmation message, UserManager<ApplicationUser> userManager, IUserPreferencesStore preferences, IEmailSender emailSender, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByIdAsync(message.UserId);
         if (user?.Email is null || user.EmailConfirmed)
@@ -42,19 +43,17 @@ public static class AccountEmailHandler
             return;
         }
 
+        using var _ = UserLanguage.Use(await RecipientLanguage.OfAsync(preferences, user.Id, cancellationToken));
         var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
         var link = Link(message.ClientUrl, "confirm-email", ("userId", user.Id), ("token", token));
-        await emailSender.SendAsync(new EmailMessage(user.Email, "Confirm your email address", $"""
-            Welcome! To confirm your email address and start using your account, open:
-
-            {link}
-
-            The link expires in a day. If you didn't create an account, you can ignore this email.
-            """), cancellationToken);
+        await emailSender.SendAsync(new EmailMessage(user.Email, Texts.T("Confirm your email address"), Body(
+            Texts.T("Welcome! To confirm your email address and start using your account, open:"),
+            link,
+            Texts.T("The link expires in a day. If you didn't create an account, you can ignore this email."))), cancellationToken);
     }
 
     public static async Task Handle(
-        SendPasswordReset message, UserManager<ApplicationUser> userManager, IEmailSender emailSender, CancellationToken cancellationToken)
+        SendPasswordReset message, UserManager<ApplicationUser> userManager, IUserPreferencesStore preferences, IEmailSender emailSender, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByIdAsync(message.UserId);
         if (user?.Email is null)
@@ -62,20 +61,18 @@ public static class AccountEmailHandler
             return;
         }
 
+        using var _ = UserLanguage.Use(await RecipientLanguage.OfAsync(preferences, user.Id, cancellationToken));
         var token = await userManager.GeneratePasswordResetTokenAsync(user);
         var link = Link(message.ClientUrl, "reset-password", ("email", user.Email), ("token", token));
-        await emailSender.SendAsync(new EmailMessage(user.Email, "Reset your password", $"""
-            Someone asked to reset the password for this account. To choose a new password, open:
-
-            {link}
-
-            The link expires in an hour. If you didn't ask for this, you can ignore this email.
-            """), cancellationToken);
+        await emailSender.SendAsync(new EmailMessage(user.Email, Texts.T("Reset your password"), Body(
+            Texts.T("Someone asked to reset the password for this account. To choose a new password, open:"),
+            link,
+            Texts.T("The link expires in an hour. If you didn't ask for this, you can ignore this email."))), cancellationToken);
     }
 
     // Sent to the new address: the email changes only when its owner opens the link.
     public static async Task Handle(
-        SendEmailChangeConfirmation message, UserManager<ApplicationUser> userManager, IEmailSender emailSender, CancellationToken cancellationToken)
+        SendEmailChangeConfirmation message, UserManager<ApplicationUser> userManager, IUserPreferencesStore preferences, IEmailSender emailSender, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByIdAsync(message.UserId);
         if (user is null)
@@ -83,20 +80,18 @@ public static class AccountEmailHandler
             return;
         }
 
+        using var _ = UserLanguage.Use(await RecipientLanguage.OfAsync(preferences, user.Id, cancellationToken));
         var token = await userManager.GenerateChangeEmailTokenAsync(user, message.NewEmail);
         var link = Link(message.ClientUrl, "confirm-email-change", ("userId", user.Id), ("email", message.NewEmail), ("token", token));
-        await emailSender.SendAsync(new EmailMessage(message.NewEmail, "Confirm your new email address", $"""
-            To use this email address for your account, open:
-
-            {link}
-
-            The link expires in a day. If you didn't ask for this, you can ignore this email.
-            """), cancellationToken);
+        await emailSender.SendAsync(new EmailMessage(message.NewEmail, Texts.T("Confirm your new email address"), Body(
+            Texts.T("To use this email address for your account, open:"),
+            link,
+            Texts.T("The link expires in a day. If you didn't ask for this, you can ignore this email."))), cancellationToken);
     }
 
     // An account an admin created, with no password yet: the link lets the person choose one.
     public static async Task Handle(
-        SendInvitation message, UserManager<ApplicationUser> userManager, IEmailSender emailSender, CancellationToken cancellationToken)
+        SendInvitation message, UserManager<ApplicationUser> userManager, IUserPreferencesStore preferences, IEmailSender emailSender, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByIdAsync(message.UserId);
         if (user?.Email is null || await userManager.HasPasswordAsync(user))
@@ -104,16 +99,18 @@ public static class AccountEmailHandler
             return;
         }
 
+        using var _ = UserLanguage.Use(await RecipientLanguage.OfAsync(preferences, user.Id, cancellationToken));
         var token = await userManager.GenerateUserTokenAsync(user, TokenProviders.Invitation, TokenProviders.AcceptInvitationPurpose);
         var link = Link(message.ClientUrl, "accept-invitation", ("userId", user.Id), ("email", user.Email), ("token", token));
-        await emailSender.SendAsync(new EmailMessage(user.Email, "You're invited", $"""
-            {message.InvitedBy} has invited you to create an account. To choose your password, open:
-
-            {link}
-
-            The link expires in a week. If you weren't expecting this, you can ignore this email.
-            """), cancellationToken);
+        await emailSender.SendAsync(new EmailMessage(user.Email, Texts.T("You're invited"), Body(
+            Texts.T("{0} has invited you to create an account. To choose your password, open:", message.InvitedBy),
+            link,
+            Texts.T("The link expires in a week. If you weren't expecting this, you can ignore this email."))), cancellationToken);
     }
+
+    // An email's paragraphs, each its own translatable text (so a translation never has to carry a
+    // link), one blank line apart.
+    public static string Body(params string[] paragraphs) => string.Join("\n\n", paragraphs);
 
     private static string Link(string clientUrl, string page, params (string Name, string Value)[] query)
         => QueryHelpers.AddQueryString($"{clientUrl}/{page}",

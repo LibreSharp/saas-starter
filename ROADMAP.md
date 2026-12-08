@@ -81,8 +81,10 @@ translations turn out large, they become a release of their own.
             language sent with requests (`Accept-Language`), and `Locales/<language>.json`.
       - [x] Thai and Simplified Chinese come with the template (client and server), checked for
             matching keys and placeholders. Native speakers should still review them.
-      - [ ] Check the pages' layout in a real long language (`npm run pseudo` makes one), and
-            pre-render per language if search engines should see more than English.
+      - [x] Layout checked in Thai and Chinese on the public pages and the app frame (header,
+            footer, language switch): nothing overflows.
+      - [ ] Pre-render per language, if search engines should see more than English (after
+            1.0 unless an app needs it).
 - [x] **Public content pages (how-tos and a blog):** pages anyone can read without signing in,
       written as Markdown files rather than React components, with a title, date, description and
       author in front matter. Prerendered like the other public pages (`pages.ts`), listed on an

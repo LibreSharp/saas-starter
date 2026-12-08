@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
+using Wolverine;
 using Wolverine.Http;
 
 namespace ApiHost.Features.Organisations;
@@ -66,6 +67,7 @@ public static class JoinOrganisationEndpoints
         Entitlements entitlements,
         UserManager<ApplicationUser> userManager,
         TimeProvider clock,
+        IMessageBus bus,
         CancellationToken cancellationToken)
     {
         var invitation = await FindAsync(store, request.Token, clock, cancellationToken);
@@ -85,7 +87,7 @@ public static class JoinOrganisationEndpoints
             return refused;
         }
 
-        await organisations.JoinAsync(invitation, user.Id, cancellationToken);
+        await organisations.JoinAsync(invitation, user.Id, bus, cancellationToken);
         return TypedResults.Ok(new JoinOrganisationResponse(invitation.OrganisationId));
     }
 
@@ -100,6 +102,7 @@ public static class JoinOrganisationEndpoints
         UserManager<ApplicationUser> userManager,
         TokenIssuer tokenIssuer,
         TimeProvider clock,
+        IMessageBus bus,
         CancellationToken cancellationToken)
     {
         var invitation = await FindAsync(store, request.Token, clock, cancellationToken);
@@ -125,7 +128,7 @@ public static class JoinOrganisationEndpoints
             return created.ToValidationProblem();
         }
 
-        await organisations.JoinAsync(invitation, user.Id, cancellationToken);
+        await organisations.JoinAsync(invitation, user.Id, bus, cancellationToken);
         return TypedResults.Ok(await tokenIssuer.IssueAsync(user, replacing: null, invitation.OrganisationId, cancellationToken));
     }
 

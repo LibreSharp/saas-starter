@@ -14,6 +14,16 @@ for common changes.
   EF Core.
 <!--#endif -->
 - Client: React, TypeScript, Vite, Tailwind CSS, shadcn/ui, React Router, TanStack Query, SignalR.
+
+Wolverine and Marten change often and are easy to get subtly wrong from memory. Their docs are
+published for AI assistants as single files: read them before writing handlers, endpoints, error
+policies or persistence code, and follow their best practices.
+
+- Wolverine: https://wolverinefx.net/llms-full.txt (best practices:
+  https://wolverinefx.net/introduction/best-practices.html)
+<!--#if (IsMarten) -->
+- Marten: https://martendb.io/llms-full.txt
+<!--#endif -->
 <!--#if (Identity) -->
 - Auth: ASP.NET Core Identity with JWT access tokens and rotating refresh tokens.
 <!--#endif -->

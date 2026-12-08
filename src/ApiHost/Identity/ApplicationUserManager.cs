@@ -131,6 +131,10 @@ public class ApplicationUserManager : UserManager<ApplicationUser>
         return result;
     }
 
+    // Identity's methods return an IdentityResult, so there's no way to hand messages back to the
+    // endpoint: the bus is resolved from the request's scope, which is the endpoint's own (the
+    // endpoint's code uses service location for UserManager; see IdentityJwtSetup), so the notice
+    // goes out with its transaction.
     private async Task NotifyAsync(ApplicationUser user, SecurityChange change, string detail)
     {
         var configuration = _services.GetRequiredService<IConfiguration>();

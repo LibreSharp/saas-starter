@@ -4,7 +4,7 @@ using Wolverine;
 
 namespace ApiHost.Organisations;
 
-public class OrganisationAccess(IOrganisationStore store, IMessageBus bus, TimeProvider clock)
+public class OrganisationAccess(IOrganisationStore store, TimeProvider clock)
 {
     // The organisation a new or refreshed session works in: the preferred one (the session's
     // current one, or the one being switched to) while the user is a member of it, otherwise the
@@ -90,8 +90,9 @@ public class OrganisationAccess(IOrganisationStore store, IMessageBus bus, TimeP
 
     // Accepting an invitation: the user joins with the invited role (or keeps their place if
     // they're already a member), the organisation becomes the one they use next, and the
-    // invitation is used up. Its owners and admins are notified.
-    public async Task JoinAsync(OrganisationInvitation invitation, string userId, CancellationToken cancellationToken)
+    // invitation is used up. Its owners and admins are notified, by messages sent with the
+    // caller's bus (the endpoint's, so they go out with its transaction: Wolverine passes it in).
+    public async Task JoinAsync(OrganisationInvitation invitation, string userId, IMessageBus bus, CancellationToken cancellationToken)
     {
         if (await store.FindMembershipAsync(invitation.OrganisationId, userId, cancellationToken) is null)
         {
@@ -105,13 +106,13 @@ public class OrganisationAccess(IOrganisationStore store, IMessageBus bus, TimeP
                 JoinedAt = now,
                 LastUsedAt = now,
             }, cancellationToken);
-            await NotifyManagersAsync(invitation, userId, cancellationToken);
+            await NotifyManagersAsync(invitation, userId, bus, cancellationToken);
         }
 
         await store.RemoveInvitationAsync(invitation, cancellationToken);
     }
 
-    private async Task NotifyManagersAsync(OrganisationInvitation invitation, string userId, CancellationToken cancellationToken)
+    private async Task NotifyManagersAsync(OrganisationInvitation invitation, string userId, IMessageBus bus, CancellationToken cancellationToken)
     {
         var name = (await store.FindAsync(invitation.OrganisationId, cancellationToken))?.Name ?? "your organisation";
         var managers = (await store.MembershipsOfOrganisationAsync(invitation.OrganisationId, cancellationToken))

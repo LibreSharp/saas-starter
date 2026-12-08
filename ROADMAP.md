@@ -92,19 +92,21 @@ before the template promises not to change. WolverineFx 7 and Marten 10 moved to
       a team, work and school) and a blog post on tracking your goals for 2027, and keeping them
       on the app's own domain helps its search ranking. Before 1.0 so that the folder for the
       Markdown, the front matter and the page addresses are settled before apps depend on them.
-- [ ] **Wolverine best practices, the gaps** (checked against
+- [x] **Wolverine best practices, the gaps** (checked against
       [wolverinefx.net/introduction/best-practices](https://wolverinefx.net/introduction/best-practices.html)):
-      - [ ] Publish from the handler or endpoint, not from services: `OrganisationAccess` takes
+      - [x] Publish from the handler or endpoint, not from services: `OrganisationAccess` takes
             `IMessageBus`, and `ApplicationUserManager` resolves it from `IServiceProvider`, which
-            can see the wrong message context and skip the outbox. Return the messages
-            (`OutgoingMessages`) instead.
-      - [ ] Handlers that can repeat safely: delivery is at-least-once, so a redelivery must not
+            can see the wrong message context and skip the outbox. `OrganisationAccess` now takes
+            the endpoint's bus as an argument; `ApplicationUserManager` stays (Identity's methods
+            return an `IdentityResult`, so nothing can be handed back), with the reason in a comment.
+      - [x] Handlers that can repeat safely: delivery is at-least-once, so a redelivery must not
             send a second email, notification or webhook. Check the Stripe webhook dedupes on the
             event ID, and use the inbox or logical deduplication where a handler can't be made
             idempotent. A test handles the same message twice.
-      - [ ] Owning the dead-letter queue: what to monitor and alert on, and how to replay, in
-            `docs.app/observability.md`; `DeliverWithin` on messages that go stale (reminders).
-      - [ ] Dependency outages: a circuit breaker or `Requeue().AndPauseProcessing` for the email,
+      - [x] Owning the dead-letter queue: what to monitor and alert on, and how to replay, in
+            `docs.app/observability.md` (`DeliverWithin` was not added: the docs tell owners to
+            discard a late reminder instead of replaying it).
+      - [x] Dependency outages: a circuit breaker or `Requeue().AndPauseProcessing` for the email,
             Stripe and storage handlers, so an outage doesn't burn through their retries.
 
 ### v0.12.0: the MCP server

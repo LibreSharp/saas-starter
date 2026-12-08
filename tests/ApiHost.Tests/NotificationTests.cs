@@ -6,6 +6,7 @@ using ApiHost.Features.Notifications;
 using ApiHost.Features.Todos;
 using ApiHost.Identity;
 using ApiHost.Notifications;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Wolverine.Tracking;
 
@@ -51,6 +52,29 @@ public class NotificationTests(AppFixture fixture)
             s.Get.Url("/api/account/email-preferences");
             s.WithBearerToken(user.AccessToken);
         })).ReadAsJson<EmailPreferences>()!;
+
+    // Delivery is at-least-once: a message handled again (the handler uses its id for the
+    // notification) must not store a second notification.
+    [Fact]
+    public async Task storing_the_same_notification_twice_keeps_one()
+    {
+        var user = await SignUpAsync();
+        var notification = new Notification
+        {
+            Id = Guid.CreateVersion7(),
+            UserId = user.Id,
+            Category = NotificationCategories.Reminders,
+            Title = "Once",
+            CreatedAt = DateTimeOffset.UtcNow,
+        };
+        for (var i = 0; i < 2; i++)
+        {
+            await using var scope = fixture.Host.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<INotificationStore>().AddAsync(notification, 100, CancellationToken.None);
+        }
+
+        Assert.Single((await ListAsync(user)).Notifications);
+    }
 
     [Fact]
     public async Task a_notification_is_listed_emailed_and_can_be_marked_read()

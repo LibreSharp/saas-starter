@@ -41,6 +41,7 @@ public static class NotificationHandler
     // turned that category's emails off.
     public static async Task<OutgoingMessages> Handle(
         SendNotification message,
+        Envelope envelope,
         INotificationStore store,
         IUserPreferencesStore userPreferences,
         IOptions<NotificationOptions> options,
@@ -53,7 +54,9 @@ public static class NotificationHandler
         var text = message.Body is null ? null : Write(message.Body, message.Arguments);
         var notification = new Notification
         {
-            Id = Guid.CreateVersion7(),
+            // The message's own id, so a delivery that repeats stores the same notification once
+            // (INotificationStore.AddAsync ignores one it already has).
+            Id = envelope.Id,
             UserId = message.UserId,
             Category = message.Category,
             Title = title,

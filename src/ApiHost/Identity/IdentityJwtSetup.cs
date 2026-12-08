@@ -11,6 +11,7 @@ using ApiHost.Realtime;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using Wolverine;
+using Wolverine.ErrorHandling;
 #if (Saas)
 using ApiHost.Billing;
 using ApiHost.Integrations;
@@ -221,6 +222,7 @@ public static class IdentityJwtSetup
         if (!string.IsNullOrWhiteSpace(configuration[$"{SmtpOptions.SectionName}:Host"]))
         {
             services.AddSingleton<IEmailSender, SmtpEmailSender>();
+            services.ConfigureWolverine(RetryWhenMailIsUnreachable);
         }
         else
         {
@@ -243,5 +245,17 @@ public static class IdentityJwtSetup
             throw new InvalidOperationException(
                 "'Jwt:SigningKey' is the development key. Configure a real secret outside Development.");
         }
+    }
+
+    private static void RetryWhenMailIsUnreachable(WolverineOptions opts)
+    {
+        // A mail server that can't be reached (down, or no network): the same message is tried
+        // again after 1 second, 10 seconds and a minute; if it's still out, the message goes
+        // back in the queue and the queue stops for 5 minutes, so a long outage doesn't use up
+        // every email's retries and park them all in the dead-letter queue. A mail server that
+        // answers and refuses an email still fails that email alone.
+        opts.OnException<System.Net.Sockets.SocketException>()
+            .RetryWithCooldown(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(1))
+            .Then.Requeue().AndPauseProcessing(TimeSpan.FromMinutes(5));
     }
 }

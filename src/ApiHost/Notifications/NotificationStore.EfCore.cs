@@ -8,6 +8,11 @@ public class NotificationStore(AppDbContext db) : INotificationStore
 {
     public async Task AddAsync(Notification notification, int keep, CancellationToken cancellationToken)
     {
+        if (await db.Notifications.AnyAsync(n => n.Id == notification.Id, cancellationToken))
+        {
+            return;
+        }
+
         db.Notifications.Add(notification);
         await db.SaveChangesAsync(cancellationToken);
         var oldest = await db.Notifications

@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using System.Security.Claims;
 using ApiHost.Billing;
 using ApiHost.Billing.Payments;
@@ -67,8 +68,8 @@ public class GrantPlanRequestValidator : AbstractValidator<GrantPlanRequest>
 {
     public GrantPlanRequestValidator(TimeProvider clock)
     {
-        RuleFor(x => x.PlanId).Must(id => PlanCatalogue.Offered.Any(p => p.Id == id)).WithMessage("Unknown plan.");
-        RuleFor(x => x.Until).Must(until => until > clock.GetUtcNow()).WithMessage("Choose a date in the future.");
+        RuleFor(x => x.PlanId).Must(id => PlanCatalogue.Offered.Any(p => p.Id == id)).WithMessage(_ => Texts.T("Unknown plan."));
+        RuleFor(x => x.Until).Must(until => until > clock.GetUtcNow()).WithMessage(_ => Texts.T("Choose a date in the future."));
     }
 }
 

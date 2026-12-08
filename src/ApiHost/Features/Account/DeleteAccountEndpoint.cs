@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using ApiHost.Identity;
 #if (Saas)
 using ApiHost.Organisations;
@@ -51,7 +52,7 @@ public static class DeleteAccountEndpoint
         if (needingOwner.Count > 0)
         {
             return (IdentityResultExtensions.ValidationProblem("Password",
-                $"Make someone else an owner of {string.Join(", ", needingOwner)} first."), []);
+                Texts.T("Make someone else an owner of {0} first.", string.Join(", ", needingOwner))), []);
         }
 
 #endif

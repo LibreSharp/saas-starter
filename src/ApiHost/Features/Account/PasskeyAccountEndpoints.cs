@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using ApiHost.Identity;
 using ApiHost.Identity.Email;
 using ApiHost.Identity.Passkeys;
@@ -98,7 +99,7 @@ public static class PasskeyAccountEndpoints
         });
         if (!result.Succeeded || result.UserEntity.Id != user.Id)
         {
-            return (IdentityResultExtensions.ValidationProblem("Passkey", $"The passkey couldn't be added: {result.Failure?.Message}"), []);
+            return (IdentityResultExtensions.ValidationProblem("Passkey", Texts.T("The passkey couldn't be added: {0}", result.Failure?.Message)), []);
         }
 
         result.Passkey.Name = string.IsNullOrWhiteSpace(request.Name) ? "Passkey" : request.Name.Trim();

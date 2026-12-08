@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -49,9 +50,9 @@ public class StartAttachmentUploadValidator : AbstractValidator<StartAttachmentU
     public StartAttachmentUploadValidator()
     {
         RuleFor(x => x.FileName).NotEmpty().MaximumLength(TodoAttachmentFiles.MaxFileNameLength)
-            .Must(name => !name.Any(char.IsControl)).WithMessage("The file name can't contain control characters.");
+            .Must(name => !name.Any(char.IsControl)).WithMessage(_ => Texts.T("The file name can't contain control characters."));
         RuleFor(x => x.ContentType).NotEmpty().MaximumLength(TodoAttachmentFiles.MaxContentTypeLength)
-            .Matches(TodoAttachmentFiles.ContentTypePattern()).WithMessage("Use a content type such as application/pdf.");
+            .Matches(TodoAttachmentFiles.ContentTypePattern()).WithMessage(_ => Texts.T("Use a content type such as application/pdf."));
         RuleFor(x => x.Size).GreaterThan(0);
     }
 }
@@ -105,13 +106,13 @@ public static partial class TodoAttachmentFiles
 
     // Why the Todo can't take a file of this size, or null if it can.
     public static string? Refusal(int attachments, long size, AttachmentOptions options)
-        => attachments >= options.MaxPerTodo ? $"A todo can have at most {options.MaxPerTodo} attachments."
-            : size > options.MaxBytes ? $"The file can be at most {options.MaxBytes / (1024 * 1024)} MB."
+        => attachments >= options.MaxPerTodo ? Texts.T("A todo can have at most {0} attachments.", options.MaxPerTodo)
+            : size > options.MaxBytes ? Texts.T("The file can be at most {0} MB.", options.MaxBytes / (1024 * 1024))
             : null;
 
     // 400 with the reason, as the other endpoints' validation errors are (the client shows it).
     public static ValidationProblem Refused(string message)
-        => TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal) { ["File"] = [message] });
+        => TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal) { ["File"] = [Texts.T(message)] });
 
     [GeneratedRegex(@"^\.[a-z0-9]{1,10}$", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex PlainExtension();

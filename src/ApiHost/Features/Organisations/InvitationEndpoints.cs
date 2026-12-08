@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using System.Security.Claims;
 using ApiHost.Billing;
 using ApiHost.Identity;
@@ -20,7 +21,7 @@ public class InviteMemberRequestValidator : AbstractValidator<InviteMemberReques
     {
         RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
         RuleFor(x => x.Role).Must(role => OrganisationRoles.All.Contains(role, StringComparer.Ordinal))
-            .WithMessage($"Unknown role. Roles: {string.Join(", ", OrganisationRoles.All)}.");
+            .WithMessage(_ => Texts.T("Unknown role. Roles: {0}.", string.Join(", ", OrganisationRoles.All)));
     }
 }
 
@@ -68,7 +69,7 @@ public static class InvitationEndpoints
         if (pending >= options.Value.MaxPendingInvitations)
         {
             return IdentityResultExtensions.ValidationProblem("Email",
-                $"This organisation already has {pending} invitations waiting: revoke some, or wait for them to be accepted or expire.");
+                Texts.T("This organisation already has {0} invitations waiting: revoke some, or wait for them to be accepted or expire.", pending));
         }
 
         // The plan's Members limit counts invitations waiting too (MembersUsage).

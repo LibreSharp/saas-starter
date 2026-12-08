@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using System.Security.Claims;
 using ApiHost.Billing;
 using ApiHost.Identity;
@@ -21,11 +22,11 @@ public class SetFeatureRequestValidator : AbstractValidator<SetFeatureRequest>
     public SetFeatureRequestValidator()
     {
         RuleFor(x => x.Scope).Must(scope => FeatureScopes.All.Contains(scope, StringComparer.Ordinal))
-            .WithMessage($"Scope: {string.Join(", ", FeatureScopes.All)}.");
+            .WithMessage(_ => Texts.T("Scope: {0}.", string.Join(", ", FeatureScopes.All)));
         RuleFor(x => x.ScopeKey).Must(key => PlanCatalogue.All.Any(p => p.Id == key)).When(x => x.Scope == FeatureScopes.Plan)
-            .WithMessage("Unknown plan.");
+            .WithMessage(_ => Texts.T("Unknown plan."));
         RuleFor(x => x.ScopeKey).Must(key => Guid.TryParse(key, out _)).When(x => x.Scope == FeatureScopes.Organisation)
-            .WithMessage("An organisation's id.");
+            .WithMessage(_ => Texts.T("An organisation's id."));
     }
 }
 

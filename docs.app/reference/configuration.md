@@ -132,6 +132,12 @@ lists the ones to set in production.
 | `Legal:TermsUrl` | `string` |  | Where the documents are: a page of this app ("/terms") or a full address ("https://example.com/terms"). ([LegalOptions.cs](../../src/ApiHost/Legal/LegalOptions.cs)) |
 | `Legal:Version` | `int` | `1` | Raise this when either document changes in a way people should agree to again: everyone is asked to accept the new version when they next use the app. ([LegalOptions.cs](../../src/ApiHost/Legal/LegalOptions.cs)) |
 
+## Localization
+
+| Setting | Type | Default | Notes |
+|---|---|---|---|
+| `Localization:Languages:0` | `string[]` |  | Language codes such as "th" or "pt-BR"; the first is the default. English alone if none are set. (Empty by default, since a default value in an array would stay in front of the ones in appsettings.json.) ([LocalizationOptions.cs](../../src/ApiHost/Localization/LocalizationOptions.cs)) |
+
 <!--#if (Identity) -->
 ## Notifications
 

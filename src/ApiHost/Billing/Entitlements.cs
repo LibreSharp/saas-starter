@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using ApiHost.Organisations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -138,16 +139,16 @@ public static class EntitlementProblems
     public static ProblemDetails FeatureNotInPlan(string feature, Plan plan) => new()
     {
         Status = StatusCodes.Status402PaymentRequired,
-        Title = "Upgrade required",
-        Detail = $"{PlanFeatures.Descriptions.GetValueOrDefault(feature, feature)} isn't included in the {plan.Name} plan.",
+        Title = Texts.T("Upgrade required"),
+        Detail = Texts.T("{0} isn't included in the {1} plan.", Texts.T(PlanFeatures.Descriptions.GetValueOrDefault(feature, feature)), plan.Name),
         Extensions = { ["feature"] = feature },
     };
 
     public static ProblemDetails LimitReached(LimitUsage usage, Plan plan) => new()
     {
         Status = StatusCodes.Status402PaymentRequired,
-        Title = "Plan limit reached",
-        Detail = $"The {plan.Name} plan includes {usage.Limit} {usage.Description.ToLowerInvariant()}, and this organisation has used {usage.Used}.",
+        Title = Texts.T("Plan limit reached"),
+        Detail = Texts.T("The {0} plan includes {1} {2}, and this organisation has used {3}.", plan.Name, usage.Limit, Texts.T(usage.Description).ToLower(System.Globalization.CultureInfo.CurrentCulture), usage.Used),
         Extensions = { ["limit"] = usage.Name },
     };
 }

@@ -20,7 +20,7 @@ public class SaveThemeRequestValidator : AbstractValidator<SaveThemeRequest>
     public SaveThemeRequestValidator()
     {
         RuleFor(x => x.Theme).Must(theme => Themes.All.Contains(theme, StringComparer.Ordinal))
-            .WithMessage($"Theme must be one of: {string.Join(", ", Themes.All)}.");
+            .WithMessage(_ => Texts.T("Theme must be one of: {0}.", string.Join(", ", Themes.All)));
     }
 }
 
@@ -61,7 +61,7 @@ public static class PreferenceEndpoints
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal)
             {
-                [nameof(SaveConsentRequest.Version)] = [$"The cookie policy is now version {options.Value.ConsentVersion}. Reload the page and choose again."],
+                [nameof(SaveConsentRequest.Version)] = [Texts.T("The cookie policy is now version {0}. Reload the page and choose again.", options.Value.ConsentVersion)],
             });
         }
 
@@ -95,7 +95,7 @@ public static class PreferenceEndpoints
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal)
             {
-                [nameof(AcceptTermsRequest.Version)] = [$"The terms are now version {options.Value.Version}. Reload the page to see them."],
+                [nameof(AcceptTermsRequest.Version)] = [Texts.T("The terms are now version {0}. Reload the page to see them.", options.Value.Version)],
             });
         }
 

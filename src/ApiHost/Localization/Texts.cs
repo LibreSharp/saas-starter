@@ -40,8 +40,15 @@ public static class Texts
         return null;
     }
 
-    // Adds a language's texts (a test, or code that has its own).
-    public static void Register(string language, IReadOnlyDictionary<string, string> texts) => Catalogs[language] = texts;
+    // Adds a language's texts to those it has (a test, or code that has its own): a text registered
+    // again replaces the earlier one.
+    public static void Register(string language, IReadOnlyDictionary<string, string> texts)
+        => Catalogs.AddOrUpdate(
+            language,
+            _ => texts,
+            (_, existing) => new Dictionary<string, string>(existing, StringComparer.Ordinal).Concat(texts)
+                .GroupBy(pair => pair.Key, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.Last().Value, StringComparer.Ordinal));
 
     public static void Clear() => Catalogs.Clear();
 

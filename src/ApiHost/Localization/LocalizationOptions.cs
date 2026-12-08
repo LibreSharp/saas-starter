@@ -8,8 +8,9 @@ public class LocalizationOptions
 {
     public const string SectionName = "Localization";
 
-    // Language codes such as "th" or "pt-BR"; the first is the default. (Empty by default, since a
-    // default value in an array would stay in front of the ones in appsettings.json.)
+    // Language codes such as "th" or "pt-BR"; the first is the default. English alone if none are set.
+    // (Empty by default, since a default value in an array would stay in front of the ones in
+    // appsettings.json.)
     public string[] Languages { get; set; } = [];
 
     // The languages, English alone if none are set.

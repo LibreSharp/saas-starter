@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
 
@@ -26,18 +27,18 @@ public static class LocalFileEndpoints
         var signed = local.ReadToken(token);
         if (signed is not { Operation: LocalFileStorage.Operation.Upload })
         {
-            return Results.Problem("The upload link is invalid or has expired.", statusCode: StatusCodes.Status403Forbidden);
+            return Results.Problem(Texts.T("The upload link is invalid or has expired."), statusCode: StatusCodes.Status403Forbidden);
         }
 
         // The same rule as an S3 signed upload: the Content-Type is part of what was signed.
         if (!string.Equals(context.Request.ContentType, signed.Detail, StringComparison.OrdinalIgnoreCase))
         {
-            return Results.Problem($"Upload this file with Content-Type: {signed.Detail}.", statusCode: StatusCodes.Status400BadRequest);
+            return Results.Problem(Texts.T("Upload this file with Content-Type: {0}.", signed.Detail), statusCode: StatusCodes.Status400BadRequest);
         }
 
         if (context.Request.ContentLength > local.MaxUploadBytes)
         {
-            return Results.Problem("The file is too large.", statusCode: StatusCodes.Status413PayloadTooLarge);
+            return Results.Problem(Texts.T("The file is too large."), statusCode: StatusCodes.Status413PayloadTooLarge);
         }
 
         // Also stops uploads that don't say their length up front.
@@ -52,7 +53,7 @@ public static class LocalFileEndpoints
         }
         catch (BadHttpRequestException exception) when (exception.StatusCode == StatusCodes.Status413PayloadTooLarge)
         {
-            return Results.Problem("The file is too large.", statusCode: StatusCodes.Status413PayloadTooLarge);
+            return Results.Problem(Texts.T("The file is too large."), statusCode: StatusCodes.Status413PayloadTooLarge);
         }
 
         return Results.Ok();
@@ -70,7 +71,7 @@ public static class LocalFileEndpoints
         var signed = local.ReadToken(token);
         if (signed is not { Operation: LocalFileStorage.Operation.Download })
         {
-            return Results.Problem("The download link is invalid or has expired.", statusCode: StatusCodes.Status403Forbidden);
+            return Results.Problem(Texts.T("The download link is invalid or has expired."), statusCode: StatusCodes.Status403Forbidden);
         }
 
         var stream = await local.OpenReadAsync(signed.Key, cancellationToken);

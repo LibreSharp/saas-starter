@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using System.Security.Claims;
 using ApiHost.Identity;
 using FluentValidation;
@@ -29,7 +30,7 @@ public class FailedMessagesRequestValidator : AbstractValidator<FailedMessagesRe
 {
     public FailedMessagesRequestValidator()
     {
-        RuleFor(x => x.Ids).NotEmpty().Must(ids => ids.Count <= 100).WithMessage("At most 100 at a time.");
+        RuleFor(x => x.Ids).NotEmpty().Must(ids => ids.Count <= 100).WithMessage(_ => Texts.T("At most 100 at a time."));
     }
 }
 

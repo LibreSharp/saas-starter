@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using ApiHost.Identity;
 using System.Globalization;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -114,8 +115,9 @@ public static class LoginProblems
         }
 
         var minutes = Math.Max(1, (int)Math.Ceiling(((user.LockoutEnd ?? DateTimeOffset.UtcNow) - DateTimeOffset.UtcNow).TotalMinutes));
-        return Refused("LockedOut", string.Create(CultureInfo.InvariantCulture,
-            $"Too many failed attempts: this account is locked. Try again in {minutes} minute{(minutes == 1 ? "" : "s")}, or reset your password."));
+        return Refused("LockedOut", minutes == 1
+            ? Texts.T("Too many failed attempts: this account is locked. Try again in 1 minute, or reset your password.")
+            : Texts.T("Too many failed attempts: this account is locked. Try again in {0} minutes, or reset your password.", minutes));
     }
 
     private static ProblemHttpResult Refused(string reason, string title, params (string Key, object? Value)[] more)
@@ -126,6 +128,6 @@ public static class LoginProblems
             extensions[key] = value;
         }
 
-        return TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: title, extensions: extensions);
+        return TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: Texts.T(title), extensions: extensions);
     }
 }

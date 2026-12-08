@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using System.Security.Claims;
 using ApiHost.Identity;
 using ApiHost.Integrations.Secrets;
@@ -39,10 +40,10 @@ public class SaveWebhookRequestValidator : AbstractValidator<SaveWebhookRequest>
         RuleFor(x => x.Url).NotEmpty().MaximumLength(2000)
             .Must(url => Uri.TryCreate(url, UriKind.Absolute, out var uri)
                 && (uri.Scheme == Uri.UriSchemeHttps || (allowPrivate && uri.Scheme == Uri.UriSchemeHttp)))
-            .WithMessage(allowPrivate ? "Enter an http:// or https:// URL." : "Enter an https:// URL.");
+            .WithMessage(_ => allowPrivate ? Texts.T("Enter an http:// or https:// URL.") : Texts.T("Enter an https:// URL."));
         RuleFor(x => x.Description).MaximumLength(200);
         RuleForEach(x => x.Events).Must(type => WebhookEvents.Descriptions.ContainsKey(type))
-            .WithMessage("Unknown event type.");
+            .WithMessage(_ => Texts.T("Unknown event type."));
     }
 }
 
@@ -87,7 +88,7 @@ public static class WebhookEndpoints
 
         if ((await webhooks.SubscriptionsAsync(organisationId, cancellationToken)).Count >= options.Value.MaxPerOrganisation)
         {
-            return IdentityResultExtensions.ValidationProblem("Url", $"An organisation can have up to {options.Value.MaxPerOrganisation} webhooks.");
+            return IdentityResultExtensions.ValidationProblem("Url", Texts.T("An organisation can have up to {0} webhooks.", options.Value.MaxPerOrganisation));
         }
 
         var secret = WebhookSignatures.GenerateSecret();

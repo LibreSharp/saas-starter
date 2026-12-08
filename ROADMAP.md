@@ -74,11 +74,14 @@ translations turn out large, they become a release of their own.
             switch (footer and Settings); dates and numbers in the chosen language; a test that
             every key the code uses exists; `docs.app/how-to/add-a-language.md`. The back office,
             Integrations and the starter terms and privacy pages stay English.
-      - [ ] The server: each user's language and time zone in Settings, the API's messages
-            (validation, plan names), emails and notifications in the recipient's language, and
-            the language sent with requests.
-      - [ ] Check the pages' layout in a long language, and pre-render per language if search
-            engines should see more than English.
+      - [x] The server: each user's language and time zone in Settings (saved in the
+            preferences, the browser's time zone until they choose), the API's messages and
+            emails, security notices and notifications in the right language (the request's for
+            replies, the recipient's saved one for what the server writes in their name), the
+            language sent with requests (`Accept-Language`), and `Locales/<language>.json`.
+      - [ ] Check the pages' layout in a long language (`npm run pseudo` makes one) with the
+            first real translation, and pre-render per language if search engines should see
+            more than English.
 - [x] **Public content pages (how-tos and a blog):** pages anyone can read without signing in,
       written as Markdown files rather than React components, with a title, date, description and
       author in front matter. Prerendered like the other public pages (`pages.ts`), listed on an

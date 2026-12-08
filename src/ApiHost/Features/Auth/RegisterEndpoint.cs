@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using ApiHost.Identity;
 using ApiHost.Identity.Email;
 using ApiHost.Legal;
@@ -36,7 +37,7 @@ public static class RegisterEndpoint
     {
         if (!accountOptions.Value.AllowRegistration)
         {
-            return (TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Registration is closed: accounts are by invitation only."), []);
+            return (TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: Texts.T("Registration is closed: accounts are by invitation only.")), []);
         }
 
         var legal = legalOptions.Value;
@@ -44,7 +45,7 @@ public static class RegisterEndpoint
         {
             return (TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal)
             {
-                [nameof(RegisterRequest.AcceptedTermsVersion)] = ["Accept the terms and privacy policy to create an account."],
+                [nameof(RegisterRequest.AcceptedTermsVersion)] = [Texts.T("Accept the terms and privacy policy to create an account.")],
             }), []);
         }
 

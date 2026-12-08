@@ -31,6 +31,10 @@ public class LocalizationTests
             ["{0} joined {1}"] = "{0} เข้าร่วม {1}",
             ["Your password was changed"] = "รหัสผ่านของคุณถูกเปลี่ยน",
             ["Todo reminders you set"] = "การเตือนงานที่คุณตั้ง",
+            ["This reset link is invalid or has expired."] = "ลิงก์รีเซ็ตนี้ไม่ถูกต้องหรือหมดอายุแล้ว",
+            ["Enter the code from your authenticator app."] = "ใส่รหัสจากแอปยืนยันตัวตนของคุณ",
+            ["Theme must be one of: {0}."] = "ธีมต้องเป็นหนึ่งใน: {0}",
+            ["Confirm your email address first: open the link in the email we sent you."] = "ยืนยันอีเมลของคุณก่อน",
         });
     }
 
@@ -202,6 +206,61 @@ public class LocalizationTests
             new SendSecurityNotice(thai.Id, SecurityChange.PasswordChanged, "http://localhost")).AsTask());
 
         Assert.Contains(_fixture.Emails.SentTo(thai.Email), m => m.Subject == "รหัสผ่านของคุณถูกเปลี่ยน");
+    }
+
+    [Fact]
+    public async Task errors_from_the_shared_helpers_and_validators_are_in_the_requests_language()
+    {
+        var token = await _fixture.CreateUserAndGetAccessTokenAsync();
+
+        async Task<string?> ErrorAsync(string? language)
+        {
+            var response = await _fixture.Host.Scenario(s =>
+            {
+                s.Post.Json(new ResetPasswordRequest("nobody@example.com", "not-a-token", "P@ssword123!")).ToUrl("/api/auth/reset-password");
+                if (language is not null)
+                {
+                    s.WithRequestHeader("Accept-Language", language);
+                }
+
+                s.StatusCodeShouldBe(HttpStatusCode.BadRequest);
+            });
+            return FirstError(await response.ReadAsTextAsync());
+        }
+
+        Assert.Equal("ลิงก์รีเซ็ตนี้ไม่ถูกต้องหรือหมดอายุแล้ว", await ErrorAsync("th"));
+        Assert.Equal("This reset link is invalid or has expired.", await ErrorAsync(null));
+
+        // A validator's message, evaluated in the request's language.
+        var theme = await _fixture.Host.Scenario(s =>
+        {
+            s.Put.Json(new SaveThemeRequest("purple")).ToUrl("/api/account/theme");
+            s.WithBearerToken(token);
+            s.WithRequestHeader("Accept-Language", "th");
+            s.StatusCodeShouldBe(HttpStatusCode.BadRequest);
+        });
+        Assert.StartsWith("ธีมต้องเป็นหนึ่งใน: ", FirstError(await theme.ReadAsTextAsync()), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task a_refused_login_has_its_reason_and_its_title_in_the_requests_language()
+    {
+        // An account that never confirmed its email: a 403 with a reason.
+        var unconfirmed = $"{Guid.NewGuid():N}@example.com";
+        await _fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new RegisterRequest(unconfirmed, "P@ssword123!")).ToUrl("/api/auth/register");
+            s.StatusCodeShouldBe(HttpStatusCode.Created);
+        });
+        var refused = await _fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new LoginRequest(unconfirmed, "P@ssword123!")).ToUrl("/api/auth/login");
+            s.WithRequestHeader("Accept-Language", "th");
+            s.StatusCodeShouldBe(HttpStatusCode.Forbidden);
+        });
+        var body = System.Text.Json.JsonDocument.Parse(await refused.ReadAsTextAsync()).RootElement;
+        Assert.Equal("EmailNotConfirmed", body.GetProperty("reason").GetString());
+        Assert.Equal("ยืนยันอีเมลของคุณก่อน", body.GetProperty("title").GetString());
     }
 
     [Fact]

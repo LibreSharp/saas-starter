@@ -29,7 +29,7 @@ public class UpdateEmailPreferencesRequestValidator : AbstractValidator<UpdateEm
     public UpdateEmailPreferencesRequestValidator()
     {
         RuleForEach(x => x.Categories).Must(c => NotificationCategories.Descriptions.ContainsKey(c.Category))
-            .WithMessage("Unknown notification category.");
+            .WithMessage(_ => Texts.T("Unknown notification category."));
     }
 }
 

@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using ApiHost.Organisations;
@@ -109,5 +110,5 @@ public class ApiKeyRestrictions(RequestDelegate next, IOptions<ApiKeyOptions> op
     }
 
     private static Task Refuse(HttpContext context, string detail)
-        => Results.Problem(detail: detail, statusCode: StatusCodes.Status403Forbidden).ExecuteAsync(context);
+        => Results.Problem(detail: Texts.T(detail), statusCode: StatusCodes.Status403Forbidden).ExecuteAsync(context);
 }

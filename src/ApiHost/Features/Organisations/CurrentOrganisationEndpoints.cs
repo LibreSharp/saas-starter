@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using System.Security.Claims;
 using ApiHost.Identity;
 using ApiHost.Organisations;
@@ -33,7 +34,7 @@ public class ChangeMemberRoleRequestValidator : AbstractValidator<ChangeMemberRo
     public ChangeMemberRoleRequestValidator()
     {
         RuleFor(x => x.Role).Must(role => OrganisationRoles.All.Contains(role, StringComparer.Ordinal))
-            .WithMessage($"Unknown role. Roles: {string.Join(", ", OrganisationRoles.All)}.");
+            .WithMessage(_ => Texts.T("Unknown role. Roles: {0}.", string.Join(", ", OrganisationRoles.All)));
     }
 }
 

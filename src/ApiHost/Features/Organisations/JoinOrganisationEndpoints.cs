@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using System.Security.Claims;
 using ApiHost.Billing;
 using ApiHost.Identity;
@@ -76,7 +77,7 @@ public static class JoinOrganisationEndpoints
 
         if (!user.EmailConfirmed || !string.Equals(user.NormalizedEmail, invitation.NormalizedEmail, StringComparison.Ordinal))
         {
-            return IdentityResultExtensions.ValidationProblem("Token", $"This invitation is for {invitation.Email}: log in with that email to accept it.");
+            return IdentityResultExtensions.ValidationProblem("Token", Texts.T("This invitation is for {0}: log in with that email to accept it.", invitation.Email));
         }
 
         if (await RoomRefusedAsync(entitlements, invitation, cancellationToken) is { } refused)

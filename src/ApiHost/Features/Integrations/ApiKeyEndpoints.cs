@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using System.Security.Claims;
 using ApiHost.Identity;
 using ApiHost.Integrations.ApiKeys;
@@ -30,7 +31,7 @@ public class CreateApiKeyRequestValidator : AbstractValidator<CreateApiKeyReques
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(MaxNameLength);
         RuleFor(x => x.Scope).Must(scope => ApiKeyScopes.All.Contains(scope, StringComparer.Ordinal))
-            .WithMessage($"Unknown scope. Scopes: {string.Join(", ", ApiKeyScopes.All)}.");
+            .WithMessage(_ => Texts.T("Unknown scope. Scopes: {0}.", string.Join(", ", ApiKeyScopes.All)));
         RuleFor(x => x.ExpiresInDays).InclusiveBetween(1, 365);
     }
 }
@@ -70,7 +71,7 @@ public static class ApiKeyEndpoints
         var now = clock.GetUtcNow();
         if ((await keys.ListAsync(organisationId, cancellationToken)).Count(k => !k.IsExpired(now)) >= options.Value.MaxPerOrganisation)
         {
-            return IdentityResultExtensions.ValidationProblem("Name", $"An organisation can have up to {options.Value.MaxPerOrganisation} API keys: revoke one first.");
+            return IdentityResultExtensions.ValidationProblem("Name", Texts.T("An organisation can have up to {0} API keys: revoke one first.", options.Value.MaxPerOrganisation));
         }
 
         var expiresAt = request.ExpiresInDays is { } days ? now.AddDays(days) : (DateTimeOffset?)null;

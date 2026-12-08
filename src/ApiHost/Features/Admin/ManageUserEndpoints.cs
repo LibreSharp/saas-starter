@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using ApiHost.Identity;
 using System.Security.Claims;
 using ApiHost.Identity.Email;
@@ -17,7 +18,7 @@ public class SetRolesRequestValidator : AbstractValidator<SetRolesRequest>
     public SetRolesRequestValidator()
     {
         RuleForEach(x => x.Roles).Must(role => AppRoles.All.Contains(role, StringComparer.Ordinal))
-            .WithMessage(role => $"Unknown role. Roles: {string.Join(", ", AppRoles.All)}.");
+            .WithMessage(_ => Texts.T("Unknown role. Roles: {0}.", string.Join(", ", AppRoles.All)));
     }
 }
 
@@ -29,7 +30,7 @@ public class InviteUserRequestValidator : AbstractValidator<InviteUserRequest>
     {
         RuleFor(x => x.Email).NotEmpty().EmailAddress();
         RuleForEach(x => x.Roles).Must(role => AppRoles.All.Contains(role, StringComparer.Ordinal))
-            .WithMessage(role => $"Unknown role. Roles: {string.Join(", ", AppRoles.All)}.");
+            .WithMessage(_ => Texts.T("Unknown role. Roles: {0}.", string.Join(", ", AppRoles.All)));
     }
 }
 

@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using System.Security.Claims;
 using ApiHost.Billing;
 using ApiHost.Billing.Payments;
@@ -67,7 +68,7 @@ public static class PaymentEndpoints
 
         if (plan.PriceIn(currency) is null)
         {
-            return IdentityResultExtensions.ValidationProblem("Currency", $"The {plan.Name} plan isn't sold in {currency}.");
+            return IdentityResultExtensions.ValidationProblem("Currency", Texts.T("The {0} plan isn't sold in {1}.", plan.Name, currency));
         }
 
         var state = await entitlements.StateAsync(organisationId, cancellationToken);
@@ -152,5 +153,5 @@ public static class PaymentEndpoints
         => (await organisations.FindMembershipAsync(organisationId, principal.GetUserId(), cancellationToken))?.Role == OrganisationRoles.Owner;
 
     private static ProblemHttpResult NotConfigured()
-        => TypedResults.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Payments aren't set up", detail: "Paid plans aren't available yet.");
+        => TypedResults.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: Texts.T("Payments aren't set up"), detail: Texts.T("Paid plans aren't available yet."));
 }

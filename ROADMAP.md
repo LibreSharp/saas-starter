@@ -62,8 +62,7 @@ almost nothing: it's the promise, made once those releases have shown that the u
 ### v0.11.0: ready for everyone
 
 What apps outside English-speaking countries need from the start, what the first apps need
-before the template promises not to change, and the Critter Stack's next major versions. If
-translations turn out large, they become a release of their own.
+before the template promises not to change. WolverineFx 7 and Marten 10 moved to v0.13.0.
 
 - [ ] **Translations,** in the client (react-i18next) and the server (emails and notifications in
       the recipient's language and time zone), under "Wanted by apps". Moving every string of
@@ -93,10 +92,6 @@ translations turn out large, they become a release of their own.
       a team, work and school) and a blog post on tracking your goals for 2027, and keeping them
       on the app's own domain helps its search ranking. Before 1.0 so that the folder for the
       Markdown, the front matter and the page addresses are settled before apps depend on them.
-- [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track") once they're released; release
-      candidates as of 30 November 2026 (Wolverine 7.0.0-rc.1, Marten 10.0.0-rc.3). Handlers
-      already have separate chains, and query values that don't parse already answer 400 (both
-      Wolverine 7's defaults).
 
 ### v0.12.0: the MCP server
 
@@ -145,6 +140,14 @@ upgrade to v0.11.0 first and then write its tools on it.
       - [ ] **What counts as the contract:** the path, the tool and argument names, the scopes and
             the shape of results, added to "what counts as breaking" in `versioning.md`, and a
             test that fails when a tool's name or arguments change.
+
+### v0.13.0: the Critter Stack's next majors
+
+- [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track") once they're released, expected
+      at the end of December 2026; release candidates as of 8 December (Wolverine 7.0.0-rc.9,
+      Marten 10.0.0-rc.6). Handlers
+      already have separate chains, and query values that don't parse already answer 400 (both
+      Wolverine 7's defaults).
 
 ### v1.0.0: stable
 
@@ -201,7 +204,7 @@ packed, and found three things every app had to fix for itself.
 
 The changes that would break every app if they came after 1.0, and what apps that must pass a
 security or accessibility review need from the start. WolverineFx 7 and Marten 10 were planned
-here, but are still release candidates (30 November 2026), so they move to v0.11.0.
+here, but are still release candidates (30 November 2026), so they move to v0.13.0.
 
 - [x] **Each handler of a message in its own chain** (`MultipleHandlerBehavior.Separated`), on
       Wolverine 6 already, so a feature's clean-up of a deleted account or organisation commits

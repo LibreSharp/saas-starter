@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security;
 using System.Security.Cryptography;
 using System.Text;
@@ -20,10 +21,18 @@ public interface ISitemapSource
 
 // A page of the React app, from wwwroot/client-routes.json, which the client's build writes from
 // src/Client/src/pages.ts. Index: public, so the build pre-rendered it and sitemap.xml lists it.
-public record ClientRoute(string Path, bool Index);
+// LastModified (a date, for a content page) goes in sitemap.xml.
+public record ClientRoute(string Path, bool Index, string? LastModified = null);
+
+// A section of content pages (the Markdown files in src/Client/content), from wwwroot/client-content.json,
+// for its RSS feed at /<section>/feed.xml.
+internal sealed record ContentSection(string Path, string Title, string Description, List<ContentItem> Entries);
+
+internal sealed record ContentItem(string Path, string Title, string Description, string Date, string? Author);
 
 // An HTML file of the React app, with the Content-Security-Policy that allows its inline scripts.
-internal sealed record HtmlPage(IFileInfo File, string ContentSecurityPolicy);
+// Html is set when the page has the placeholder for the site's address (see below).
+internal sealed record HtmlPage(IFileInfo File, string ContentSecurityPolicy, string? Html = null);
 
 // Production only: serves the React app that `dotnet publish` builds into wwwroot. (In
 // Development the Vite dev server serves it.)
@@ -49,7 +58,8 @@ public static partial class ClientAppHosting
             },
         });
 
-        app.MapSearchEngineFiles(routes);
+        var configuredUrl = app.Configuration["App:ClientUrl"]?.TrimEnd('/');
+        app.MapSearchEngineFiles(routes, ReadContent(webRoot, app.Logger), configuredUrl);
 
         // Unknown API paths get a 404 (as ProblemDetails), never the app's HTML.
         app.MapFallback("/api/{**path}", () => Results.NotFound());
@@ -78,10 +88,41 @@ public static partial class ClientAppHosting
             context.Response.ContentType = "text/html; charset=utf-8";
             context.Response.Headers.CacheControl = "no-cache";
             context.Response.Headers.ContentSecurityPolicy = page.ContentSecurityPolicy;
-            await context.Response.SendFileAsync(page.File, context.RequestAborted);
+            if (page.Html is null)
+            {
+                await context.Response.SendFileAsync(page.File, context.RequestAborted);
+            }
+            else
+            {
+                // The canonical address and structured data need the site's full address, which the
+                // build doesn't know: it wrote a placeholder (src/Client/src/lib/site.ts).
+                await context.Response.WriteAsync(page.Html.Replace(SitePlaceholder, BaseUrl(configuredUrl, context), StringComparison.Ordinal), context.RequestAborted);
+            }
         })
         // Pages are only read: other methods (POST, TRACE...) answer 405.
         .WithMetadata(new HttpMethodMetadata([HttpMethods.Get, HttpMethods.Head]));
+    }
+
+    private const string SitePlaceholder = "__SITE_URL__";
+
+    private static List<ContentSection> ReadContent(IFileProvider webRoot, ILogger logger)
+    {
+        var file = webRoot.GetFileInfo("client-content.json");
+        if (!file.Exists)
+        {
+            return [];
+        }
+
+        try
+        {
+            using var stream = file.CreateReadStream();
+            return JsonSerializer.Deserialize<List<ContentSection>>(stream, JsonSerializerOptions.Web) ?? [];
+        }
+        catch (JsonException exception)
+        {
+            logger.LogWarning(exception, "wwwroot/client-content.json can't be read: no RSS feeds");
+            return [];
+        }
     }
 
     private static List<ClientRoute> ReadRoutes(IFileProvider webRoot, ILogger logger)
@@ -99,25 +140,34 @@ public static partial class ClientAppHosting
 
     // robots.txt and sitemap.xml, with the app's public address (App:ClientUrl) if it's set,
     // otherwise the address the visitor used.
-    private static void MapSearchEngineFiles(this WebApplication app, List<ClientRoute> routes)
+    private static void MapSearchEngineFiles(this WebApplication app, List<ClientRoute> routes, List<ContentSection> content, string? configured)
     {
-        var configured = app.Configuration["App:ClientUrl"]?.TrimEnd('/');
-        string BaseUrl(HttpContext context) => configured ?? RequestBaseUrl(context);
+        string SiteUrl(HttpContext context) => BaseUrl(configured, context);
 
         // For search engines: everything may be crawled except the API, so crawlers can see the
         // noindex tag on private pages (a page blocked here could still be listed, without it).
         app.MapGet("/robots.txt", (HttpContext context) => Results.Text(
-            $"User-agent: *\nDisallow: /api/\n\nSitemap: {BaseUrl(context)}/sitemap.xml\n", "text/plain"));
+            $"User-agent: *\nDisallow: /api/\n\nSitemap: {SiteUrl(context)}/sitemap.xml\n", "text/plain"));
 
         // The React app's public pages, then any other public pages (ISitemapSource).
         app.MapGet("/sitemap.xml", async (HttpContext context, IEnumerable<ISitemapSource> sources, CancellationToken cancellationToken) =>
         {
             var xml = new StringBuilder("""<?xml version="1.0" encoding="UTF-8"?>""").Append('\n')
                 .Append("""<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">""").Append('\n');
-            void Add(string path) => xml.Append("  <url><loc>").Append(SecurityElement.Escape(BaseUrl(context) + path)).Append("</loc></url>\n");
+            void Add(string path, string? lastModified = null)
+            {
+                xml.Append("  <url><loc>").Append(SecurityElement.Escape(SiteUrl(context) + path)).Append("</loc>");
+                if (lastModified is not null)
+                {
+                    xml.Append("<lastmod>").Append(SecurityElement.Escape(lastModified)).Append("</lastmod>");
+                }
+
+                xml.Append("</url>\n");
+            }
+
             foreach (var route in routes.Where(r => r.Index))
             {
-                Add(route.Path);
+                Add(route.Path, route.LastModified);
             }
             foreach (var source in sources)
             {
@@ -129,6 +179,45 @@ public static partial class ClientAppHosting
 
             return Results.Text(xml.Append("</urlset>\n").ToString(), "application/xml");
         });
+
+        // An RSS feed for each section of content pages (the blog's is /blog/feed.xml).
+        app.MapGet("/{section}/feed.xml", (string section, HttpContext context) =>
+        {
+            var found = content.FirstOrDefault(c => string.Equals(c.Path, "/" + section, StringComparison.OrdinalIgnoreCase));
+            return found is null ? Results.NotFound() : Results.Text(Feed(found, SiteUrl(context)), "application/rss+xml");
+        });
+    }
+
+    private static string Feed(ContentSection section, string baseUrl)
+    {
+        static string E(string? text) => SecurityElement.Escape(text) ?? "";
+        var xml = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+            .Append("<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\">\n<channel>\n")
+            .Append("  <title>").Append(E(section.Title)).Append("</title>\n")
+            .Append("  <link>").Append(E(baseUrl + section.Path)).Append("</link>\n")
+            .Append("  <description>").Append(E(section.Description)).Append("</description>\n")
+            .Append("  <atom:link href=\"").Append(E(baseUrl + section.Path + "/feed.xml")).Append("\" rel=\"self\" type=\"application/rss+xml\"/>\n");
+        foreach (var item in section.Entries)
+        {
+            xml.Append("  <item>\n")
+                .Append("    <title>").Append(E(item.Title)).Append("</title>\n")
+                .Append("    <link>").Append(E(baseUrl + item.Path)).Append("</link>\n")
+                .Append("    <guid isPermaLink=\"true\">").Append(E(baseUrl + item.Path)).Append("</guid>\n")
+                .Append("    <description>").Append(E(item.Description)).Append("</description>\n");
+            if (DateTime.TryParse(item.Date, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var date))
+            {
+                xml.Append("    <pubDate>").Append(date.ToString("R", CultureInfo.InvariantCulture)).Append("</pubDate>\n");
+            }
+
+            if (!string.IsNullOrWhiteSpace(item.Author))
+            {
+                xml.Append("    <dc:creator xmlns:dc=\"http://purl.org/dc/elements/1.1/\">").Append(E(item.Author)).Append("</dc:creator>\n");
+            }
+
+            xml.Append("  </item>\n");
+        }
+
+        return xml.Append("</channel>\n</rss>\n").ToString();
     }
 
     // Hashes the page's inline scripts once, at startup: the files don't change while the app runs.
@@ -145,7 +234,7 @@ public static partial class ClientAppHosting
             .Where(match => !match.Groups["attributes"].Value.Contains("src=", StringComparison.OrdinalIgnoreCase))
             .Select(match => Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(match.Groups["code"].Value))))
             .Distinct(StringComparer.Ordinal);
-        return new HtmlPage(file, SecurityHeaders.ContentSecurityPolicy(sources, hashes));
+        return new HtmlPage(file, SecurityHeaders.ContentSecurityPolicy(sources, hashes), html.Contains(SitePlaceholder, StringComparison.Ordinal) ? html : null);
     }
 
     [GeneratedRegex("<script(?<attributes>[^>]*)>(?<code>.*?)</script>", RegexOptions.Singleline | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
@@ -171,6 +260,9 @@ public static partial class ClientAppHosting
         return route.Length == request.Length
                && route.Zip(request).All(pair => pair.First.StartsWith(':') || string.Equals(pair.First, pair.Second, StringComparison.OrdinalIgnoreCase));
     }
+
+    // The app's public address (App:ClientUrl) if it's set, otherwise the address the visitor used.
+    private static string BaseUrl(string? configured, HttpContext context) => configured ?? RequestBaseUrl(context);
 
     // The address the visitor used (behind a proxy, with ASPNETCORE_FORWARDEDHEADERS_ENABLED).
     // Its host comes from the request, so it's only used when App:ClientUrl isn't set.

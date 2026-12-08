@@ -13,5 +13,9 @@ export const pages: Page[] = [
   { path: '/', index: true },
   { path: '/terms', index: true },
   { path: '/privacy', index: true },
+  { path: '/how-to', index: true },
+  { path: '/how-to/:slug', index: true },
+  { path: '/blog', index: true },
+  { path: '/blog/:slug', index: true },
   { path: '/todos', index: false },
 ]

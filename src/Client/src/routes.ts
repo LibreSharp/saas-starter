@@ -9,6 +9,11 @@ export default [
   // Starting-point legal documents: link to them with Legal:TermsUrl and Legal:PrivacyUrl.
   route('terms', 'routes/terms.tsx'),
   route('privacy', 'routes/privacy.tsx'),
+  // Public content pages: the Markdown files in content/ (features/content, lib/contentFiles.ts).
+  route('how-to', 'routes/how-to.tsx'),
+  route('how-to/:slug', 'routes/how-to-post.tsx'),
+  route('blog', 'routes/blog.tsx'),
+  route('blog/:slug', 'routes/blog-post.tsx'),
   route('todos', 'routes/todos.tsx'),
   route('*', 'routes/not-found.tsx'),
 ] satisfies RouteConfig

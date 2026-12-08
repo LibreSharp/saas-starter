@@ -7,9 +7,11 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { CookieConsent, CookieSettingsLink } from '../features/consent/CookieConsent'
 import { LegalLinks } from '../features/legal/LegalLinks'
+import { ContentLinks } from '../features/content/ContentLinks'
 import { LanguageSelect } from './LanguageSelect'
 import { ThemeSelect } from './ThemeSelect'
-import { appName, PageMeta } from './PageMeta'
+import { appName } from '../lib/appName'
+import { PageMeta } from './PageMeta'
 
 // A link in the navigation, with an optional icon; highlighted on its current page (and the pages
 // under it).
@@ -177,6 +179,7 @@ function Footer({ className, theme, plain }: { className?: string; theme?: boole
           {t('footer.copyright', { year, appName })}
         </span>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <ContentLinks />
           <LegalLinks />
           <CookieSettingsLink />
           <LanguageSelect />

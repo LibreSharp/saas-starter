@@ -3,7 +3,7 @@ import { isRouteErrorResponse, Links, Meta, Scripts, ScrollRestoration } from 'r
 import { useTranslation } from 'react-i18next'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { App } from './App'
-import { appName } from './components/PageMeta'
+import { appName } from './lib/appName'
 import { Button } from './components/ui/button'
 import { chooseLanguage } from './lib/i18n'
 import { queryClient } from './lib/queryClient'
@@ -23,15 +23,10 @@ export function Layout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-        {/* For search results and link previews. Describe your product here. Each page sets its
-            own <title> (components/PageMeta.tsx). */}
-        <meta name="description" content="Api Host: a full-stack app built with Wolverine and React." />
+        {/* Each page sets its own <title> (components/PageMeta.tsx). The description and link
+            preview are in `meta` below. */}
         <meta name="theme-color" content="#4f46e5" />
-        <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Api Host" />
-        <meta property="og:title" content="Api Host" />
-        <meta property="og:description" content="Api Host: a full-stack app built with Wolverine and React." />
-        <meta name="twitter:card" content="summary" />
         <Meta />
         <Links />
       </head>
@@ -42,6 +37,19 @@ export function Layout({ children }: { children: ReactNode }) {
       </body>
     </html>
   )
+}
+
+// For search results and link previews: describe your product here. A page's own `meta` (see
+// features/content/contentRoute.ts) replaces these tags, so each is there once.
+export function meta() {
+  const description = 'Api Host: a full-stack app built with Wolverine and React.'
+  return [
+    { name: 'description', content: description },
+    { property: 'og:type', content: 'website' },
+    { property: 'og:title', content: appName },
+    { property: 'og:description', content: description },
+    { name: 'twitter:card', content: 'summary' },
+  ]
 }
 
 export default function Root() {

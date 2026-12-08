@@ -47,8 +47,14 @@ public sealed class ClientAppHostingTests : IAsyncLifetime
     {
         Directory.CreateDirectory(_webRoot);
         await File.WriteAllTextAsync(Path.Combine(_webRoot, "client-routes.json"),
-            """[{ "path": "/", "index": true }, { "path": "/todos", "index": false }]""");
+            """[{ "path": "/", "index": true }, { "path": "/blog/hello", "index": true, "lastModified": "2026-12-10" }, { "path": "/todos", "index": false }]""");
+        await File.WriteAllTextAsync(Path.Combine(_webRoot, "client-content.json"),
+            """[{ "path": "/blog", "title": "Hairy Notes: Blog", "description": "News & notes.", "entries": [{ "path": "/blog/hello", "title": "Hello <world>", "description": "The first post.", "date": "2026-12-10", "author": "Wayne" }] }]""");
         await File.WriteAllTextAsync(Path.Combine(_webRoot, "index.html"), "<html><body>The React app</body></html>");
+        // A pre-rendered page: the build leaves a placeholder where the site's address goes.
+        Directory.CreateDirectory(Path.Combine(_webRoot, "blog", "hello"));
+        await File.WriteAllTextAsync(Path.Combine(_webRoot, "blog", "hello", "index.html"),
+            "<html><head><link rel=\"canonical\" href=\"__SITE_URL__/blog/hello\"/></head><body>Hello post</body></html>");
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -123,5 +129,38 @@ public sealed class ClientAppHostingTests : IAsyncLifetime
         Assert.DoesNotContain("/todos", sitemap);
         Assert.Contains("<loc>http://localhost/listings/1</loc>", sitemap);
         Assert.Contains("<loc>http://localhost/listings/2</loc>", sitemap);
+    }
+
+    [Fact]
+    public async Task the_sitemap_gives_a_content_pages_last_modified_date()
+    {
+        var sitemap = await _client.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken);
+
+        Assert.Contains("<loc>http://localhost/blog/hello</loc><lastmod>2026-12-10</lastmod>", sitemap);
+        Assert.Contains("<loc>http://localhost/</loc></url>", sitemap);
+    }
+
+    [Fact]
+    public async Task a_pre_rendered_page_gets_the_sites_full_address()
+    {
+        var html = await _client.GetStringAsync("/blog/hello", TestContext.Current.CancellationToken);
+
+        Assert.Contains("<link rel=\"canonical\" href=\"http://localhost/blog/hello\"/>", html);
+        Assert.DoesNotContain("__SITE_URL__", html);
+    }
+
+    [Fact]
+    public async Task a_section_has_an_rss_feed_with_escaped_text()
+    {
+        var response = await _client.GetAsync("/blog/feed.xml", TestContext.Current.CancellationToken);
+        var feed = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/rss+xml", response.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("<title>Hairy Notes: Blog</title>", feed);
+        Assert.Contains("<link>http://localhost/blog/hello</link>", feed);
+        Assert.Contains("<title>Hello &lt;world&gt;</title>", feed);
+        Assert.Contains("<pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>", feed);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync("/news/feed.xml", TestContext.Current.CancellationToken)).StatusCode);
     }
 }

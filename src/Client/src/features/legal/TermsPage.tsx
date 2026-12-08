@@ -1,4 +1,4 @@
-import { appName } from '../../components/PageMeta'
+import { appName } from '../../lib/appName'
 import { LegalDocument, LegalSection } from './LegalDocument'
 import { operator } from './operator'
 

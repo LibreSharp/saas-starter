@@ -2,7 +2,8 @@ import { waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { renderRoutes } from '../test/render'
 import { Layout } from './Layout'
-import { appName, type PageHandle } from './PageMeta'
+import { appName } from '../lib/appName'
+import type { PageHandle } from './PageMeta'
 
 const routes = [
   {
@@ -18,7 +19,7 @@ describe('PageMeta', () => {
   it('lets search engines index pages that opt in, with a canonical URL', async () => {
     renderRoutes(routes, '/')
     await waitFor(() => expect(document.title).toBe(appName))
-    expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute('href', '/')
+    expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute('href', `${window.location.origin}/`)
     expect(document.head.querySelector('meta[name="robots"]')).toBeNull()
   })
 

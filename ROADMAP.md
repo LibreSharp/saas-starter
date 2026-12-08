@@ -78,6 +78,14 @@ major versions. If translations turn out large, they become v0.12.0 on their own
             the language sent with requests.
       - [ ] Check the pages' layout in a long language, and pre-render per language if search
             engines should see more than English.
+- [x] **Public content pages (how-tos and a blog):** pages anyone can read without signing in,
+      written as Markdown files rather than React components, with a title, date, description and
+      author in front matter. Prerendered like the other public pages (`pages.ts`), listed on an
+      index page with a link in the footer, with per-page meta tags and Open Graph tags, an RSS
+      feed and entries in the sitemap. Hairy Notes needs a how-to section (sharing with a family,
+      a team, work and school) and a blog post on tracking your goals for 2027, and keeping them
+      on the app's own domain helps its search ranking. Before 1.0 so that the folder for the
+      Markdown, the front matter and the page addresses are settled before apps depend on them.
 - [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track") once they're released; release
       candidates as of 30 November 2026 (Wolverine 7.0.0-rc.1, Marten 10.0.0-rc.3). Handlers
       already have separate chains, and query values that don't parse already answer 400 (both
@@ -102,8 +110,8 @@ without being rewritten. Nothing new goes in; fixes only.
       `dotnet new search saas-starter` finding the template.
 
 Not for 1.0: a native mobile app (see "Decisions"), and the building blocks under "Wanted by
-apps" other than translations. They don't change what apps already have, so they can come in
-1.x as real apps need them.
+apps" other than translations and public content pages. They don't change what apps already
+have, so they can come in 1.x as real apps need them.
 
 ## Released
 

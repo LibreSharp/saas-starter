@@ -131,6 +131,12 @@ For example: `dotnet new saas-starter -n MyApp --Auth identity --Persistence efc
 Every item, in detail, is on the [Features](https://libresharp.github.io/saas-starter/latest/features)
 page.
 
+## Built with it
+
+[Hairy Notes](https://www.hairynotes.com), boards and checklists with game mechanics, is the first
+app built on the template and the one it is tested against. See
+[what it taught the template](https://libresharp.github.io/saas-starter/latest/built-with).
+
 ## Roadmap and release notes
 
 - [ROADMAP.md](ROADMAP.md): what each version added, what's next, and the backlog.

@@ -30,6 +30,7 @@ export default withMermaid(defineConfig({
       { text: 'Why', link: '/why' },
       { text: 'Get started', link: '/getting-started' },
       { text: 'Features', link: '/features' },
+      { text: 'Built with it', link: '/built-with' },
       { text: 'Guide', link: '/guide/' },
       { text: 'Upgrading', link: '/upgrading/' },
       { text: 'Releases', link: '/releases/' },

@@ -16,6 +16,9 @@ hero:
       text: See the features
       link: /features
     - theme: alt
+      text: Built with it
+      link: /built-with
+    - theme: alt
       text: Read the guide
       link: /guide/
     - theme: alt

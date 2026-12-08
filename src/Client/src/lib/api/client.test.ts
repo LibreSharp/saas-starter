@@ -154,3 +154,21 @@ describe('api client', () => {
     expect(response.status).toBe(401)
   })
 })
+
+describe('api client language', () => {
+  it("asks for the page's language, which the server answers in", async () => {
+    let language: string | null = null
+    server.use(
+      http.get('*/api/todos', ({ request }) => {
+        language = request.headers.get('Accept-Language')
+        return HttpResponse.json([])
+      }),
+    )
+    document.documentElement.lang = 'th'
+
+    await api.GET('/api/todos')
+    document.documentElement.lang = 'en'
+
+    expect(language).toBe('th')
+  })
+})

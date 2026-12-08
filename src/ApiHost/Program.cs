@@ -1,3 +1,4 @@
+using ApiHost.Localization;
 using JasperFx;
 using JasperFx.CodeGeneration;
 using Scalar.AspNetCore;
@@ -43,6 +44,8 @@ builder.Services.AddFileStorage(builder.Configuration);
 
 // Files attached to Todos, uploaded with signed URLs (Features/Todos/TodoAttachments.cs).
 builder.Services.Configure<AttachmentOptions>(builder.Configuration.GetSection(AttachmentOptions.SectionName));
+// The languages of the server's own texts (Localization/).
+builder.Services.AddAppLocalization(builder.Configuration);
 builder.Services.AddSingleton<AttachmentUploadTokens>();
 
 // Google Tag Manager and cookie consent, off unless Analytics:GoogleTagManagerId is set
@@ -138,6 +141,9 @@ var app = builder.Build();
 
 // Errors are ProblemDetails JSON with a trace ID (see Errors/ErrorResponses.cs).
 app.UseErrorResponses();
+
+// Each request in the language the client asks for (Localization/LocalizationSetup.cs).
+app.UseAppLocalization();
 
 if (app.Environment.IsDevelopment())
 {

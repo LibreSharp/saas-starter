@@ -2,6 +2,7 @@ using System.Security.Claims;
 using ApiHost.Analytics;
 using ApiHost.Identity;
 using ApiHost.Legal;
+using ApiHost.Localization;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -26,6 +27,10 @@ public class SaveThemeRequestValidator : AbstractValidator<SaveThemeRequest>
 public record AcceptTermsRequest(int Version);
 
 public record SaveProductNewsRequest(bool Subscribed);
+
+public record SaveLanguageRequest(string? Language);
+
+public record SaveTimeZoneRequest(string? TimeZone);
 
 // The signed-in user's preferences (Identity/UserPreferences.cs). Give a new preference its own
 // PUT, as consent has, so each one is validated on its own and two pages saving different
@@ -109,5 +114,45 @@ public static class PreferenceEndpoints
         var choice = new ProductNewsChoice(request.Subscribed, time.GetUtcNow());
         await store.UpdateAsync(user.GetUserId(), preferences => preferences.ProductNews = choice, cancellationToken);
         return TypedResults.Ok(choice);
+    }
+
+    // The language of the interface and of what the server writes for them, such as emails. Null
+    // goes back to the default. It must be one of Localization:Languages.
+    [Authorize]
+    [WolverinePut("/api/account/language")]
+    public static async Task<Results<Ok<UserPreferences>, ValidationProblem>> SaveLanguage(
+        SaveLanguageRequest request,
+        ClaimsPrincipal user,
+        IUserPreferencesStore store,
+        IOptions<LocalizationOptions> options,
+        CancellationToken cancellationToken)
+    {
+        if (request.Language is not null && !options.Value.Supports(request.Language))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal)
+            {
+                [nameof(SaveLanguageRequest.Language)] = [Texts.T("Language must be one of: {0}.", string.Join(", ", options.Value.Available))],
+            });
+        }
+
+        var language = request.Language is null ? null : options.Value.Available.First(l => string.Equals(l, request.Language, StringComparison.OrdinalIgnoreCase));
+        return TypedResults.Ok(await store.UpdateAsync(user.GetUserId(), preferences => preferences.Language = language, cancellationToken));
+    }
+
+    // Their time zone, saved by the client from the browser's, and changeable in Settings.
+    [Authorize]
+    [WolverinePut("/api/account/time-zone")]
+    public static async Task<Results<Ok<UserPreferences>, ValidationProblem>> SaveTimeZone(
+        SaveTimeZoneRequest request, ClaimsPrincipal user, IUserPreferencesStore store, CancellationToken cancellationToken)
+    {
+        if (request.TimeZone is not null && (request.TimeZone.Length > 64 || !TimeZoneInfo.TryFindSystemTimeZoneById(request.TimeZone, out _)))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>(StringComparer.Ordinal)
+            {
+                [nameof(SaveTimeZoneRequest.TimeZone)] = [Texts.T("That time zone isn't known.")],
+            });
+        }
+
+        return TypedResults.Ok(await store.UpdateAsync(user.GetUserId(), preferences => preferences.TimeZone = request.TimeZone, cancellationToken));
     }
 }

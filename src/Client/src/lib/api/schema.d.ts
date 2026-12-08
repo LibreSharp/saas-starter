@@ -2008,6 +2008,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account/language": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * PUT_api_account_language
+         * @description PUT_api_account_language
+         */
+        put: operations["PUT_api_account_language"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/time-zone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * PUT_api_account_time_zone
+         * @description PUT_api_account_time_zone
+         */
+        put: operations["PUT_api_account_time_zone"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account/terms": {
         parameters: {
             query?: never;
@@ -2832,8 +2872,14 @@ export interface components {
         SaveProductNewsRequest: {
             subscribed: boolean;
         };
+        SaveLanguageRequest: {
+            language: null | string;
+        };
         SaveThemeRequest: {
             theme: string;
+        };
+        SaveTimeZoneRequest: {
+            timeZone: null | string;
         };
         SaveWebhookRequest: {
             url: string;
@@ -2965,6 +3011,8 @@ export interface components {
             theme?: null | string;
             terms?: null | components["schemas"]["TermsAcceptance"];
             productNews?: null | components["schemas"]["ProductNewsChoice"];
+            language?: null | string;
+            timeZone?: null | string;
         };
         WebhookEventType: {
             type: string;
@@ -6509,6 +6557,86 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SaveThemeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPreferences"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PUT_api_account_language: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveLanguageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPreferences"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PUT_api_account_time_zone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTimeZoneRequest"];
             };
         };
         responses: {

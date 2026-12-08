@@ -62,6 +62,11 @@
 <!--#endif -->
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The server's texts in other languages (Localization/Texts.cs), copied next to the app. -->
+    <Content Include="Locales/*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 <!--#if (Identity) -->
   <ItemGroup>
     <!-- The 10,000 most common passwords of 8 characters or more, which new passwords may not be

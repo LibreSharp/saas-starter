@@ -29,6 +29,20 @@ public class UserPreferences
     // Null if they were never asked (they signed up with Google or GitHub, or were invited), which
     // counts as no. Send product news only to people with Subscribed true.
     public ProductNewsChoice? ProductNews { get; set; }
+
+    // The language they chose for the interface and for what the server writes in their name
+    // (emails, notifications), one of Localization:Languages; null until they choose, which is the
+    // default language. Use UserLanguage.Use(preferences.Language) when writing for them.
+    public string? Language { get; set; }
+
+    // Their time zone, an IANA id such as "Asia/Bangkok", which the client saves from the browser
+    // until they choose one; null if never saved, which counts as UTC. Use it for what depends on
+    // their day: daily limits, reminders at "9am", the times in emails (see TimeZoneFor).
+    public string? TimeZone { get; set; }
+
+    // Their time zone, or UTC when they have none (or the server doesn't know the id).
+    public TimeZoneInfo TimeZoneFor()
+        => !string.IsNullOrWhiteSpace(TimeZone) && TimeZoneInfo.TryFindSystemTimeZoneById(TimeZone, out var zone) ? zone : TimeZoneInfo.Utc;
 }
 
 public record TermsAcceptance(int Version, DateTimeOffset AcceptedAt);

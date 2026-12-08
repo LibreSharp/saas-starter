@@ -271,7 +271,8 @@
     "productNewsText": "New features and offers, by email.",
     "changedOn": "Changed on {{date}}.",
     "accepted": "You accepted <documents/> on {{date}}.",
-    "see": "See <documents/>."
+    "see": "See <documents/>.",
+    "timeZone": "Time zone"
   },
   "sessions": {
     "title": "Sessions",

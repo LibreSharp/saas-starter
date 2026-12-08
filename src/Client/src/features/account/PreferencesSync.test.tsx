@@ -131,3 +131,33 @@ describe('Preferences with an account', () => {
     expect(localStorage.getItem('theme')).toBe('light')
   })
 })
+
+describe('Language and time zone with an account', () => {
+  beforeEach(() => {
+    resetConsentForTests()
+    resetThemeForTests()
+  })
+
+  it("saves the browser's time zone when none is saved", async () => {
+    signIn()
+    server.use(meHandler(), preferencesHandler())
+    const saved = savesPreferences()
+
+    renderSite()
+
+    await waitFor(() => expect(saved.find((s) => s.path === 'time-zone')).toBeDefined())
+    expect(saved.find((s) => s.path === 'time-zone')?.body).toEqual({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+  })
+
+  it('keeps the time zone they saved', async () => {
+    signIn()
+    server.use(meHandler(), preferencesHandler({ timeZone: 'Asia/Bangkok' } as Preferences))
+    const saved = savesPreferences()
+
+    renderSite()
+
+    await screen.findByText('Home')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(saved.find((s) => s.path === 'time-zone')).toBeUndefined()
+  })
+})

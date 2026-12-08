@@ -120,6 +120,19 @@ export function useSaveProductNews() {
   })
 }
 
+// The time zone they chose in Settings → Preferences (the browser's is saved until they do).
+export function useSaveTimeZone() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (timeZone: string) => {
+      const { data, error, response } = await api.PUT('/api/account/time-zone', { body: { timeZone } })
+      if (!response.ok || !data) throw new Error(problemMessage(error, i18n.t('errors.couldNotSaveYourChoice')))
+      return data
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: accountKeys.preferences }),
+  })
+}
+
 // The Google/GitHub logins linked to this account.
 export function useExternalLogins() {
   return useQuery({

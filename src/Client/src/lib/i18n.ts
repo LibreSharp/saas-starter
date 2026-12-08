@@ -58,6 +58,37 @@ export async function chooseLanguage(language?: string) {
     }
   }
   await i18n.changeLanguage(chosen)
+  if (language) chosenListeners.forEach((listener) => listener(chosen))
+}
+
+const chosenListeners = new Set<(language: string) => void>()
+
+// Calls the listener whenever the person picks a language (not when one is applied from their
+// saved preferences), so it can be saved to their account (features/account/PreferencesSync.tsx).
+export function onLanguageChosen(listener: (language: string) => void): () => void {
+  chosenListeners.add(listener)
+  return () => chosenListeners.delete(listener)
+}
+
+// The language kept in this browser by an earlier choice, if any.
+export function storedLanguage(): string | null {
+  try {
+    const stored = localStorage.getItem(storageKey)
+    return stored && languages.includes(stored) ? stored : null
+  } catch {
+    return null
+  }
+}
+
+// Applies the language saved in their account when they sign in, without saving it again.
+export async function applySavedLanguage(language: string) {
+  if (!languages.includes(language)) return
+  try {
+    localStorage.setItem(storageKey, language)
+  } catch {
+    // The choice still applies to this page.
+  }
+  await i18n.changeLanguage(language)
 }
 
 i18n.on('languageChanged', (language) => {

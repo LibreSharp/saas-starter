@@ -106,6 +106,9 @@ export function onOrganisationLost(listener: () => void): () => void {
 api.use({
   onRequest({ request }) {
     request.headers.set(refreshCookieHeader, 'true')
+    // The server answers in the language the person chose, which lib/i18n.ts keeps in <html lang>
+    // (Localization/ on the server).
+    request.headers.set('Accept-Language', document.documentElement.lang || 'en')
     const tokens = getTokens()
     if (tokens) {
       request.headers.set('Authorization', `Bearer ${tokens.accessToken}`)

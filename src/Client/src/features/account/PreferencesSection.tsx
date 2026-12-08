@@ -10,7 +10,9 @@ import { useConsentOptions } from '../consent/consentQueries'
 import { LegalDocuments } from '../legal/LegalLinks'
 import { useLegalOptions } from '../legal/legalQueries'
 import { useAuthOptions } from '../auth/authQueries'
-import { usePreferences, useSaveProductNews } from './accountQueries'
+import { usePreferences, useSaveProductNews, useSaveTimeZone } from './accountQueries'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { browserTimeZone, timeZones } from '@/lib/timeZone'
 import { formatDate } from '@/lib/format'
 import { Trans, useTranslation } from 'react-i18next'
 
@@ -38,6 +40,7 @@ export function PreferencesSection() {
             <LanguageSelect id={languageId} size="default" />
           </div>
         )}
+        <TimeZonePreference />
         <CookiePreference />
         <ProductNewsPreference />
         <TermsPreference />
@@ -52,6 +55,33 @@ function consentKey(choice: ConsentChoice | null) {
   if (choice.analytics) return 'preferences.consentAnalytics'
   if (choice.marketing) return 'preferences.consentMarketing'
   return 'preferences.consentNecessary'
+}
+
+// Their time zone, for what depends on their day (daily limits, the times in emails). Saved from the
+// browser until they choose one.
+function TimeZonePreference() {
+  const { t } = useTranslation()
+  const id = useId()
+  const preferences = usePreferences()
+  const save = useSaveTimeZone()
+  if (!preferences.data) return null
+  const current = preferences.data.timeZone ?? browserTimeZone()
+  const options = timeZones(current)
+  if (options.length === 0) return null
+  return (
+    <div className="flex items-center gap-4">
+      <label htmlFor={id} className="text-sm">
+        {t('preferences.timeZone')}
+      </label>
+      <NativeSelect id={id} size="default" value={current ?? ''} onChange={(event) => save.mutate(event.target.value)}>
+        {options.map((zone) => (
+          <NativeSelectOption key={zone} value={zone}>
+            {zone.replaceAll('_', ' ')}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </div>
+  )
 }
 
 // Only when there's something to choose (Analytics:GoogleTagManagerId is set).

@@ -87,20 +87,24 @@ public static partial class ClientAppHosting
                 : StatusCodes.Status404NotFound;
             context.Response.ContentType = "text/html; charset=utf-8";
             context.Response.Headers.CacheControl = "no-cache";
-            context.Response.Headers.ContentSecurityPolicy = page.ContentSecurityPolicy;
-            if (page.Html is null)
-            {
-                await context.Response.SendFileAsync(page.File, context.RequestAborted);
-            }
-            else
-            {
-                // The canonical address and structured data need the site's full address, which the
-                // build doesn't know: it wrote a placeholder (src/Client/src/lib/site.ts).
-                await context.Response.WriteAsync(page.Html.Replace(SitePlaceholder, BaseUrl(configuredUrl, context), StringComparison.Ordinal), context.RequestAborted);
-            }
+            await SendPageAsync(context, page, configuredUrl);
         })
         // Pages are only read: other methods (POST, TRACE...) answer 405.
         .WithMetadata(new HttpMethodMetadata([HttpMethods.Get, HttpMethods.Head]));
+    }
+
+    private static async Task SendPageAsync(HttpContext context, HtmlPage page, string? configuredUrl)
+    {
+        context.Response.Headers.ContentSecurityPolicy = page.ContentSecurityPolicy;
+        if (page.Html is null)
+        {
+            await context.Response.SendFileAsync(page.File, context.RequestAborted);
+            return;
+        }
+
+        // The canonical address and structured data need the site's full address, which the build
+        // doesn't know: it wrote a placeholder (src/Client/src/lib/site.ts).
+        await context.Response.WriteAsync(page.Html.Replace(SitePlaceholder, BaseUrl(configuredUrl, context), StringComparison.Ordinal), context.RequestAborted);
     }
 
     private const string SitePlaceholder = "__SITE_URL__";

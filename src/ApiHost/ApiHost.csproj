@@ -64,7 +64,7 @@
 
   <ItemGroup>
     <!-- The server's texts in other languages (Localization/Texts.cs), copied next to the app. -->
-    <Content Include="Locales/*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="Locales/*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 <!--#if (Identity) -->

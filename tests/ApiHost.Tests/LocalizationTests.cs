@@ -17,7 +17,7 @@ namespace ApiHost.Tests;
 
 // The server's texts in the reader's language (Localization/Texts.cs): English is the text itself,
 // another language is a catalog of translations, and the language of a request is the client's
-// Accept-Language header, when it's one of Localization:Languages (Thai, in these tests).
+// Accept-Language header, when it's one of Localization:Languages (Thai and Chinese, in these tests).
 [Collection("api")]
 public class LocalizationTests
 {
@@ -39,6 +39,36 @@ public class LocalizationTests
     }
 
     private readonly AppFixture _fixture;
+
+    // The catalogs that come with the template (src/ApiHost/Locales): each translation keeps the
+    // {0} placeholders of its English text, and Chinese and Thai answer in their own language.
+    [Theory]
+    [InlineData("th")]
+    [InlineData("zh")]
+    public void the_catalogs_that_ship_keep_every_placeholder(string language)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Locales", $"{language}.json");
+        var catalog = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path))!;
+        Assert.True(catalog.Count > 100);
+        var placeholders = new System.Text.RegularExpressions.Regex(@"\{\d+\}", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1));
+        foreach (var (english, translation) in catalog)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(translation), english);
+            Assert.Equal(
+                placeholders.Matches(english).Select(m => m.Value).Order(StringComparer.Ordinal),
+                placeholders.Matches(translation).Select(m => m.Value).Order(StringComparer.Ordinal));
+        }
+    }
+
+    [Fact]
+    public void chinese_is_a_language_of_the_catalog()
+    {
+        using (UserLanguage.Use("zh"))
+        {
+            Assert.Equal("你的密码已更改", Texts.T("Your password was changed"));
+            Assert.Equal("zh", CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+        }
+    }
 
     [Fact]
     public void a_text_is_its_own_english_and_a_translation_where_there_is_one()
@@ -122,7 +152,7 @@ public class LocalizationTests
             s.WithRequestHeader("Accept-Language", "th");
             s.StatusCodeShouldBe(HttpStatusCode.BadRequest);
         });
-        Assert.Equal("ภาษาต้องเป็นหนึ่งใน: en, th", FirstError(await thai.ReadAsTextAsync()));
+        Assert.Equal("ภาษาต้องเป็นหนึ่งใน: en, th, zh", FirstError(await thai.ReadAsTextAsync()));
 
         var english = await _fixture.Host.Scenario(s =>
         {
@@ -131,7 +161,7 @@ public class LocalizationTests
             s.WithRequestHeader("Accept-Language", "de, fr;q=0.9");
             s.StatusCodeShouldBe(HttpStatusCode.BadRequest);
         });
-        Assert.Equal("Language must be one of: en, th.", FirstError(await english.ReadAsTextAsync()));
+        Assert.Equal("Language must be one of: en, th, zh.", FirstError(await english.ReadAsTextAsync()));
 
         await _fixture.Host.Scenario(s =>
         {

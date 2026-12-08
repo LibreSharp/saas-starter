@@ -49,6 +49,7 @@ public class AppFixture : IAsyncLifetime
             // English and Thai: the tests give Thai a few texts of its own (LocalizationTests).
             builder.UseSetting("Localization:Languages:0", "en");
             builder.UseSetting("Localization:Languages:1", "th");
+            builder.UseSetting("Localization:Languages:2", "zh");
             builder.UseSetting("Storage:Local:RootPath", StorageRoot);
             builder.UseSetting("Storage:Local:MaxUploadBytes", MaxUploadBytes.ToString(System.Globalization.CultureInfo.InvariantCulture));
 

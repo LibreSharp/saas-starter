@@ -79,9 +79,10 @@ translations turn out large, they become a release of their own.
             emails, security notices and notifications in the right language (the request's for
             replies, the recipient's saved one for what the server writes in their name), the
             language sent with requests (`Accept-Language`), and `Locales/<language>.json`.
-      - [ ] Check the pages' layout in a long language (`npm run pseudo` makes one) with the
-            first real translation, and pre-render per language if search engines should see
-            more than English.
+      - [x] Thai and Simplified Chinese come with the template (client and server), checked for
+            matching keys and placeholders. Native speakers should still review them.
+      - [ ] Check the pages' layout in a real long language (`npm run pseudo` makes one), and
+            pre-render per language if search engines should see more than English.
 - [x] **Public content pages (how-tos and a blog):** pages anyone can read without signing in,
       written as Markdown files rather than React components, with a title, date, description and
       author in front matter. Prerendered like the other public pages (`pages.ts`), listed on an

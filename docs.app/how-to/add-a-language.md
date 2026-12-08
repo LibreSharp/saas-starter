@@ -4,6 +4,10 @@ The interface's text lives in resource files, one per language, in
 `src/Client/src/locales/`. English (`en.json`) is the source and the fallback: a text missing
 from another language shows in English, so a language can be added a page at a time.
 
+Thai (`th`) and Simplified Chinese (`zh`) come with the template, as a start: have a native
+speaker read them before you rely on them. They are good examples to copy from, and a language
+you don't need can be removed from `lib/i18n.ts` and `Localization:Languages`.
+
 ## Add one
 
 1. Copy `en.json` to the language's code, for example `th.json`, and translate the values. Keep

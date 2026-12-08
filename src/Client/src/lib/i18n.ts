@@ -1,6 +1,8 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import en from '../locales/en.json'
+import th from '../locales/th.json'
+import zh from '../locales/zh.json'
 
 // Translations with i18next (react-i18next in components: useTranslation). Every piece of text
 // the interface shows is a key in a resource file, src/locales/<language>.json; English is the
@@ -8,13 +10,19 @@ import en from '../locales/en.json'
 //
 // To add a language: copy en.json to <code>.json (for example th.json), translate it, and add
 // it to `resources` and `languageNames` below. The language switch appears once there are two.
+// Thai (th) and Simplified Chinese (zh) come with the template, as a start: have a native speaker
+// review them before you rely on them.
 export const resources = {
   en: { translation: en },
+  th: { translation: th },
+  zh: { translation: zh },
 }
 
 // What each language calls itself, in the switch.
 export const languageNames: Record<string, string> = {
   en: 'English',
+  th: 'ไทย',
+  zh: '简体中文',
 }
 
 export const languages = Object.keys(resources)

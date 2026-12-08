@@ -63,7 +63,7 @@ almost nothing: it's the promise, made once those releases have shown that the u
 
 What apps outside English-speaking countries need from the start, what the first apps need
 before the template promises not to change, and the Critter Stack's next major versions. If
-translations or the MCP server turn out large, each becomes a release of its own.
+translations turn out large, they become a release of their own.
 
 - [ ] **Translations,** in the client (react-i18next) and the server (emails and notifications in
       the recipient's language and time zone), under "Wanted by apps". Moving every string of
@@ -87,6 +87,17 @@ translations or the MCP server turn out large, each becomes a release of its own
       a team, work and school) and a blog post on tracking your goals for 2027, and keeping them
       on the app's own domain helps its search ranking. Before 1.0 so that the folder for the
       Markdown, the front matter and the page addresses are settled before apps depend on them.
+- [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track") once they're released; release
+      candidates as of 30 November 2026 (Wolverine 7.0.0-rc.1, Marten 10.0.0-rc.3). Handlers
+      already have separate chains, and query values that don't parse already answer 400 (both
+      Wolverine 7's defaults).
+
+### v0.12.0: the MCP server
+
+The endpoint's shape is a promise to every client that connects, so it's finished and settled
+before 1.0. It's a release of its own because OAuth 2.1 is large, and so that Hairy Notes can
+upgrade to v0.11.0 first and then write its tools on it.
+
 - [ ] **A complete MCP server** (`saas`), for Hairy Notes and the apps like it. `/mcp` exists
       (see "Integrations" under Released): the Todos as tools, over the official C# SDK, with an
       API key scoped to one organisation. An app whose users work through Claude or ChatGPT
@@ -114,10 +125,6 @@ translations or the MCP server turn out large, each becomes a release of its own
       - [ ] **What counts as the contract:** the path, the tool and argument names, the scopes and
             the shape of results, added to "what counts as breaking" in `versioning.md`, and a
             test that fails when a tool's name or arguments change.
-- [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track") once they're released; release
-      candidates as of 30 November 2026 (Wolverine 7.0.0-rc.1, Marten 10.0.0-rc.3). Handlers
-      already have separate chains, and query values that don't parse already answer 400 (both
-      Wolverine 7's defaults).
 
 ### v1.0.0: stable
 
@@ -781,9 +788,9 @@ Needed by three to five of the apps:
 
 - [ ] **Who did it, on every write:** the organisation audit log (under "Later building blocks")
       records each change's actor (a person, an API key, or an AI agent through MCP) with a
-      before-and-after summary, plus a log of every MCP tool call (that part is in v0.11.0, under "A
+      before-and-after summary, plus a log of every MCP tool call (that part is in v0.12.0, under "A
       complete MCP server"). Apps that agents work in must show what the AI did and why.
-- [ ] **OAuth 2.1 for the MCP endpoint:** moved to v0.11.0 ("A complete MCP server").
+- [ ] **OAuth 2.1 for the MCP endpoint:** moved to v0.12.0 ("A complete MCP server").
 - [ ] **A second payment provider,** proving the payments interface: Opn Payments (formerly Omise)
       with PromptPay QR for Thailand, or Paddle as a merchant of record that handles sales tax and
       VAT. Check first which Stripe features, especially Connect, a Thai business can use.

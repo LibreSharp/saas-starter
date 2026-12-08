@@ -187,6 +187,7 @@ const sidebar = {
   ],
   '/upgrading/': [{ text: 'Upgrading', items: [
     { text: 'How to upgrade', link: '/upgrading/' },
+    { text: 'Versioning', link: '/upgrading/versioning' },
     ...upgrading.map((v) => ({ text: `To ${v}`, link: `/upgrading/${v}` })),
   ] }],
   '/releases/': [{ text: 'Release notes', items: [

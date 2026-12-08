@@ -93,7 +93,7 @@ without being rewritten. Nothing new goes in; fixes only.
       applies to 1.0 too: it's the evidence that the upgrade path works outside this repository.
       Started: `upgrade-patch.sh` has upgraded Hairy Notes (the test app) and it worked; what's
       left is the app in production, and an upgrade across v0.11.0.
-- [ ] **What "stable" means, written down** (`docs/versioning.md`): semantic versioning for the
+- [x] **What "stable" means, written down** (`website/pages/upgrading/versioning.md`): semantic versioning for the
       template; what counts as a breaking change (setting names, endpoints and their bodies,
       message names, the folders and types the docs tell apps to use, database migrations); and
       that a breaking change comes in a major version, or a minor one with an upgrade guide and

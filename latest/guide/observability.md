@@ -61,4 +61,23 @@ Account emails are sent by a Wolverine handler and retried with growing delays i
 server fails. Emails that still fail end up in Wolverine's `wolverine_dead_letters` table, and
 the failures are in the logs. Admins can replay them from the back office's **Failed messages**
 once the cause is fixed.
-:::
+
+A mail server that can't be reached at all (down, or no network) is handled differently: the
+email is tried again after 1 second, 10 seconds and a minute, then goes back in the queue and the
+queue stops for 5 minutes. A long outage doesn't use up every email's retries and fill the
+dead-letter queue; the emails go out when the server is back. A server that answers and refuses one
+email still fails that email alone.
+
+## Failed messages: who looks at them
+
+Delivery is at least once: a message can be handled more than once, so a handler must be safe to
+repeat (the notification handler stores a notification under the message's own id, webhook
+deliveries and Stripe events are recorded and skipped if already done). Give the dead-letter queue
+(`wolverine_dead_letters`, the back office's **Failed messages**) an owner:
+
+* Alert when it grows: count its rows (`select count(*) from wolverine_dead_letters`) in your
+  monitoring, and alert on any rows older than a day.
+* Read each failure's exception before replaying; replay only once the cause is fixed.
+* A message that is only useful for a short time (a reminder pushed to a browser) is not worth
+  replaying late; discard it.
+  :::

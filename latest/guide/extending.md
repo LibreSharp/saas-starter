@@ -87,6 +87,8 @@ that file.
 |---|---|
 | A page | A route in `src/Client/src/routes.ts` and its path in `pages.ts` (`index: true` makes it public and pre-rendered; a test checks the two match) |
 | API calls | Hooks in the feature's `...Queries.ts`, with the typed client (`lib/api/client.ts`). After changing the API, regenerate the types with `npm run gen:api` |
+| A public guide or blog post | A Markdown file in `src/Client/content/how-to/` or `blog/`; see [Add how-to pages and a blog](./how-to/add-content-pages.md) |
+| Text | A key in `src/Client/src/locales/en.json` and `t('key')` in the component; see [Add a language](./how-to/add-a-language.md) |
 | Components | `src/Client/src/components/ui/` has the shadcn/ui components; add more with the shadcn CLI |
 |  A section in Settings | A component in your feature, and one line in `features/account/SettingsPage.tsx` |
 |  A tab in the back office | A route under `admin` in `routes.ts`, and an entry in `features/admin/adminSections.ts` |

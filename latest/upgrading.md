@@ -82,6 +82,11 @@ cd src/Client && npm install && npm run gen:api && npm run lint && npm test
 
 ## Upgrade guides
 
+What a version number promises, and what counts as a breaking change, is in
+[Versioning](./versioning.md).
+
+* [To v0.11.0](./v0.11.0.md): translations, public content pages, and a language and time zone
+  for each user.
 * [To v0.10.1](./v0.10.1.md): the sidebar layout, Settings and the organisation in tabs, and a
   CI workflow.
 * [To v0.10.0](./v0.10.0.md): separate handler chains, xUnit v3, and the security review's

@@ -40,6 +40,9 @@ How ApiHost works, how to change it, and how to run it in production.
 * [Where to add things](./extending.md): the places an app or a library plugs in, so its code
   survives updates from the template
 * &#x20;[Run everything with Aspire](./how-to/run-with-aspire.md)
+* [Add how-to pages and a blog](./how-to/add-content-pages.md): public pages written in Markdown,
+  with search-engine tags, a sitemap and RSS
+* [Add a language](./how-to/add-a-language.md): the interface's text in resource files
 * [Put Cloudflare in front](./how-to/put-cloudflare-in-front.md)
 * &#x20;[Change the database schema (EF Core migrations)](./how-to/add-a-migration.md)
 * &#x20;[Send email through your email provider](./how-to/configure-email.md)

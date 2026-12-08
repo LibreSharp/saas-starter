@@ -169,10 +169,10 @@ Each user has one preferences record (`Identity/UserPreferences.cs`), separate f
 signing in and refreshing tokens don't load it, and it can grow without widening the users table.
 It holds their cookie choices ([analytics](./analytics.md)), their theme, which version of the
 [terms and privacy policy](#terms-and-privacy-policy) they accepted, and whether they want
-[product news](#product-news). It's the place for other
-preferences you add, such as a language or time zone.
+[product news](#product-news), their language and their time zone. It's the place for other
+preferences you add.
 
-**Settings → Preferences** shows them: the theme, the cookie choice with a **Cookie settings**
+**Settings → Preferences** shows them: the theme, the language (once the app has two) and the time zone, the cookie choice with a **Cookie settings**
 button (when analytics is on), product news, and when the terms were accepted (when they're set). Add new
 preferences there (`features/account/PreferencesSection.tsx`).
 
@@ -180,6 +180,12 @@ The theme (System, Light or Dark: in the footer of public pages, and in Settings
 and with an account it's saved in the preferences too, so it follows people to their other
 devices. When someone signs in, the theme saved in their preferences wins; if there's none, the
 browser's is saved.
+
+The language works the same way (kept in the browser, saved to the account, the saved one winning
+at sign-in), and the server uses the saved one for what it writes in their name: emails and
+notifications ([add a language](./how-to/add-a-language.md)). The time zone is saved from the
+browser until they choose one; `preferences.TimeZoneFor()` gives it for anything that depends on
+their day, such as daily limits.
 
 * **To add a preference,** add a property to `UserPreferences` with a sensible default (people who
   never set it get that), and a `PUT` endpoint that changes it with
@@ -223,6 +229,13 @@ a full address. Then:
 * **Raise `Legal:Version`** when either document changes in a way people should agree to again.
   Everyone is asked to accept the new version ("We've updated our terms") the next time they use
   the app.
+
+**Starting-point documents are included.** `/terms` and `/privacy` are plain-language drafts
+(`features/legal/TermsPage.tsx`, `PrivacyPage.tsx`) that describe what the template collects.
+They're a template, not legal advice. To use them: fill in who runs the app in
+`features/legal/operator.ts`, read every section and delete what doesn't apply (paid plans,
+analytics), add what your own features collect or share, have a lawyer check them for the places
+your people live, then set `Legal:TermsUrl=/terms` and `Legal:PrivacyUrl=/privacy`.
 
 Without either setting, there are no links and nothing to accept. The prompt is in the client
 (`features/account/TermsGate.tsx`); the API doesn't refuse other requests from someone who hasn't
@@ -300,7 +313,9 @@ needs no login, and mail apps show a one-click "Unsubscribe" button for it (the
 `List-Unsubscribe` headers). Account emails, such as password resets, can't be turned off.
 
 To notify someone, publish `SendNotification(userId, category, title, body, link)` from an
-endpoint or handler (it goes through the outbox). Add new kinds to `NotificationCategories` in
+endpoint or handler (it goes through the outbox). The title and body are English texts that the
+handler writes in the recipient's language ([add a language](./how-to/add-a-language.md)); put
+`{0}`, `{1}` in them and the values in `Arguments`. Add new kinds to `NotificationCategories` in
 `Notifications/Notification.cs`, with the description users see in Settings. The reminder handler
 (`Features/Todos/RemindTodoEndpoint.cs`) is an example.
 

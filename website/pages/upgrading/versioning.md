@@ -33,6 +33,8 @@ A change to any of these, for an app that used it as the docs describe:
   `reason` values (`reference/endpoints.md`), and the claims in the access tokens.
 - **Messages:** the names and fields of commands, events and notifications
   (`reference/messages.md`), because queued messages and stored events outlive a deploy.
+- **The MCP endpoint:** its path, tool, resource and prompt names, their arguments and results,
+  and the scopes, because assistants and the people who connected them rely on them.
 - **The places the docs tell you to build in:** the folders and types the "Where to add things" page
   names as where to add things (features, roles, plans, the `Page` and `Reveal` components, the
   locale files).

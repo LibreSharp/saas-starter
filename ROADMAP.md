@@ -61,8 +61,9 @@ almost nothing: it's the promise, made once those releases have shown that the u
 
 ### v0.11.0: ready for everyone
 
-What apps outside English-speaking countries need from the start, and the Critter Stack's next
-major versions. If translations turn out large, they become v0.12.0 on their own.
+What apps outside English-speaking countries need from the start, what the first apps need
+before the template promises not to change, and the Critter Stack's next major versions. If
+translations or the MCP server turn out large, each becomes a release of its own.
 
 - [ ] **Translations,** in the client (react-i18next) and the server (emails and notifications in
       the recipient's language and time zone), under "Wanted by apps". Moving every string of
@@ -86,6 +87,33 @@ major versions. If translations turn out large, they become v0.12.0 on their own
       a team, work and school) and a blog post on tracking your goals for 2027, and keeping them
       on the app's own domain helps its search ranking. Before 1.0 so that the folder for the
       Markdown, the front matter and the page addresses are settled before apps depend on them.
+- [ ] **A complete MCP server** (`saas`), for Hairy Notes and the apps like it. `/mcp` exists
+      (see "Integrations" under Released): the Todos as tools, over the official C# SDK, with an
+      API key scoped to one organisation. An app whose users work through Claude or ChatGPT
+      needs more than that, and the endpoint's shape is a promise to every client that connects,
+      so it's settled before 1.0 (see `website/pages/upgrading/versioning.md`).
+      - [ ] **OAuth 2.1 with dynamic client registration,** so a connector is added by signing in
+            and approving it, without pasting an API key. The token belongs to a person and one
+            of their organisations, with scopes (read, write), and is listed in Settings next to
+            their sessions, where it can be revoked. The API key keeps working for scripts.
+            Moved here from "Needed by three to five of the apps".
+      - [ ] **A log of every tool call:** who (the person or key, and the client), which tool,
+            its arguments and whether it worked, shown to owners with the organisation's other
+            logs. The organisation audit log (under "Needed by three to five of the apps") stays
+            where it is; this is its MCP half, so owners can see what an AI did.
+      - [ ] **Tools, resources and prompts for an app's own features:** a documented pattern
+            (`docs.app/integrations.md` has the first steps) for exposing a feature the way the
+            Todos are: read tools and write tools apart, results small enough for a model to use,
+            errors it can act on, and the same limits, plan checks and organisation scoping as the
+            HTTP endpoints, since a tool is only another way in. Resources (a note by address)
+            and prompts (ready-made requests) beside the tools.
+      - [ ] **Hairy Notes' tools** as the test: the app's own MCP tools, written on the template
+            as an app would, so that whatever the template is missing shows up before 1.0. Fill
+            in here which ones: for example search notes, read a note, add a note, tag it, and
+            the daily summary.
+      - [ ] **What counts as the contract:** the path, the tool and argument names, the scopes and
+            the shape of results, added to "what counts as breaking" in `versioning.md`, and a
+            test that fails when a tool's name or arguments change.
 - [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track") once they're released; release
       candidates as of 30 November 2026 (Wolverine 7.0.0-rc.1, Marten 10.0.0-rc.3). Handlers
       already have separate chains, and query values that don't parse already answer 400 (both
@@ -110,8 +138,8 @@ without being rewritten. Nothing new goes in; fixes only.
       `dotnet new search saas-starter` finding the template.
 
 Not for 1.0: a native mobile app (see "Decisions"), and the building blocks under "Wanted by
-apps" other than translations and public content pages. They don't change what apps already
-have, so they can come in 1.x as real apps need them.
+apps" other than translations, public content pages and the MCP server. They don't change what
+apps already have, so they can come in 1.x as real apps need them.
 
 ## Released
 
@@ -753,10 +781,9 @@ Needed by three to five of the apps:
 
 - [ ] **Who did it, on every write:** the organisation audit log (under "Later building blocks")
       records each change's actor (a person, an API key, or an AI agent through MCP) with a
-      before-and-after summary, plus a log of every MCP tool call. Apps that agents work in must
-      show what the AI did and why.
-- [ ] **OAuth 2.1 for the MCP endpoint,** with dynamic client registration, so Claude and ChatGPT
-      connectors work without pasting an API key.
+      before-and-after summary, plus a log of every MCP tool call (that part is in v0.11.0, under "A
+      complete MCP server"). Apps that agents work in must show what the AI did and why.
+- [ ] **OAuth 2.1 for the MCP endpoint:** moved to v0.11.0 ("A complete MCP server").
 - [ ] **A second payment provider,** proving the payments interface: Opn Payments (formerly Omise)
       with PromptPay QR for Thailand, or Paddle as a merchant of record that handles sales tax and
       VAT. Check first which Stripe features, especially Connect, a Thai business can use.

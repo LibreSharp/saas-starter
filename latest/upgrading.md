@@ -85,6 +85,8 @@ cd src/Client && npm install && npm run gen:api && npm run lint && npm test
 What a version number promises, and what counts as a breaking change, is in
 [Versioning](./versioning.md).
 
+* [To v0.12.0](./v0.12.0.md): AI assistants sign in to `/mcp` without an API key, and switches to
+  turn integrations off.
 * [To v0.11.0](./v0.11.0.md): translations, public content pages, and a language and time zone
   for each user.
 * [To v0.10.1](./v0.10.1.md): the sidebar layout, Settings and the organisation in tabs, and a

@@ -52,6 +52,8 @@ billing account each time it's needed (`BillingState.Resolve`).
   Each feature in `PlanFeatures` is a flag that is on for organisations whose plan includes it
   (`PlanFeatureFlags.cs`). Other flags come from the `FeatureManagement` configuration section as
   usual. Check either kind with `entitlements.IsEnabledAsync(organisationId, feature)`.
+  The starter features are `TodoReminders` (Pro) and `Integrations` (both plans: API keys,
+  webhooks and AI assistants; see `docs.app/integrations.md`).
 * **Count limits** count what the organisation has now, such as open Todos or members. The
   feature that owns the data counts it: an `ILimitUsage`, registered in `BillingSetup`. Check
   with `CanAddAsync`. Two requests at the same moment can both take the last place, so a Count

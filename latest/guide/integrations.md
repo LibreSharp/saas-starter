@@ -14,6 +14,23 @@ for AI assistants, **outgoing webhooks**, **encrypted secrets**, and **receiving
 code is in `src/ApiHost/Integrations/`, the endpoints in `Features/Integrations/`, and the page
 (`/organisation/integrations`, for owners and admins) in `src/Client/src/features/integrations/`.
 
+## Turning integrations off
+
+Two switches, both checked on every request, so turning one off works at once:
+
+* **Integrations are a plan feature,** `PlanFeatures.Integrations`, in both starter plans. Leave it
+  out of a plan to sell it, or turn it off for everyone, one plan or one organisation on the back
+  office's **Feature flags** page. Off, the organisation's API keys and connected apps get 402
+  Payment Required (403 at `/mcp`), webhooks aren't sent, and keys, webhooks and secrets can't be
+  added or changed (402, with the feature, so the client can offer an upgrade).
+* **An owner can turn off AI assistants** for their organisation (Organisation settings → AI
+  assistants; `Organisation.BlockAiAssistants`, `PUT /api/organisation/ai-assistants`). Off,
+  `/mcp` refuses every request, by API key or connected app, and nobody can connect a new app.
+  API keys keep working on the rest of the API, and webhooks keep being sent.
+
+Both are in `Integrations/Mcp/AiAssistantAccess.cs`, which `/mcp`'s authorization policy and the
+consent page use.
+
 ## API keys
 
 An owner or admin creates a key on the Integrations page. The key (`sk_...`) is shown once; only
@@ -45,7 +62,8 @@ the same. `ApiKeyRestrictions` (middleware) keeps keys to their paths and scopes
 
 `/mcp` is a [Model Context Protocol](https://modelcontextprotocol.io/) server (the official C#
 SDK, Apache-2.0), so assistants such as Claude can use the organisation's Todos: `list_todos`,
-`add_todo` and `complete_todo` (in `Integrations/Mcp/TodoTools.cs`). It only accepts API keys:
+`add_todo` and `complete_todo` (in `Integrations/Mcp/TodoTools.cs`). It accepts an API key, or a
+token from the app's own sign-in (below); a user's login isn't accepted. With an API key:
 
 ```json
 {
@@ -68,6 +86,52 @@ it to decide when to call the tool) to a class with `[McpServerToolType]`, and r
 in `IntegrationsSetup` (`.WithTools<T>()`). Call `Caller.MustWrite()` first if the tool changes
 anything. Open a session or DbContext for the key's organisation, as `TodoTools` does: the MCP SDK
 runs tools outside Wolverine's endpoint pipeline.
+
+### Signing in an assistant, without an API key
+
+An assistant that supports connectors (Claude, ChatGPT) is added by its **address** alone,
+`https://your-domain/mcp`: it finds out how to sign in, registers itself, sends the person to
+`/connect/authorize` in the app, where they log in and choose **Allow**, and gets a token for them
+in the organisation they're working in. The app is its own authorization server
+(`Features/Integrations/OAuthEndpoints.cs`), modelled on [OpenIddict](https://documentation.openiddict.com/)
+(clients, grants, tokens, scopes; the same endpoint paths) so that moving to it later changes
+nothing for assistants.
+
+| Path | What it is |
+|---|---|
+| `/.well-known/oauth-protected-resource/mcp` | RFC 9728: `/mcp` is the resource, and this server signs in to it. A 401 from `/mcp` points here. |
+| `/.well-known/oauth-authorization-server` | RFC 8414: the endpoints below, and what's supported. |
+| `/connect/register` | RFC 7591: an assistant registers itself (a name and its redirect addresses). Limited per address; at most `OAuth:MaxUnconnectedClients` that nobody has connected. |
+| `/connect/authorize` | A page of the React client: the person sees the app's name (marked as unverified), the access and where they'll be sent back to, and allows or cancels. |
+| `/connect/token` | Trades the one-time code for tokens (authorization code with PKCE, `S256` only), and refreshes them. |
+| `/connect/revoke` | RFC 7009. |
+
+* **Scopes:** `mcp:read` (the tools that only read) and `mcp:write` (all of them). The person
+  approves one set; a token can't do more.
+* **Acts as the person,** in one organisation, through the same checks as an API key (plan limits,
+  tenancy, rate limit). It stops working when the person leaves the organisation or it's
+  suspended or deleted.
+* **Tokens are opaque and stored as hashes.** An access token lasts `OAuth:AccessTokenLifetimeMinutes`
+  (60), a refresh token `OAuth:RefreshTokenLifetimeDays` (30) unused. Each refresh issues a new
+  pair, and a refresh token that is used twice means it was copied: the whole connection is revoked.
+* **Settings → Security → Connected apps** lists what the person has connected, and **Disconnect**
+  revokes it at once. Deleting an account or an organisation removes its connections.
+* **Getting an account back ends its connections:** a password change or reset, an admin's lock
+  or **End sessions**, and a stolen sign-in revoke every connection the person made, as they end
+  their sessions, since whoever had the account could have connected an assistant. Another feature
+  that gives a person a credential of their own does the same by registering an
+  `IEndsWithSessions` (`Identity/IRefreshTokenStore.cs`).
+* **Pruned every hour** (`OAuth:PruneIntervalMinutes`), as OpenIddict does: expired tokens, and
+  approvals and clients nobody completed within `OAuth:UnconnectedLifetimeHours` (24). At the
+  `OAuth:MaxUnconnectedClients` cap, clients nobody connected within `OAuth:UnconnectedLifetimeAtCapMinutes` (10)
+  go first, so a script that registers thousands can't keep real assistants out.
+* **Set `App:ClientUrl`** to the app's public address: the metadata names it, and the sign-in
+  page is served from it. Locally, the client's dev server has a different address from the API's,
+  so try this with the published app.
+* Redirect addresses must be `https`, `http` on `localhost`, or an app's own scheme, and are matched exactly
+  (any port on `localhost`).
+
+Not yet: Client ID Metadata Documents, and a log of each tool call.
 
 ## Outgoing webhooks
 

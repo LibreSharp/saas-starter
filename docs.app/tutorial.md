@@ -888,7 +888,7 @@ The app's own pages go in its first group, next to the Todos, each with an icon 
 <!-- edit: src/Client/src/features/account/AccountNavigation.tsx -->
 ```tsx
         <NavItem to="/todos" icon={ListChecksIcon}>
-          Todos
+          {t('todos.title')}
         </NavItem>
         <NavItem to="/contacts" icon={ContactIcon}>
           Contacts

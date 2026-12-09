@@ -130,9 +130,19 @@ How the OAuth part is chosen (nothing is decided yet):
   those either. The MCP specification now makes DCR optional and deprecated, and Client ID
   Metadata Documents (CIMD) the recommended way; the authorization server MUST publish RFC 8414
   or OpenID Connect discovery metadata, and clients send the RFC 8707 `resource` parameter.
-  So OpenIddict saves little here: leaning towards building the small server in the app, with
-  CIMD and pre-registered clients, and DCR only if the clients that matter (Claude, ChatGPT)
-  still need it. Not decided.
+  So OpenIddict saves little here.
+- **Decided (9 December 2026): the app's own small authorization server, modelled on OpenIddict,**
+  so that moving to OpenIddict later, if third-party apps, command-line tools or several apps
+  sharing one sign-in need its other grants, is a change of implementation, not of what clients
+  see. Modelled on it means the same pieces under the same names: applications (clients),
+  authorizations (what a person approved), tokens (each one stored, so it can be listed and
+  revoked), scopes; the same endpoints (`/connect/authorize`, `/connect/token`,
+  `/connect/revoke`, `/.well-known/oauth-authorization-server`); authorization code with PKCE
+  (S256 only), refresh-token rotation, the `resource` parameter (RFC 8707) and the `iss`
+  parameter (RFC 9207). Endpoints and token handling are not specific to MCP; MCP is the first
+  client. Client ID Metadata Documents and pre-registered clients first, dynamic registration
+  only if Claude or ChatGPT still need it. The access token is the app's own JWT, with the MCP
+  endpoint as its audience and the scopes in it, so the API's existing checks apply.
   
 The endpoint's shape is a promise to every client that connects, so it's finished and settled
 before 1.0. It's a release of its own because OAuth 2.1 is large, and so that Hairy Notes can

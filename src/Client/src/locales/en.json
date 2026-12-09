@@ -510,7 +510,8 @@
     "allow": "Allow",
     "cancel": "Cancel",
     "invalid": "This request can’t be used.",
-    "couldNotAnswer": "Could not send your answer."
+    "couldNotAnswer": "Could not send your answer.",
+    "returnsTo": "It will send you back to {{address}}. Only continue if you started this from an app you trust."
   },
   "connections": {
     "title": "Connected apps",

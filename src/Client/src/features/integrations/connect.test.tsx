@@ -11,7 +11,7 @@ import { ConnectionsSection } from './ConnectionsSection'
 const address =
   '/connect/authorize?client_id=c1&redirect_uri=https%3A%2F%2Fassistant.example%2Fcallback&response_type=code&code_challenge=abc&code_challenge_method=S256&scope=mcp%3Aread&state=s1'
 
-const prompt = { clientName: 'Claude', scopes: ['mcp:read'], organisationId: 'org-1', organisationName: 'Acme' }
+const prompt = { clientName: 'Claude', returnsTo: 'https://assistant.example', scopes: ['mcp:read'], organisationId: 'org-1', organisationName: 'Acme' }
 
 describe('ConnectPage', () => {
   const assign = vi.fn()
@@ -38,6 +38,7 @@ describe('ConnectPage', () => {
 
     expect(await screen.findByText('Claude')).toBeInTheDocument()
     expect(screen.getByText('Acme')).toBeInTheDocument()
+    expect(screen.getByText(/It will send you back to https:\/\/assistant\.example/)).toBeInTheDocument()
     expect(screen.getByText('See your organisation’s data, without changing it.')).toBeInTheDocument()
     expect(sent).toMatchObject({ clientId: 'c1', redirectUri: 'https://assistant.example/callback', codeChallengeMethod: 'S256', scope: 'mcp:read', state: 's1' })
 

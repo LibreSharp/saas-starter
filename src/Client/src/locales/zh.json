@@ -507,7 +507,8 @@
     "allow": "允许",
     "cancel": "取消",
     "invalid": "无法使用此请求。",
-    "couldNotAnswer": "无法发送你的回答。"
+    "couldNotAnswer": "无法发送你的回答。",
+    "returnsTo": "它会把你送回 {{address}}。只有在你是从信任的应用发起此操作时才继续。"
   },
   "connections": {
     "title": "已连接的应用",

@@ -269,6 +269,22 @@ public class OAuthTests(AppFixture fixture)
     }
 
     [Fact]
+    public async Task the_consent_page_is_told_the_app_and_where_the_person_returns_to()
+    {
+        var person = await SignUpAsync();
+        var clientId = await RegisterAsync();
+        var prompt = (await fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(RequestFor(clientId, Pkce().Challenge, "mcp:read")).ToUrl("/api/oauth/authorization-request");
+            s.WithBearerToken(person.AccessToken);
+            s.StatusCodeShouldBeOk();
+        })).ReadAsJson<OAuthEndpoints.AuthorizationPrompt>()!;
+        Assert.Equal("Test assistant", prompt.ClientName);
+        Assert.Equal("https://assistant.example", prompt.ReturnsTo);
+        Assert.Equal(["mcp:read"], prompt.Scopes);
+    }
+
+    [Fact]
     public async Task refusing_sends_the_client_an_error()
     {
         var person = await SignUpAsync();

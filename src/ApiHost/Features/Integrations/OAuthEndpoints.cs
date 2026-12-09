@@ -77,7 +77,8 @@ public static class OAuthEndpoints
             statusCode: StatusCodes.Status201Created);
     }
 
-    public record AuthorizationPrompt(string ClientName, string[] Scopes, Guid OrganisationId, string OrganisationName);
+    // ReturnsTo: where the person is sent back to. A client names itself, so this is what they can check.
+    public record AuthorizationPrompt(string ClientName, string ReturnsTo, string[] Scopes, Guid OrganisationId, string OrganisationName);
 
     // For the consent page: what's being asked, validated, so a request with something wrong is
     // shown as a problem and never redirected.
@@ -99,7 +100,7 @@ public static class OAuthEndpoints
         }
 
         var organisation = await organisations.FindAsync(user.GetOrganisationId(), cancellationToken);
-        return TypedResults.Ok(new AuthorizationPrompt(valid.Client.Name, [.. valid.Scope.Split(' ')], user.GetOrganisationId(), organisation?.Name ?? string.Empty));
+        return TypedResults.Ok(new AuthorizationPrompt(valid.Client.Name, new Uri(valid.RedirectUri).GetLeftPart(UriPartial.Authority) is { Length: > 0 } authority ? authority : valid.RedirectUri, [.. valid.Scope.Split(' ')], user.GetOrganisationId(), organisation?.Name ?? string.Empty));
     }
 
     public record AuthorizeRequest(AuthorizationRequest Request, bool Approve);

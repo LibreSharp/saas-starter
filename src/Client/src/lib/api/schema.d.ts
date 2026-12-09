@@ -2634,6 +2634,7 @@ export interface components {
         };
         AuthorizationPrompt: {
             clientName: string;
+            returnsTo: string;
             scopes: string[];
             /** Format: uuid */
             organisationId: string;

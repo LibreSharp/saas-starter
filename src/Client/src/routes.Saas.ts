@@ -34,6 +34,8 @@ export default [
   // Pages that need a login; a signed-out user is sent to /login and brought back.
   layout('routes/require-auth.tsx', [
     route('todos', 'routes/todos.tsx'),
+    // Where an AI assistant or another app sends someone to connect it (the API's OAuth server).
+    route('connect/authorize', 'routes/connect-authorize.tsx'),
     // Settings: its tabs, inside its frame.
     layout('routes/settings.tsx', [
       route('settings', 'routes/settings-profile.tsx'),

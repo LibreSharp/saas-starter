@@ -146,12 +146,13 @@ How the OAuth part is chosen (nothing is decided yet):
   the app's own network. Tokens are opaque and stored as hashes (like API keys, and like
   OpenIddict's reference tokens), not JWTs, so a revoke takes effect at once and the API key checks
   (organisation, plan limits, scopes, rate limit) apply unchanged.
-- Built so far (9 December 2026): the metadata documents, the 401 challenge, client registration,
-  the authorize, token and revoke endpoints with PKCE and refresh-token rotation (a refresh token
-  used twice revokes the connection), `/mcp` accepting the tokens with read and write scopes, a
-  list and revoke API for Settings, and tests on Marten and EF Core. Still to build: the consent
-  page and the Settings list in the client, the docs, then the rest of the items below.
-  
+- Built (9 December 2026): the metadata documents, the 401 challenge, client registration, the
+  authorize, token and revoke endpoints with PKCE and refresh-token rotation (a refresh token used
+  twice revokes the connection), `/mcp` accepting the tokens with read and write scopes, the consent
+  page (`/connect/authorize`) and Connected apps in Settings → Security, with tests on Marten and
+  EF Core. Still open: Client ID Metadata Documents, and trying it with a real assistant (Claude's
+  custom connector, ChatGPT) against a deployed app, which can't be done from the tests.
+
 The endpoint's shape is a promise to every client that connects, so it's finished and settled
 before 1.0. It's a release of its own because OAuth 2.1 is large, and so that Hairy Notes can
 upgrade to v0.11.0 first and then write its tools on it.
@@ -161,7 +162,7 @@ upgrade to v0.11.0 first and then write its tools on it.
       API key scoped to one organisation. An app whose users work through Claude or ChatGPT
       needs more than that, and the endpoint's shape is a promise to every client that connects,
       so it's settled before 1.0 (see `website/pages/upgrading/versioning.md`).
-      - [ ] **OAuth 2.1 with dynamic client registration,** so a connector is added by signing in
+      - [x] **OAuth 2.1 with dynamic client registration,** so a connector is added by signing in
             and approving it, without pasting an API key. The token belongs to a person and one
             of their organisations, with scopes (read, write), and is listed in Settings next to
             their sessions, where it can be revoked. The API key keeps working for scripts.

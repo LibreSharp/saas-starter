@@ -132,6 +132,11 @@ bodies are in the OpenAPI document (`/openapi/v1.json`), which the API reference
 
 | Endpoint | Who | Notes |
 |---|---|---|
+| `GET /.well-known/oauth-authorization-server` | Anyone |  ([OAuthEndpoints.cs](../../src/ApiHost/Features/Integrations/OAuthEndpoints.cs)) |
+| `POST /api/oauth/authorization-request` | Signed in | For the consent page: what's being asked, validated, so a request with something wrong is shown as a problem and never redirected. ([OAuthEndpoints.cs](../../src/ApiHost/Features/Integrations/OAuthEndpoints.cs)) |
+| `POST /api/oauth/authorize` | Signed in | The person's answer. The client's redirect address gets a one-time code (or an error), the state it sent, and this server's address (RFC 9207), so it can tell which server answered. ([OAuthEndpoints.cs](../../src/ApiHost/Features/Integrations/OAuthEndpoints.cs)) |
+| `DELETE /api/oauth/connections/{id}` | Signed in |  ([OAuthEndpoints.cs](../../src/ApiHost/Features/Integrations/OAuthEndpoints.cs)) |
+| `GET /api/oauth/connections` | Signed in |  ([OAuthEndpoints.cs](../../src/ApiHost/Features/Integrations/OAuthEndpoints.cs)) |
 | `POST /api/organisation/api-keys/{id}/rotate` | Signed in | A new key with the same name and scope. The old one keeps working for ApiKeyOptions.RotationGracePeriod, so programs can switch over, then expires. ([ApiKeyEndpoints.cs](../../src/ApiHost/Features/Integrations/ApiKeyEndpoints.cs)) |
 | `DELETE /api/organisation/api-keys/{id}` | Signed in | Revoking deletes the key: requests with it fail at once. ([ApiKeyEndpoints.cs](../../src/ApiHost/Features/Integrations/ApiKeyEndpoints.cs)) |
 | `GET /api/organisation/api-keys` | Signed in |  ([ApiKeyEndpoints.cs](../../src/ApiHost/Features/Integrations/ApiKeyEndpoints.cs)) |
@@ -148,6 +153,9 @@ bodies are in the OpenAPI document (`/openapi/v1.json`), which the API reference
 | `GET /api/organisation/webhooks/events` | Signed in |  ([WebhookEndpoints.cs](../../src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
 | `GET /api/organisation/webhooks` | Signed in |  ([WebhookEndpoints.cs](../../src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
 | `POST /api/organisation/webhooks` | Signed in |  ([WebhookEndpoints.cs](../../src/ApiHost/Features/Integrations/WebhookEndpoints.cs)) |
+| `POST /connect/register` | Anyone | Anyone can register, as RFC 7591 allows: a client gets no access by it, only the chance to ask a person. Limited per address, capped in all, and its redirect addresses are checked. ([OAuthEndpoints.cs](../../src/ApiHost/Features/Integrations/OAuthEndpoints.cs)) |
+| `POST /connect/revoke` | Anyone | RFC 7009: revoking either token of a connection ends the connection. Always 200, so it tells nobody whether a token existed. ([OAuthEndpoints.cs](../../src/ApiHost/Features/Integrations/OAuthEndpoints.cs)) |
+| `POST /connect/token` | Anyone | Both kinds of grant: trading a code for tokens, and refreshing. ([OAuthEndpoints.cs](../../src/ApiHost/Features/Integrations/OAuthEndpoints.cs)) |
 
 <!--#endif -->
 

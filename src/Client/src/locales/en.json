@@ -493,5 +493,33 @@
     "couldNotCreateYourAccount": "Could not create your account.",
     "somethingWentWrong": "Something went wrong",
     "reload": "Reload the page"
+  },
+  "connect": {
+    "title": "Connect an app",
+    "asking": "<strong>{{app}}</strong> wants to connect to <strong>{{organisation}}</strong> as you.",
+    "access": "What it can do",
+    "scopes": {
+      "mcp_read": "See your organisation’s data, without changing it.",
+      "mcp_write": "Add and change your organisation’s data."
+    },
+    "scopeNames": {
+      "mcp_read": "Read",
+      "mcp_write": "Write"
+    },
+    "hint": "It acts as you, with your access in this organisation, until you disconnect it in Settings.",
+    "allow": "Allow",
+    "cancel": "Cancel",
+    "invalid": "This request can’t be used.",
+    "couldNotAnswer": "Could not send your answer."
+  },
+  "connections": {
+    "title": "Connected apps",
+    "description": "AI assistants and other apps you’ve allowed to act as you. Disconnecting one stops it at once.",
+    "none": "You haven’t connected any apps.",
+    "lastUsed": "last used {{when}}",
+    "neverUsed": "not used yet",
+    "disconnect": "Disconnect",
+    "couldNotLoad": "Could not load your connected apps.",
+    "couldNotDisconnect": "Could not disconnect the app."
   }
 }

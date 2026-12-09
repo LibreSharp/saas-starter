@@ -152,5 +152,12 @@
   "API keys can't be used here: sign in instead.": "ใช้คีย์ API ที่นี่ไม่ได้ โปรดเข้าสู่ระบบแทน",
   "This API key can only read.": "คีย์ API นี้อ่านได้อย่างเดียว",
   "Upload a PNG, JPEG or WebP picture.": "อัปโหลดรูปภาพ PNG, JPEG หรือ WebP",
-  "My organisation": "องค์กรของฉัน"
+  "My organisation": "องค์กรของฉัน",
+  "This app isn't registered.": "แอปนี้ยังไม่ได้ลงทะเบียน",
+  "The address to return to isn't one this app registered.": "ที่อยู่ที่จะส่งกลับไม่ใช่ที่อยู่ที่แอปนี้ลงทะเบียนไว้",
+  "Only the authorization code is supported.": "รองรับเฉพาะรหัสการอนุญาตเท่านั้น",
+  "The request has no PKCE code challenge (S256).": "คำขอไม่มี PKCE code challenge (S256)",
+  "Tokens from here are only for this app's MCP endpoint.": "โทเคนจากที่นี่ใช้ได้เฉพาะกับจุดเชื่อมต่อ MCP ของแอปนี้",
+  "The request asks for access this app doesn't have.": "คำขอนี้ขอสิทธิ์ที่แอปนี้ไม่มี",
+  "You can't work in this organisation.": "คุณไม่สามารถทำงานในองค์กรนี้ได้"
 }

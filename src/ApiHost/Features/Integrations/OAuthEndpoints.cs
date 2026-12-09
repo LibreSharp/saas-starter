@@ -327,5 +327,5 @@ public static class OAuthEndpoints
         => Results.Json(new TokenError(error, description), statusCode: StatusCodes.Status400BadRequest);
 
     private static ProblemHttpResult Problem(OAuthProblem problem)
-        => TypedResults.Problem(detail: Texts.T(problem.Description), statusCode: StatusCodes.Status400BadRequest, title: problem.Error);
+        => TypedResults.Problem(title: Texts.T(problem.Description), statusCode: StatusCodes.Status400BadRequest);
 }

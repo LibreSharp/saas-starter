@@ -152,5 +152,12 @@
   "API keys can't be used here: sign in instead.": "此处不能使用 API 密钥：请改为登录。",
   "This API key can only read.": "此 API 密钥只能读取。",
   "Upload a PNG, JPEG or WebP picture.": "请上传 PNG、JPEG 或 WebP 图片。",
-  "My organisation": "我的组织"
+  "My organisation": "我的组织",
+  "This app isn't registered.": "此应用尚未注册。",
+  "The address to return to isn't one this app registered.": "返回地址不是此应用注册的地址。",
+  "Only the authorization code is supported.": "仅支持授权码。",
+  "The request has no PKCE code challenge (S256).": "请求缺少 PKCE 代码质询 (S256)。",
+  "Tokens from here are only for this app's MCP endpoint.": "此处签发的令牌仅适用于本应用的 MCP 端点。",
+  "The request asks for access this app doesn't have.": "请求的权限超出了此应用提供的范围。",
+  "You can't work in this organisation.": "你无法在此组织中工作。"
 }

@@ -148,6 +148,19 @@ lists the ones to set in production.
 <!--#endif -->
 
 <!--#if (Saas) -->
+## OAuth
+
+| Setting | Type | Default | Notes |
+|---|---|---|---|
+| `OAuth:AccessTokenLifetimeMinutes` | `int` | `60` | Not long: a client that's still connected refreshes. ([OAuthModels.cs](../../src/ApiHost/Integrations/OAuth/OAuthModels.cs)) |
+| `OAuth:CodeLifetimeSeconds` | `int` | `60` | How long a client has to trade the code for tokens. ([OAuthModels.cs](../../src/ApiHost/Integrations/OAuth/OAuthModels.cs)) |
+| `OAuth:MaxClients` | `int` | `5000` | Clients that register themselves: at most this many, so a script can't fill the table. ([OAuthModels.cs](../../src/ApiHost/Integrations/OAuth/OAuthModels.cs)) |
+| `OAuth:MaxRedirectUrisPerClient` | `int` | `10` |  ([OAuthModels.cs](../../src/ApiHost/Integrations/OAuth/OAuthModels.cs)) |
+| `OAuth:RefreshTokenLifetimeDays` | `int` | `30` | Unused for this long, a connection stops working until the person approves it again. ([OAuthModels.cs](../../src/ApiHost/Integrations/OAuth/OAuthModels.cs)) |
+
+<!--#endif -->
+
+<!--#if (Saas) -->
 ## Organisations
 
 | Setting | Type | Default | Notes |

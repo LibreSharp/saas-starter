@@ -36,7 +36,8 @@ the same. `ApiKeyRestrictions` (middleware) keeps keys to their paths and scopes
 
 `/mcp` is a [Model Context Protocol](https://modelcontextprotocol.io/) server (the official C#
 SDK, Apache-2.0), so assistants such as Claude can use the organisation's Todos: `list_todos`,
-`add_todo` and `complete_todo` (in `Integrations/Mcp/TodoTools.cs`). It only accepts API keys:
+`add_todo` and `complete_todo` (in `Integrations/Mcp/TodoTools.cs`). It accepts an API key, or a
+token from the app's own sign-in (below); a user's login isn't accepted. With an API key:
 
 ```json
 {
@@ -59,6 +60,43 @@ it to decide when to call the tool) to a class with `[McpServerToolType]`, and r
 in `IntegrationsSetup` (`.WithTools<T>()`). Call `Caller.MustWrite()` first if the tool changes
 anything. Open a session or DbContext for the key's organisation, as `TodoTools` does: the MCP SDK
 runs tools outside Wolverine's endpoint pipeline.
+
+### Signing in an assistant, without an API key
+
+An assistant that supports connectors (Claude, ChatGPT) is added by its **address** alone,
+`https://your-domain/mcp`: it finds out how to sign in, registers itself, sends the person to
+`/connect/authorize` in the app, where they log in and choose **Allow**, and gets a token for them
+in the organisation they're working in. The app is its own authorization server
+(`Features/Integrations/OAuthEndpoints.cs`), modelled on [OpenIddict](https://documentation.openiddict.com/)
+(clients, grants, tokens, scopes; the same endpoint paths) so that moving to it later changes
+nothing for assistants.
+
+| Path | What it is |
+|---|---|
+| `/.well-known/oauth-protected-resource/mcp` | RFC 9728: `/mcp` is the resource, and this server signs in to it. A 401 from `/mcp` points here. |
+| `/.well-known/oauth-authorization-server` | RFC 8414: the endpoints below, and what's supported. |
+| `/connect/register` | RFC 7591: an assistant registers itself (a name and its redirect addresses). Limited per address; at most `OAuth:MaxClients` clients. |
+| `/connect/authorize` | A page of the React client: the person sees the app's name and the access, and allows or cancels. |
+| `/connect/token` | Trades the one-time code for tokens (authorization code with PKCE, `S256` only), and refreshes them. |
+| `/connect/revoke` | RFC 7009. |
+
+- **Scopes:** `mcp:read` (the tools that only read) and `mcp:write` (all of them). The person
+  approves one set; a token can't do more.
+- **Acts as the person,** in one organisation, through the same checks as an API key (plan limits,
+  tenancy, rate limit). It stops working when the person leaves the organisation or it's
+  suspended or deleted.
+- **Tokens are opaque and stored as hashes.** An access token lasts `OAuth:AccessTokenLifetimeMinutes`
+  (60), a refresh token `OAuth:RefreshTokenLifetimeDays` (30) unused. Each refresh issues a new
+  pair, and a refresh token that is used twice means it was copied: the whole connection is revoked.
+- **Settings → Security → Connected apps** lists what the person has connected, and **Disconnect**
+  revokes it at once. Deleting an account or an organisation removes its connections.
+- **Set `App:ClientUrl`** to the app's public address: the metadata names it, and the sign-in
+  page is served from it. Locally, the client's dev server has a different address from the API's,
+  so try this with the published app.
+- Redirect addresses must be `https`, `http` on `localhost`, or an app's own scheme, and are matched exactly
+  (any port on `localhost`).
+
+Not yet: Client ID Metadata Documents, and a log of each tool call.
 
 ## Outgoing webhooks
 

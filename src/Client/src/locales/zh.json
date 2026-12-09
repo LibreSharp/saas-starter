@@ -490,5 +490,33 @@
     "couldNotCreateYourAccount": "无法创建你的账户",
     "somethingWentWrong": "出错了",
     "reload": "重新加载页面"
+  },
+  "connect": {
+    "title": "连接应用",
+    "asking": "<strong>{{app}}</strong> 想以你的身份连接到 <strong>{{organisation}}</strong>。",
+    "access": "它可以做什么",
+    "scopes": {
+      "mcp_read": "查看你所在组织的数据，但不能更改。",
+      "mcp_write": "添加和更改你所在组织的数据。"
+    },
+    "scopeNames": {
+      "mcp_read": "读取",
+      "mcp_write": "写入"
+    },
+    "hint": "它会以你的身份、使用你在此组织中的权限运行，直到你在设置中断开连接。",
+    "allow": "允许",
+    "cancel": "取消",
+    "invalid": "无法使用此请求。",
+    "couldNotAnswer": "无法发送你的回答。"
+  },
+  "connections": {
+    "title": "已连接的应用",
+    "description": "你允许以你的身份运行的 AI 助手和其他应用。断开连接后，它会立即停止。",
+    "none": "你还没有连接任何应用。",
+    "lastUsed": "上次使用 {{when}}",
+    "neverUsed": "尚未使用",
+    "disconnect": "断开连接",
+    "couldNotLoad": "无法加载已连接的应用。",
+    "couldNotDisconnect": "无法断开应用连接。"
   }
 }

@@ -140,9 +140,17 @@ How the OAuth part is chosen (nothing is decided yet):
   `/connect/revoke`, `/.well-known/oauth-authorization-server`); authorization code with PKCE
   (S256 only), refresh-token rotation, the `resource` parameter (RFC 8707) and the `iss`
   parameter (RFC 9207). Endpoints and token handling are not specific to MCP; MCP is the first
-  client. Client ID Metadata Documents and pre-registered clients first, dynamic registration
-  only if Claude or ChatGPT still need it. The access token is the app's own JWT, with the MCP
-  endpoint as its audience and the scopes in it, so the API's existing checks apply.
+  client. Dynamic registration is built first, because it is what an AI assistant's connector
+  uses today and it's safe to host (a stored client, redirect addresses checked, rate limited,
+  capped); Client ID Metadata Documents come after, which need a fetch that can't be pointed at
+  the app's own network. Tokens are opaque and stored as hashes (like API keys, and like
+  OpenIddict's reference tokens), not JWTs, so a revoke takes effect at once and the API key checks
+  (organisation, plan limits, scopes, rate limit) apply unchanged.
+- Built so far (9 December 2026): the metadata documents, the 401 challenge, client registration,
+  the authorize, token and revoke endpoints with PKCE and refresh-token rotation (a refresh token
+  used twice revokes the connection), `/mcp` accepting the tokens with read and write scopes, a
+  list and revoke API for Settings, and tests on Marten and EF Core. Still to build: the consent
+  page and the Settings list in the client, the docs, then the rest of the items below.
   
 The endpoint's shape is a promise to every client that connects, so it's finished and settled
 before 1.0. It's a release of its own because OAuth 2.1 is large, and so that Hairy Notes can

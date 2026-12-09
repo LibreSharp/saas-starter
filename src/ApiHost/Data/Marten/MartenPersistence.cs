@@ -7,6 +7,7 @@ using ApiHost.Notifications;
 #if (Saas)
 using ApiHost.Billing;
 using ApiHost.Integrations.ApiKeys;
+using ApiHost.Integrations.OAuth;
 using ApiHost.Integrations.Secrets;
 using ApiHost.Integrations.Webhooks;
 using ApiHost.Organisations;
@@ -109,6 +110,14 @@ public static class MartenPersistence
         opts.Schema.For<ApiKey>()
             .UniqueIndex(k => k.SecretHash)
             .Index(k => k.OrganisationId);
+        // The sign-in of AI assistants and other apps (Integrations/OAuth): tokens are found by hash,
+        // and a code or refresh token is used once (optimistic concurrency settles two at the same moment).
+        opts.Schema.For<OAuthGrant>().Index(g => g.UserId).Index(g => g.OrganisationId);
+        opts.Schema.For<OAuthToken>()
+            .UniqueIndex(t => t.Hash)
+            .Index(t => t.GrantId)
+            .UseOptimisticConcurrency(true);
+        opts.Schema.For<OAuthClient>();
         opts.Schema.For<WebhookSubscription>().Index(s => s.OrganisationId);
         opts.Schema.For<WebhookDelivery>()
             .Index(d => d.OrganisationId)

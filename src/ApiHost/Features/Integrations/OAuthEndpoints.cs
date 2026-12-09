@@ -1,0 +1,331 @@
+using System.Net;
+using ApiHost.Identity;
+using ApiHost.Integrations;
+using ApiHost.Integrations.Mcp;
+using ApiHost.Integrations.OAuth;
+using ApiHost.Localization;
+using ApiHost.Organisations;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+using Wolverine.Http;
+
+namespace ApiHost.Features.Integrations;
+
+// This app's authorization server, which lets an AI assistant or another app act as a person
+// without an API key. Modelled on OpenIddict (clients, grants, tokens, scopes; the same endpoint
+// paths), so that moving to it later changes nothing for clients. A person signs in and approves
+// on a page of the React client (/connect/authorize); everything else is for clients.
+//
+//   GET  /.well-known/oauth-authorization-server   RFC 8414 metadata
+//   POST /connect/register                         RFC 7591 dynamic client registration
+//   POST /connect/token                            authorization code + PKCE, and refresh tokens
+//   POST /connect/revoke                           RFC 7009
+//   POST /api/oauth/authorization-request         what the consent page shows (signed in)
+//   POST /api/oauth/authorize                      the person's approval or refusal (signed in)
+//   GET  /api/oauth/connections, DELETE .../{id}   Settings: what the person has connected
+public static class OAuthEndpoints
+{
+    [WolverineGet("/.well-known/oauth-authorization-server")]
+    public static AuthorizationServerMetadata Metadata(HttpContext http, IConfiguration configuration)
+    {
+        var origin = ClientUrl.For(configuration, http);
+        return new AuthorizationServerMetadata(
+            Issuer: origin,
+            AuthorizationEndpoint: origin + "/connect/authorize",
+            TokenEndpoint: origin + "/connect/token",
+            RegistrationEndpoint: origin + "/connect/register",
+            RevocationEndpoint: origin + "/connect/revoke",
+            ScopesSupported: [.. OAuthScopes.All],
+            ResponseTypesSupported: ["code"],
+            GrantTypesSupported: ["authorization_code", "refresh_token"],
+            CodeChallengeMethodsSupported: ["S256"],
+            TokenEndpointAuthMethodsSupported: ["none"],
+            IssParameterSupported: true);
+    }
+
+    // Anyone can register, as RFC 7591 allows: a client gets no access by it, only the chance to ask a
+    // person. Limited per address, capped in all, and its redirect addresses are checked.
+    [EnableRateLimiting(AuthRateLimiting.Policy)]
+    [WolverinePost("/connect/register")]
+    public static async Task<IResult> Register(
+        RegisterClientRequest request, IOAuthStore store, IOptions<OAuthOptions> options, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        var uris = request.RedirectUris ?? [];
+        if (uris.Length == 0 || uris.Length > options.Value.MaxRedirectUrisPerClient || uris.Any(uri => !OAuthRedirects.IsAcceptable(uri)))
+        {
+            return Error("invalid_redirect_uri", "redirect_uris must be https addresses (or http on localhost, or the app's own scheme).");
+        }
+
+        if (await store.CountClientsAsync(cancellationToken) >= options.Value.MaxClients)
+        {
+            return Results.Json(new TokenError("temporarily_unavailable", "Too many apps are registered."), statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+
+        var name = string.IsNullOrWhiteSpace(request.ClientName) ? "An app" : request.ClientName.Trim();
+        var client = new OAuthClient
+        {
+            Id = Guid.CreateVersion7(),
+            Name = name.Length > 200 ? name[..200] : name,
+            RedirectUris = uris,
+            CreatedAt = clock.GetUtcNow(),
+        };
+        await store.SaveClientAsync(client, cancellationToken);
+        return Results.Json(
+            new RegisteredClient(client.Id.ToString(), client.Name, client.RedirectUris, ["authorization_code", "refresh_token"], ["code"], "none", client.CreatedAt.ToUnixTimeSeconds()),
+            statusCode: StatusCodes.Status201Created);
+    }
+
+    public record AuthorizationPrompt(string ClientName, string[] Scopes, Guid OrganisationId, string OrganisationName);
+
+    // For the consent page: what's being asked, validated, so a request with something wrong is
+    // shown as a problem and never redirected.
+    [Authorize]
+    [WolverinePost("/api/oauth/authorization-request")]
+    public static async Task<Results<Ok<AuthorizationPrompt>, ProblemHttpResult>> Prompt(
+        AuthorizationRequest request,
+        System.Security.Claims.ClaimsPrincipal user,
+        HttpContext http,
+        IConfiguration configuration,
+        IOAuthStore store,
+        IOrganisationStore organisations,
+        CancellationToken cancellationToken)
+    {
+        var (valid, problem) = await OAuthRequests.ValidateAsync(request, store, OAuthRequests.ResourceOf(configuration, http), cancellationToken);
+        if (valid is null)
+        {
+            return Problem(problem!);
+        }
+
+        var organisation = await organisations.FindAsync(user.GetOrganisationId(), cancellationToken);
+        return TypedResults.Ok(new AuthorizationPrompt(valid.Client.Name, [.. valid.Scope.Split(' ')], user.GetOrganisationId(), organisation?.Name ?? string.Empty));
+    }
+
+    public record AuthorizeRequest(AuthorizationRequest Request, bool Approve);
+
+    public record AuthorizeResponse(string RedirectUrl);
+
+    // The person's answer. The client's redirect address gets a one-time code (or an error), the
+    // state it sent, and this server's address (RFC 9207), so it can tell which server answered.
+    [Authorize]
+    [WolverinePost("/api/oauth/authorize")]
+    public static async Task<Results<Ok<AuthorizeResponse>, ProblemHttpResult>> Authorize(
+        AuthorizeRequest body,
+        System.Security.Claims.ClaimsPrincipal user,
+        HttpContext http,
+        IConfiguration configuration,
+        IOAuthStore store,
+        IOptions<OAuthOptions> options,
+        IOrganisationStore organisations,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        var (valid, problem) = await OAuthRequests.ValidateAsync(body.Request, store, OAuthRequests.ResourceOf(configuration, http), cancellationToken);
+        if (valid is null)
+        {
+            return Problem(problem!);
+        }
+
+        var issuer = ClientUrl.For(configuration, http);
+        if (!body.Approve)
+        {
+            return TypedResults.Ok(new AuthorizeResponse(Redirect(valid, issuer, ("error", "access_denied"))));
+        }
+
+        // Only for an organisation they can work in now (a member, and not suspended).
+        var organisationId = user.GetOrganisationId();
+        if (!await organisations.CanWorkInAsync(organisationId, user.GetUserId(), user.HasTwoFactor(), cancellationToken))
+        {
+            return Problem(new OAuthProblem("access_denied", "You can't work in this organisation."));
+        }
+
+        var now = clock.GetUtcNow();
+        var grant = new OAuthGrant
+        {
+            Id = Guid.CreateVersion7(),
+            ClientId = valid.Client.Id,
+            ClientName = valid.Client.Name,
+            UserId = user.GetUserId(),
+            OrganisationId = organisationId,
+            Scope = valid.Scope,
+            CreatedAt = now,
+        };
+        var code = OAuthSecrets.Create(OAuthSecrets.CodePrefix);
+        await store.SaveGrantWithCodeAsync(grant, new OAuthToken
+        {
+            Id = Guid.CreateVersion7(),
+            GrantId = grant.Id,
+            Kind = OAuthTokenKinds.Code,
+            Hash = OAuthSecrets.Hash(code),
+            CreatedAt = now,
+            ExpiresAt = now.AddSeconds(options.Value.CodeLifetimeSeconds),
+            CodeChallenge = valid.CodeChallenge,
+            RedirectUri = valid.RedirectUri,
+        }, cancellationToken);
+        return TypedResults.Ok(new AuthorizeResponse(Redirect(valid, issuer, ("code", code))));
+    }
+
+    // Both kinds of grant: trading a code for tokens, and refreshing.
+    [WolverinePost("/connect/token")]
+    public static async Task<IResult> Token(
+        HttpContext http, IConfiguration configuration, IOAuthStore store, IOrganisationStore organisations,
+        IOptions<OAuthOptions> options, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        if (!http.Request.HasFormContentType)
+        {
+            return Error("invalid_request", "Send the request as application/x-www-form-urlencoded.");
+        }
+
+        var form = await http.Request.ReadFormAsync(cancellationToken);
+        var now = clock.GetUtcNow();
+        var grantType = form["grant_type"].ToString();
+        if (grantType is not ("authorization_code" or "refresh_token"))
+        {
+            return Error("unsupported_grant_type", "grant_type must be authorization_code or refresh_token.");
+        }
+
+        var presented = form[grantType == "refresh_token" ? "refresh_token" : "code"].ToString();
+        var token = presented.Length == 0 ? null : await store.FindTokenByHashAsync(OAuthSecrets.Hash(presented), cancellationToken);
+        var expectedKind = grantType == "refresh_token" ? OAuthTokenKinds.Refresh : OAuthTokenKinds.Code;
+        var grant = token is null || token.Kind != expectedKind ? null : await store.FindGrantAsync(token.GrantId, cancellationToken);
+        if (token is null || grant is not { RevokedAt: null } || token.ExpiresAt <= now)
+        {
+            return Error("invalid_grant", "The code or refresh token is unknown, expired or revoked.");
+        }
+
+        // A code or refresh token used twice was copied: the whole connection goes.
+        if (token.UsedAt is not null)
+        {
+            await store.RevokeGrantAsync(grant.Id, now, cancellationToken);
+            return Error("invalid_grant", "That code or refresh token was already used; the connection was revoked.");
+        }
+
+        if (CodeProblem(form, grantType, token, grant, OAuthRequests.ResourceOf(configuration, http)) is { } problem)
+        {
+            return Error(problem.Error, problem.Description);
+        }
+
+        if (!await organisations.CanWorkInAsync(grant.OrganisationId, grant.UserId, hasTwoFactor: true, cancellationToken))
+        {
+            return Error("invalid_grant", "The person who approved this can no longer work in the organisation.");
+        }
+
+        // Of two requests at the same moment with the same code, only one gets tokens.
+        if (!await store.TryUseAsync(token.Id, now, cancellationToken))
+        {
+            return Error("invalid_grant", "That code or refresh token was already used.");
+        }
+
+        var response = await IssueAsync(grant, store, options.Value, now, cancellationToken);
+        http.Response.Headers.CacheControl = "no-store";
+        http.Response.Headers.Pragma = "no-cache";
+        return Results.Json(response);
+    }
+
+    // What a client must prove beyond having the token: its own id, and for a code the redirect
+    // address and the PKCE verifier of the authorization request, and the resource.
+    private static OAuthProblem? CodeProblem(IFormCollection form, string grantType, OAuthToken token, OAuthGrant grant, string resource)
+    {
+        if (!string.Equals(form["client_id"].ToString(), grant.ClientId.ToString(), StringComparison.Ordinal))
+        {
+            return new OAuthProblem("invalid_grant", "The code or refresh token was issued to another app.");
+        }
+
+        if (grantType != "authorization_code")
+        {
+            return null;
+        }
+
+        if (!string.Equals(form["redirect_uri"].ToString(), token.RedirectUri, StringComparison.Ordinal)
+            || !OAuthSecrets.PkceMatches(form["code_verifier"].ToString(), token.CodeChallenge ?? string.Empty))
+        {
+            return new OAuthProblem("invalid_grant", "The redirect_uri or code_verifier doesn't match the authorization request.");
+        }
+
+        var requested = form["resource"].ToString();
+        return requested.Length > 0 && !string.Equals(requested.TrimEnd('/'), resource, StringComparison.Ordinal)
+            ? new OAuthProblem("invalid_target", "Tokens from here are only for this app's MCP endpoint.")
+            : null;
+    }
+
+    // A new access token and refresh token; the old refresh token is used up (rotation).
+    private static async Task<TokenResponse> IssueAsync(OAuthGrant grant, IOAuthStore store, OAuthOptions options, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (grant.ActivatedAt is null)
+        {
+            grant.ActivatedAt = now;
+            await store.SaveGrantAsync(grant, cancellationToken);
+        }
+
+        var access = OAuthSecrets.Create(OAuthSecrets.AccessPrefix);
+        var refresh = OAuthSecrets.Create(OAuthSecrets.RefreshPrefix);
+        var lifetime = TimeSpan.FromMinutes(options.AccessTokenLifetimeMinutes);
+        await store.SaveTokensAsync(
+        [
+            new OAuthToken { Id = Guid.CreateVersion7(), GrantId = grant.Id, Kind = OAuthTokenKinds.Access, Hash = OAuthSecrets.Hash(access), CreatedAt = now, ExpiresAt = now + lifetime },
+            new OAuthToken { Id = Guid.CreateVersion7(), GrantId = grant.Id, Kind = OAuthTokenKinds.Refresh, Hash = OAuthSecrets.Hash(refresh), CreatedAt = now, ExpiresAt = now.AddDays(options.RefreshTokenLifetimeDays) },
+        ], cancellationToken);
+        return new TokenResponse(access, "Bearer", (int)lifetime.TotalSeconds, refresh, grant.Scope);
+    }
+
+    // RFC 7009: revoking either token of a connection ends the connection. Always 200, so it
+    // tells nobody whether a token existed.
+    [WolverinePost("/connect/revoke")]
+    public static async Task<IResult> Revoke(HttpContext http, IOAuthStore store, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        if (http.Request.HasFormContentType)
+        {
+            var form = await http.Request.ReadFormAsync(cancellationToken);
+            var presented = form["token"].ToString();
+            var token = presented.Length == 0 ? null : await store.FindTokenByHashAsync(OAuthSecrets.Hash(presented), cancellationToken);
+            if (token is not null && await store.FindGrantAsync(token.GrantId, cancellationToken) is { } grant
+                && string.Equals(form["client_id"].ToString(), grant.ClientId.ToString(), StringComparison.Ordinal))
+            {
+                await store.RevokeGrantAsync(grant.Id, clock.GetUtcNow(), cancellationToken);
+            }
+        }
+
+        return Results.Ok();
+    }
+
+    public record Connection(Guid Id, string ClientName, string[] Scopes, Guid OrganisationId, DateTimeOffset CreatedAt, DateTimeOffset? LastUsedAt);
+
+    [Authorize]
+    [WolverineGet("/api/oauth/connections")]
+    public static async Task<IReadOnlyList<Connection>> Connections(System.Security.Claims.ClaimsPrincipal user, IOAuthStore store, CancellationToken cancellationToken)
+        => [.. (await store.ActiveGrantsOfUserAsync(user.GetUserId(), cancellationToken))
+            .Select(g => new Connection(g.Id, g.ClientName, [.. g.Scopes], g.OrganisationId, g.CreatedAt, g.LastUsedAt))];
+
+    [Authorize]
+    [WolverineDelete("/api/oauth/connections/{id}")]
+    public static async Task<Results<NoContent, NotFound>> Disconnect(
+        Guid id, System.Security.Claims.ClaimsPrincipal user, IOAuthStore store, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        if (await store.FindGrantAsync(id, cancellationToken) is not { } grant || grant.UserId != user.GetUserId())
+        {
+            return TypedResults.NotFound();
+        }
+
+        await store.RevokeGrantAsync(grant.Id, clock.GetUtcNow(), cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    private static string Redirect(ValidAuthorization valid, string issuer, (string Name, string Value) result)
+    {
+        var query = new List<string> { $"{result.Name}={WebUtility.UrlEncode(result.Value)}" };
+        if (valid.State is not null)
+        {
+            query.Add($"state={WebUtility.UrlEncode(valid.State)}");
+        }
+
+        query.Add($"iss={WebUtility.UrlEncode(issuer)}");
+        return valid.RedirectUri + (valid.RedirectUri.Contains('?', StringComparison.Ordinal) ? "&" : "?") + string.Join('&', query);
+    }
+
+    private static IResult Error(string error, string description)
+        => Results.Json(new TokenError(error, description), statusCode: StatusCodes.Status400BadRequest);
+
+    private static ProblemHttpResult Problem(OAuthProblem problem)
+        => TypedResults.Problem(detail: Texts.T(problem.Description), statusCode: StatusCodes.Status400BadRequest, title: problem.Error);
+}

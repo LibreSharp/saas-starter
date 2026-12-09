@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Threading.RateLimiting;
 using ApiHost.Integrations.ApiKeys;
 using ApiHost.Integrations.Mcp;
+using ApiHost.Integrations.OAuth;
 using ApiHost.Integrations.Secrets;
 using ApiHost.Integrations.Webhooks;
 using ApiHost.Organisations;
@@ -24,12 +25,14 @@ public static class IntegrationsSetup
     // The default authentication scheme: an "Authorization: Bearer sk_..." request is checked as an
     // API key, anything else as a JWT.
     private const string BearerOrApiKey = "BearerOrApiKey";
+    private const string McpCredentials = "McpCredentials";
 
     public static void AddIntegrations(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<ApiKeyOptions>(configuration.GetSection(ApiKeyOptions.SectionName));
         services.Configure<WebhookOptions>(configuration.GetSection(WebhookOptions.SectionName));
         services.Configure<IncomingWebhookOptions>(configuration.GetSection(IncomingWebhookOptions.SectionName));
+        AddOAuth(services, configuration);
         services.AddScoped<IApiKeyStore, ApiKeyStore>();
         services.AddScoped<IWebhookStore, WebhookStore>();
         services.AddScoped<ISecretStore, SecretStore>();
@@ -53,14 +56,7 @@ public static class IntegrationsSetup
                 TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(30), TimeSpan.FromHours(2), TimeSpan.FromHours(8));
         });
 
-        services.AddAuthentication()
-            .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationHandler.SchemeName, _ => { })
-            // No display name, so it isn't offered as a sign-in provider (Identity lists schemes that have one).
-            .AddPolicyScheme(BearerOrApiKey, displayName: null, options => options.ForwardDefaultSelector = context =>
-                ApiKeyAuthenticationHandler.KeyFrom(context.Request) is null
-                    ? JwtBearerDefaults.AuthenticationScheme
-                    : ApiKeyAuthenticationHandler.SchemeName)
-            .AddMcpResourceChallenge();
+        AddCredentials(services);
 
         // After IdentityJwtSetup's (and Identity's own) defaults.
         services.PostConfigure<AuthenticationOptions>(options =>
@@ -85,6 +81,33 @@ public static class IntegrationsSetup
             .WithTools<TodoTools>();
     }
 
+    // API keys and OAuth access tokens, beside the user's own JWT; and the challenge /mcp answers with.
+    private static void AddCredentials(IServiceCollection services)
+    {
+        services.AddAuthentication()
+            .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationHandler.SchemeName, _ => { })
+            // No display name, so it isn't offered as a sign-in provider (Identity lists schemes that have one).
+            .AddPolicyScheme(BearerOrApiKey, displayName: null, options => options.ForwardDefaultSelector = context =>
+                ApiKeyAuthenticationHandler.KeyFrom(context.Request) is null
+                    ? JwtBearerDefaults.AuthenticationScheme
+                    : ApiKeyAuthenticationHandler.SchemeName)
+            .AddScheme<AuthenticationSchemeOptions, OAuthAuthenticationHandler>(OAuthAuthenticationHandler.SchemeName, _ => { })
+            // What /mcp accepts: an API key or an access token from the authorization server, not a user's login.
+            .AddPolicyScheme(McpCredentials, displayName: null, options => options.ForwardDefaultSelector = context =>
+                OAuthAuthenticationHandler.TokenFrom(context.Request) is null
+                    ? ApiKeyAuthenticationHandler.SchemeName
+                    : OAuthAuthenticationHandler.SchemeName)
+            .AddMcpResourceChallenge();
+    }
+
+    // The authorization server's storage (Features/Integrations/OAuthEndpoints.cs).
+    private static void AddOAuth(IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<OAuthOptions>(configuration.GetSection(OAuthOptions.SectionName));
+        services.AddScoped<IOAuthStore, OAuthStore>();
+        services.ConfigureWolverine(opts => opts.CodeGeneration.AlwaysUseServiceLocationFor<IOAuthStore>());
+    }
+
     // Tells an MCP client where to sign in: a 401 from /mcp carries the address of the
     // protected-resource metadata (RFC 9728), which names the authorization server. This scheme
     // only challenges and serves that document; it authenticates nothing.
@@ -92,8 +115,8 @@ public static class IntegrationsSetup
         // No display name, so it isn't offered as a sign-in provider either.
         => builder.AddMcp(McpAuthenticationDefaults.AuthenticationScheme, displayName: null!, options =>
         {
-            // Authenticating goes to the API key scheme alone: a user's login isn't accepted at /mcp.
-            options.ForwardAuthenticate = ApiKeyAuthenticationHandler.SchemeName;
+            // Authenticating goes to an API key or an access token: a user's login isn't accepted at /mcp.
+            options.ForwardAuthenticate = McpCredentials;
             options.Events.OnResourceMetadataRequest = context =>
             {
                 context.ResourceMetadata = McpResource.Metadata(context.HttpContext);
@@ -104,19 +127,27 @@ public static class IntegrationsSetup
     // After UseAuthentication, before UseAuthorization.
     public static void UseApiKeyRestrictions(this IApplicationBuilder app) => app.UseMiddleware<ApiKeyRestrictions>();
 
-    // Only API keys can use the MCP endpoint.
+    // Only API keys and access tokens can use the MCP endpoint.
     public static void MapIntegrations(this IEndpointRouteBuilder app)
         => app.MapMcp(McpPath).RequireAuthorization(new AuthorizationPolicyBuilder(
-            ApiKeyAuthenticationHandler.SchemeName, McpAuthenticationDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build());
+            McpAuthenticationDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build());
 }
 
 // An organisation's keys, webhooks and secrets go with it.
 public static class DeleteIntegrationsOfDeletedOrganisationHandler
 {
-    public static async Task Handle(OrganisationDeleted message, IApiKeyStore keys, IWebhookStore webhooks, ISecretStore secrets, CancellationToken cancellationToken)
+    public static async Task Handle(OrganisationDeleted message, IApiKeyStore keys, IWebhookStore webhooks, ISecretStore secrets, IOAuthStore oauth, CancellationToken cancellationToken)
     {
         await keys.DeleteOrganisationAsync(message.OrganisationId, cancellationToken);
+        await oauth.DeleteOfOrganisationAsync(message.OrganisationId, cancellationToken);
         await webhooks.DeleteOrganisationAsync(message.OrganisationId, cancellationToken);
         await secrets.DeleteOrganisationAsync(message.OrganisationId, cancellationToken);
     }
+}
+
+// What an account connected (AI assistants and other apps it approved) goes with it.
+public static class DeleteOAuthOfDeletedAccountHandler
+{
+    public static Task Handle(ApiHost.Identity.AccountDeleted message, IOAuthStore store, CancellationToken cancellationToken)
+        => store.DeleteOfUserAsync(message.UserId, cancellationToken);
 }

@@ -7,6 +7,7 @@ using ApiHost.Notifications;
 #if (Saas)
 using ApiHost.Billing;
 using ApiHost.Integrations.ApiKeys;
+using ApiHost.Integrations.OAuth;
 using ApiHost.Integrations.Secrets;
 using ApiHost.Integrations.Webhooks;
 using ApiHost.Organisations;
@@ -70,6 +71,12 @@ public class AppDbContext : DbContext
     public DbSet<FeatureOverride> FeatureOverrides => Set<FeatureOverride>();
 
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
+
+    public DbSet<OAuthClient> OAuthClients => Set<OAuthClient>();
+
+    public DbSet<OAuthGrant> OAuthGrants => Set<OAuthGrant>();
+
+    public DbSet<OAuthToken> OAuthTokens => Set<OAuthToken>();
 
     public DbSet<WebhookSubscription> WebhookSubscriptions => Set<WebhookSubscription>();
 
@@ -217,6 +224,33 @@ public class AppDbContext : DbContext
         });
     }
 
+    // The authorization server's clients, grants and tokens (Integrations/OAuth).
+    private static void ConfigureOAuth(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<OAuthClient>(client =>
+        {
+            client.Property(c => c.Name).HasMaxLength(200);
+        });
+        modelBuilder.Entity<OAuthGrant>(grant =>
+        {
+            grant.HasIndex(g => g.UserId);
+            grant.HasIndex(g => g.OrganisationId);
+            grant.Property(g => g.ClientName).HasMaxLength(200);
+            grant.Property(g => g.UserId).HasMaxLength(450);
+            grant.Property(g => g.Scope).HasMaxLength(100);
+            grant.Ignore(g => g.Scopes);
+        });
+        modelBuilder.Entity<OAuthToken>(token =>
+        {
+            token.HasIndex(t => t.Hash).IsUnique();
+            token.HasIndex(t => t.GrantId);
+            token.Property(t => t.Kind).HasMaxLength(20);
+            token.Property(t => t.Hash).HasMaxLength(64);
+            token.Property(t => t.CodeChallenge).HasMaxLength(128);
+            token.Property(t => t.RedirectUri).HasMaxLength(2000);
+        });
+    }
+
     // API keys, webhooks and secrets: each row names its organisation.
     private static void ConfigureIntegrations(ModelBuilder modelBuilder)
     {
@@ -230,6 +264,7 @@ public class AppDbContext : DbContext
             key.Property(k => k.Scope).HasMaxLength(20);
             key.Property(k => k.CreatedByUserId).HasMaxLength(450);
         });
+        ConfigureOAuth(modelBuilder);
         modelBuilder.Entity<WebhookSubscription>(subscription =>
         {
             subscription.HasIndex(s => s.OrganisationId);

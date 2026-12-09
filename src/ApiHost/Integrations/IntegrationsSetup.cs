@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
+using ModelContextProtocol.AspNetCore.Authentication;
 using Wolverine;
 using Wolverine.ErrorHandling;
 
@@ -58,7 +59,8 @@ public static class IntegrationsSetup
             .AddPolicyScheme(BearerOrApiKey, displayName: null, options => options.ForwardDefaultSelector = context =>
                 ApiKeyAuthenticationHandler.KeyFrom(context.Request) is null
                     ? JwtBearerDefaults.AuthenticationScheme
-                    : ApiKeyAuthenticationHandler.SchemeName);
+                    : ApiKeyAuthenticationHandler.SchemeName)
+            .AddMcpResourceChallenge();
 
         // After IdentityJwtSetup's (and Identity's own) defaults.
         services.PostConfigure<AuthenticationOptions>(options =>
@@ -83,12 +85,29 @@ public static class IntegrationsSetup
             .WithTools<TodoTools>();
     }
 
+    // Tells an MCP client where to sign in: a 401 from /mcp carries the address of the
+    // protected-resource metadata (RFC 9728), which names the authorization server. This scheme
+    // only challenges and serves that document; it authenticates nothing.
+    private static AuthenticationBuilder AddMcpResourceChallenge(this AuthenticationBuilder builder)
+        // No display name, so it isn't offered as a sign-in provider either.
+        => builder.AddMcp(McpAuthenticationDefaults.AuthenticationScheme, displayName: null!, options =>
+        {
+            // Authenticating goes to the API key scheme alone: a user's login isn't accepted at /mcp.
+            options.ForwardAuthenticate = ApiKeyAuthenticationHandler.SchemeName;
+            options.Events.OnResourceMetadataRequest = context =>
+            {
+                context.ResourceMetadata = McpResource.Metadata(context.HttpContext);
+                return Task.CompletedTask;
+            };
+        });
+
     // After UseAuthentication, before UseAuthorization.
     public static void UseApiKeyRestrictions(this IApplicationBuilder app) => app.UseMiddleware<ApiKeyRestrictions>();
 
     // Only API keys can use the MCP endpoint.
     public static void MapIntegrations(this IEndpointRouteBuilder app)
-        => app.MapMcp(McpPath).RequireAuthorization(new AuthorizationPolicyBuilder(ApiKeyAuthenticationHandler.SchemeName).RequireAuthenticatedUser().Build());
+        => app.MapMcp(McpPath).RequireAuthorization(new AuthorizationPolicyBuilder(
+            ApiKeyAuthenticationHandler.SchemeName, McpAuthenticationDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build());
 }
 
 // An organisation's keys, webhooks and secrets go with it.

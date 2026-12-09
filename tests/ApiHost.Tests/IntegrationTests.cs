@@ -295,4 +295,26 @@ public class IntegrationTests(AppFixture fixture)
         Assert.Empty(ResultOf<List<TodoSummary>>(await client.CallToolAsync("list_todos", cancellationToken: TestContext.Current.CancellationToken)));
         Assert.Contains("only read", ErrorOf(await client.CallToolAsync("add_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["title"] = "Nope" }, cancellationToken: TestContext.Current.CancellationToken)), StringComparison.Ordinal);
     }
+
+    // An MCP client that isn't signed in is told where to find out how to sign in (RFC 9728).
+    [Fact]
+    public async Task mcp_tells_a_client_without_credentials_where_to_sign_in()
+    {
+        var challenge = await fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new { jsonrpc = "2.0", id = 1, method = "ping" }).ToUrl(IntegrationsSetup.McpPath);
+            s.WithRequestHeader("Accept", "application/json, text/event-stream");
+            s.StatusCodeShouldBe(HttpStatusCode.Unauthorized);
+        });
+        Assert.Contains("resource_metadata=", string.Join(' ', challenge.Context.Response.Headers.WWWAuthenticate.ToArray()), StringComparison.Ordinal);
+
+        var document = (await fixture.Host.Scenario(s =>
+        {
+            s.Get.Url("/.well-known/oauth-protected-resource/mcp");
+            s.StatusCodeShouldBeOk();
+        })).ReadAsJson<JsonElement>();
+        Assert.EndsWith("/mcp", document.GetProperty("resource").GetString(), StringComparison.Ordinal);
+        Assert.Equal(2, document.GetProperty("scopes_supported").GetArrayLength());
+        Assert.Single(document.GetProperty("authorization_servers").EnumerateArray());
+    }
 }

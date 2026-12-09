@@ -12,6 +12,11 @@
           "name": "TodoReminders",
           "description": "Todo reminders",
           "included": false
+        },
+        {
+          "name": "Integrations",
+          "description": "Integrations: API keys, webhooks and AI assistants",
+          "included": true
         }
       ],
       "limits": [
@@ -52,6 +57,11 @@
         {
           "name": "TodoReminders",
           "description": "Todo reminders",
+          "included": true
+        },
+        {
+          "name": "Integrations",
+          "description": "Integrations: API keys, webhooks and AI assistants",
           "included": true
         }
       ],

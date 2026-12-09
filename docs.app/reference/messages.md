@@ -87,7 +87,7 @@ have several handlers, one per feature that reacts to it.
 | `TodoReminderDue` | TodoReminderDueHandler | Runs when the reminder is due. Nothing happens if the Todo was completed or deleted in the meantime; otherwise the owner's open tabs show the reminder. ([RemindTodoEndpoint.cs](../../src/ApiHost/Features/Todos/RemindTodoEndpoint.cs)) |
 <!--#endif -->
 <!--#if (Saas) -->
-| `WebhookEventRaised` | WebhookHandler | An event: one delivery for each of the organisation's subscriptions that wants it, each sent on its own (so one slow or failing receiver doesn't hold up the others). ([WebhookHandler.cs](../../src/ApiHost/Integrations/Webhooks/WebhookHandler.cs)) |
+| `WebhookEventRaised` | WebhookHandler | An event: one delivery for each of the organisation's subscriptions that wants it, each sent on its own (so one slow or failing receiver doesn't hold up the others). Not sent while integrations are off for the organisation (PlanFeatures.Integrations). ([WebhookHandler.cs](../../src/ApiHost/Integrations/Webhooks/WebhookHandler.cs)) |
 <!--#endif -->
 
 ## Sent to browsers

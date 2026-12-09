@@ -21,6 +21,7 @@ import {
   useRemoveLogo,
   useRenameOrganisation,
   useRequireTwoFactor,
+  useAllowAiAssistants,
   useRevokeInvitation,
   useUploadLogo,
   useOrganisation,
@@ -86,6 +87,7 @@ export function GeneralSettings() {
       {role === 'Owner' && <RenameSection name={organisation.name} />}
       {canManageMembers(role) && <LogoSection name={organisation.name} logoUrl={organisation.logoUrl} />}
       {role === 'Owner' && <TwoFactorRequirementSection required={organisation.requireTwoFactor} />}
+      {role === 'Owner' && <AiAssistantsSection allowed={organisation.allowAiAssistants} />}
       {role === 'Owner' && <OrganisationDataSection />}
       <LeaveOrDeleteSection isOwner={role === 'Owner'} name={organisation.name} />
     </>
@@ -169,6 +171,27 @@ function TwoFactorRequirementSection({ required }: { required: boolean }) {
           onCheckedChange={(checked) => change.mutate(checked === true)}
         />
         <Label htmlFor="require-two-factor">{t('organisation.requireTwoFactor')}</Label>
+      </div>
+      <Problem error={change.error} />
+    </Section>
+  )
+}
+
+// Owners: let AI assistants (Claude, ChatGPT and other MCP clients) reach the organisation's data,
+// by API key or as a connected app. API keys keep working elsewhere when this is off.
+function AiAssistantsSection({ allowed }: { allowed: boolean }) {
+  const { t } = useTranslation()
+  const change = useAllowAiAssistants()
+  return (
+    <Section title={t('organisation.aiAssistants')} description={t('organisation.aiAssistantsDescription')}>
+      <div className="flex items-center gap-2">
+        <Checkbox
+          id="allow-ai-assistants"
+          checked={allowed}
+          disabled={change.isPending}
+          onCheckedChange={(checked) => change.mutate(checked === true)}
+        />
+        <Label htmlFor="allow-ai-assistants">{t('organisation.allowAiAssistants')}</Label>
       </div>
       <Problem error={change.error} />
     </Section>

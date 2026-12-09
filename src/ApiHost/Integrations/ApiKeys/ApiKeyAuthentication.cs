@@ -1,3 +1,4 @@
+using ApiHost.Billing;
 using ApiHost.Localization;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
@@ -85,11 +86,19 @@ public class ApiKeyAuthenticationHandler(
 // Runs after authentication, before the endpoint.
 public class ApiKeyRestrictions(RequestDelegate next, IOptions<ApiKeyOptions> options)
 {
-    public async Task InvokeAsync(HttpContext context)
+    public async Task InvokeAsync(HttpContext context, Entitlements entitlements)
     {
         var user = context.User;
         if (user.IsApiKey())
         {
+            // Integrations are a plan feature (PlanFeatures.Integrations): without it, 402 Payment Required.
+            var organisationId = user.GetOrganisationId();
+            if (!await entitlements.IsEnabledAsync(organisationId, PlanFeatures.Integrations, context.RequestAborted))
+            {
+                await Results.Problem(await entitlements.RequireFeatureAsync(organisationId, PlanFeatures.Integrations, context.RequestAborted)).ExecuteAsync(context);
+                return;
+            }
+
             var path = context.Request.Path;
             if (!options.Value.AllowedPaths.Any(allowed => path.StartsWithSegments(allowed, StringComparison.OrdinalIgnoreCase)))
             {

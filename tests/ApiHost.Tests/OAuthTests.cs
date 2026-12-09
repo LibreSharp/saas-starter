@@ -455,5 +455,33 @@ public class OAuthTests(AppFixture fixture)
         })).ReadAsJson<List<OAuthEndpoints.Connection>>()!;
         Assert.Empty(connections);
     }
+
+    // With AI assistants turned off, the consent page says so, and approving is refused.
+    [Fact]
+    public async Task nobody_can_connect_an_app_while_ai_assistants_are_off()
+    {
+        var person = await SignUpAsync();
+        await fixture.Host.Scenario(s =>
+        {
+            s.Put.Json(new ApiHost.Features.Organisations.AllowAiAssistantsRequest(false)).ToUrl("/api/organisation/ai-assistants");
+            s.WithBearerToken(person.AccessToken);
+            s.StatusCodeShouldBe(HttpStatusCode.NoContent);
+        });
+        var clientId = await RegisterAsync();
+        var (_, challenge) = Pkce();
+
+        await fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(RequestFor(clientId, challenge)).ToUrl("/api/oauth/authorization-request");
+            s.WithBearerToken(person.AccessToken);
+            s.StatusCodeShouldBe(HttpStatusCode.BadRequest);
+        });
+        await fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new OAuthEndpoints.AuthorizeRequest(RequestFor(clientId, challenge), true)).ToUrl("/api/oauth/authorize");
+            s.WithBearerToken(person.AccessToken);
+            s.StatusCodeShouldBe(HttpStatusCode.BadRequest);
+        });
+    }
 }
 

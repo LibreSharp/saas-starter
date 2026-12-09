@@ -109,7 +109,10 @@ before the template promises not to change. WolverineFx 7 and Marten 10 moved to
       - [x] Dependency outages: a circuit breaker or `Requeue().AndPauseProcessing` for the email,
             Stripe and storage handlers, so an outage doesn't burn through their retries.
 
-### v0.12.0: the MCP server
+### v0.12.0: the MCP server, first part: sign-in (released 9 December 2026)
+
+Released with the sign-in, its security review's fixes and the switches to turn integrations off.
+The items still open below come in the next release, before v0.13.0.
 
 Where it stands: `/mcp` already exists (see "Integrations" under Released), with the Todos as
 tools and API-key sign-in. This release adds what's missing, below.
@@ -167,6 +170,17 @@ upgrade to v0.11.0 first and then write its tools on it.
             of their organisations, with scopes (read, write), and is listed in Settings next to
             their sessions, where it can be revoked. The API key keeps working for scripts.
             Moved here from "Needed by three to five of the apps".
+      - [x] **The security review's fixes** (9 December 2026): connections end with a person's
+            sessions (password change or reset, an admin's lock or End sessions, a stolen refresh
+            token) through `IEndsWithSessions`; an admin-locked person can't approve or refresh;
+            hourly pruning of expired tokens and of clients and approvals nobody completed; the
+            client cap counts only clients nobody connected and clears the oldest at the cap; at
+            most 50 connections a person; a token sent twice at once revokes; the consent page
+            says the app's name isn't verified.
+      - [x] **Switches to turn integrations off:** `PlanFeatures.Integrations` (API keys,
+            webhooks, secrets and AI assistants), set per plan or organisation on the back
+            office's Feature flags page, and an owner's "Allow AI assistants" in the organisation's
+            settings, which closes `/mcp` and new connections at once.
       - [ ] **A log of every tool call:** who (the person or key, and the client), which tool,
             its arguments and whether it worked, shown to owners with the organisation's other
             logs. The organisation audit log (under "Needed by three to five of the apps") stays

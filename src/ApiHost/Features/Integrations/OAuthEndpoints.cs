@@ -1,4 +1,5 @@
 using System.Net;
+using ApiHost.Billing;
 using ApiHost.Identity;
 using ApiHost.Integrations;
 using ApiHost.Integrations.Mcp;
@@ -98,12 +99,18 @@ public static class OAuthEndpoints
         IConfiguration configuration,
         IOAuthStore store,
         IOrganisationStore organisations,
+        Entitlements entitlements,
         CancellationToken cancellationToken)
     {
         var (valid, problem) = await OAuthRequests.ValidateAsync(request, store, OAuthRequests.ResourceOf(configuration, http), cancellationToken);
         if (valid is null)
         {
             return Problem(problem!);
+        }
+
+        if (!await AiAssistantAccess.AllowedAsync(user.GetOrganisationId(), entitlements, organisations, cancellationToken))
+        {
+            return Problem(new OAuthProblem("access_denied", AiAssistantAccess.TurnedOff));
         }
 
         var organisation = await organisations.FindAsync(user.GetOrganisationId(), cancellationToken);
@@ -126,6 +133,7 @@ public static class OAuthEndpoints
         IOAuthStore store,
         IOptions<OAuthOptions> options,
         IOrganisationStore organisations,
+        Entitlements entitlements,
         UserManager<ApplicationUser> users,
         TimeProvider clock,
         CancellationToken cancellationToken)
@@ -149,6 +157,11 @@ public static class OAuthEndpoints
             || await IsLockedByAdminAsync(users, user.GetUserId()))
         {
             return Problem(new OAuthProblem("access_denied", "You can't work in this organisation."));
+        }
+
+        if (!await AiAssistantAccess.AllowedAsync(organisationId, entitlements, organisations, cancellationToken))
+        {
+            return Problem(new OAuthProblem("access_denied", AiAssistantAccess.TurnedOff));
         }
 
         if ((await store.ActiveGrantsOfUserAsync(user.GetUserId(), cancellationToken)).Count >= options.Value.MaxConnectionsPerPerson)

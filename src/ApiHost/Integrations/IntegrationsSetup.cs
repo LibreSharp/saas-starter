@@ -131,10 +131,13 @@ public static class IntegrationsSetup
     // After UseAuthentication, before UseAuthorization.
     public static void UseApiKeyRestrictions(this IApplicationBuilder app) => app.UseMiddleware<ApiKeyRestrictions>();
 
-    // Only API keys and access tokens can use the MCP endpoint.
+    // Only API keys and access tokens can use the MCP endpoint, and only while the organisation
+    // allows AI assistants (AiAssistantAccess): otherwise 403 Forbidden.
     public static void MapIntegrations(this IEndpointRouteBuilder app)
-        => app.MapMcp(McpPath).RequireAuthorization(new AuthorizationPolicyBuilder(
-            McpAuthenticationDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build());
+        => app.MapMcp(McpPath).RequireAuthorization(new AuthorizationPolicyBuilder(McpAuthenticationDefaults.AuthenticationScheme)
+            .RequireAuthenticatedUser()
+            .RequireAssertion(AiAssistantAccess.AllowedAsync)
+            .Build());
 }
 
 // An organisation's keys, webhooks and secrets go with it.

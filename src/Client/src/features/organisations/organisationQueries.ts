@@ -122,6 +122,19 @@ export function useRequireTwoFactor() {
   })
 }
 
+// Owners: turned off, AI assistants can't reach the organisation's data (the API refuses /mcp at
+// once, by API key or connected app, and nobody can connect a new one).
+export function useAllowAiAssistants() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (allowed: boolean) => {
+      const { error, response } = await api.PUT('/api/organisation/ai-assistants', { body: { allowed } })
+      if (!response.ok) throw new Error(problemMessage(error, i18n.t('errors.couldNotChangeTheSetting')))
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: organisationKeys.current }),
+  })
+}
+
 export function useUploadLogo() {
   const queryClient = useQueryClient()
   return useMutation({

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Alba;
+using ApiHost.Billing;
 using ApiHost.Features.Auth;
 using ApiHost.Features.Integrations;
 using ApiHost.Features.Organisations;
@@ -317,4 +318,68 @@ public class IntegrationTests(AppFixture fixture)
         Assert.Equal(2, document.GetProperty("scopes_supported").GetArrayLength());
         Assert.Single(document.GetProperty("authorization_servers").EnumerateArray());
     }
+
+    private Task SetAiAssistantsAsync(Session owner, bool allowed)
+        => fixture.Host.Scenario(s =>
+        {
+            s.Put.Json(new AllowAiAssistantsRequest(allowed)).ToUrl("/api/organisation/ai-assistants");
+            s.WithBearerToken(owner.AccessToken);
+            s.StatusCodeShouldBe(HttpStatusCode.NoContent);
+        });
+
+    // The owner's switch: off, /mcp refuses the organisation's keys at once; the rest of the API doesn't.
+    [Fact]
+    public async Task an_owner_can_turn_off_ai_assistants()
+    {
+        var owner = await SignUpAsync();
+        var created = await CreateKeyAsync(owner);
+
+        await SetAiAssistantsAsync(owner, false);
+        await Assert.ThrowsAnyAsync<Exception>(() => McpClientAsync($"Bearer {created.Key}"));
+        await WithKeyAsync(created.Key, HttpMethod.Get, "/api/todos", null, HttpStatusCode.OK);
+        var organisation = (await fixture.Host.Scenario(s =>
+        {
+            s.Get.Url("/api/organisation");
+            s.WithBearerToken(owner.AccessToken);
+        })).ReadAsJson<CurrentOrganisation>()!;
+        Assert.False(organisation.AllowAiAssistants);
+
+        await SetAiAssistantsAsync(owner, true);
+        await using var client = await McpClientAsync($"Bearer {created.Key}");
+        Assert.NotEmpty(await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken));
+    }
+
+    // The back office's switch (or a plan without the feature): keys, /mcp and adding keys are refused.
+    [Fact]
+    public async Task integrations_turned_off_for_an_organisation_refuse_its_keys()
+    {
+        var owner = await SignUpAsync();
+        var created = await CreateKeyAsync(owner);
+        using (var scope = fixture.Host.Services.CreateScope())
+        {
+            var id = FeatureOverride.IdFor(FeatureScopes.Organisation, owner.OrganisationId.ToString(), PlanFeatures.Integrations);
+            await scope.ServiceProvider.GetRequiredService<IBillingStore>().SetFeatureOverrideAsync(
+                id,
+                new FeatureOverride { Id = id, Feature = PlanFeatures.Integrations, Scope = FeatureScopes.Organisation, ScopeKey = owner.OrganisationId.ToString(), Enabled = false, UpdatedAt = DateTimeOffset.UtcNow },
+                TestContext.Current.CancellationToken);
+        }
+
+        await WithKeyAsync(created.Key, HttpMethod.Get, "/api/todos", null, HttpStatusCode.PaymentRequired);
+        await Assert.ThrowsAnyAsync<Exception>(() => McpClientAsync($"Bearer {created.Key}"));
+        await fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new CreateApiKeyRequest("Another", ApiKeyScopes.Read, null)).ToUrl("/api/organisation/api-keys");
+            s.WithBearerToken(owner.AccessToken);
+            s.StatusCodeShouldBe(HttpStatusCode.PaymentRequired);
+        });
+    }
+
+    [Fact]
+    public async Task only_an_owner_turns_off_ai_assistants()
+        => await fixture.Host.Scenario(s =>
+        {
+            s.Put.Json(new AllowAiAssistantsRequest(false)).ToUrl("/api/organisation/ai-assistants");
+            s.StatusCodeShouldBe(HttpStatusCode.Unauthorized);
+        });
 }
+

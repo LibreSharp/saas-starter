@@ -260,6 +260,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organisation/ai-assistants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * PUT_api_organisation_ai_assistants
+         * @description PUT_api_organisation_ai_assistants
+         */
+        put: operations["PUT_api_organisation_ai_assistants"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organisation/export": {
         parameters: {
             query?: never;
@@ -2761,6 +2781,7 @@ export interface components {
             role: string;
             logoUrl: null | string;
             requireTwoFactor: boolean;
+            allowAiAssistants: boolean;
         };
         DeleteAccountRequest: {
             password: null | string;
@@ -3063,6 +3084,9 @@ export interface components {
         };
         RequireTwoFactorRequest: {
             required: boolean;
+        };
+        AllowAiAssistantsRequest: {
+            allowed: boolean;
         };
         ResendConfirmationRequest: {
             email: string;
@@ -3782,6 +3806,35 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PUT_api_organisation_ai_assistants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllowAiAssistantsRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not Found */
             404: {

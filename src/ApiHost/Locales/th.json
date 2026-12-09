@@ -160,5 +160,7 @@
   "Tokens from here are only for this app's MCP endpoint.": "โทเคนจากที่นี่ใช้ได้เฉพาะกับจุดเชื่อมต่อ MCP ของแอปนี้",
   "The request asks for access this app doesn't have.": "คำขอนี้ขอสิทธิ์ที่แอปนี้ไม่มี",
   "You can't work in this organisation.": "คุณไม่สามารถทำงานในองค์กรนี้ได้",
-  "You have too many connected apps. Disconnect one in Settings first.": "คุณมีแอปที่เชื่อมต่ออยู่มากเกินไป ยกเลิกการเชื่อมต่อแอปหนึ่งในการตั้งค่าก่อน"
+  "You have too many connected apps. Disconnect one in Settings first.": "คุณมีแอปที่เชื่อมต่ออยู่มากเกินไป ยกเลิกการเชื่อมต่อแอปหนึ่งในการตั้งค่าก่อน",
+  "AI assistants are turned off for this organisation.": "ผู้ช่วย AI ถูกปิดสำหรับองค์กรนี้",
+  "Integrations: API keys, webhooks and AI assistants": "การเชื่อมต่อ: คีย์ API, เว็บฮุก และผู้ช่วย AI"
 }

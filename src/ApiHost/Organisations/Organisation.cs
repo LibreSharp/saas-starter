@@ -28,6 +28,11 @@ public class Organisation
     // Set by an owner: only members with two-factor authentication on (or who sign in only with
     // passkeys) can work in it (Identity/TwoFactor.cs).
     public bool RequireTwoFactor { get; set; }
+
+    // Set by an owner: AI assistants can't reach the organisation's data. /mcp refuses every
+    // request, by API key or connected app, and nobody can connect a new one. API keys keep working
+    // elsewhere. Stored this way round so that existing organisations allow them.
+    public bool BlockAiAssistants { get; set; }
 }
 
 // A user's place in an organisation.

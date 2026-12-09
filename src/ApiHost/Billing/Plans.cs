@@ -12,9 +12,14 @@ public static class PlanFeatures
 {
     public const string TodoReminders = "TodoReminders";
 
+    // API keys, webhooks, secrets and AI assistants (/mcp and the apps people connect). Off, keys and
+    // connected apps are refused, webhooks aren't sent, and none can be added.
+    public const string Integrations = "Integrations";
+
     private static readonly Dictionary<string, string> AllDescriptions = new(StringComparer.Ordinal)
     {
         [TodoReminders] = "Todo reminders",
+        [Integrations] = "Integrations: API keys, webhooks and AI assistants",
     };
 
     // Shown on the pricing page and in upgrade prompts.
@@ -139,7 +144,7 @@ public static class PlanCatalogue
     [
         new(Free, 1, "Free", "For trying the app and for small teams.",
             [],
-            [],
+            [PlanFeatures.Integrations],
             new Dictionary<string, int>(StringComparer.Ordinal)
             {
                 [PlanLimits.OpenTodos] = 25,
@@ -148,7 +153,7 @@ public static class PlanCatalogue
             }),
         new(Pro, 1, "Pro", "For teams that rely on the app every day.",
             [new("USD", 1200), new("EUR", 1100)],
-            [PlanFeatures.TodoReminders],
+            [PlanFeatures.TodoReminders, PlanFeatures.Integrations],
             new Dictionary<string, int>(StringComparer.Ordinal)
             {
                 [PlanLimits.Members] = 50,

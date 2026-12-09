@@ -111,6 +111,27 @@ describe('OrganisationPage', () => {
     expect(sent).toEqual({ required: true })
   })
 
+  it('lets an owner turn off AI assistants', async () => {
+    let sent: unknown = null
+    let allowed = true
+    server.use(
+      http.get('*/api/organisation', () => HttpResponse.json({ id: 'org-2', name: 'Team', role: 'Owner', requireTwoFactor: false, allowAiAssistants: allowed })),
+      http.put('*/api/organisation/ai-assistants', async ({ request }) => {
+        sent = await request.json()
+        allowed = false
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    renderWithAuth([organisationPage])
+
+    const checkbox = await screen.findByLabelText('Allow AI assistants')
+    expect(checkbox).toBeChecked()
+    await userEvent.click(checkbox)
+
+    await waitFor(() => expect(checkbox).not.toBeChecked())
+    expect(sent).toEqual({ allowed: false })
+  })
+
   it('lets an admin manage members but not owners, and not invite owners', async () => {
     server.use(http.get('*/api/organisation', () => HttpResponse.json({ id: 'org-2', name: 'Team', role: 'Admin' })))
     renderWithAuth([organisationPage])

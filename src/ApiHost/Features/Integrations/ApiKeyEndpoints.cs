@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Mvc;
+using ApiHost.Billing;
 using ApiHost.Localization;
 using System.Security.Claims;
 using ApiHost.Identity;
@@ -40,6 +42,9 @@ public class CreateApiKeyRequestValidator : AbstractValidator<CreateApiKeyReques
 // (ApiKeyOptions.AllowedPaths).
 public static class ApiKeyEndpoints
 {
+    // Integrations are a plan feature (PlanFeatures.Integrations): without it, 402 Payment Required.
+    public static Task<ProblemDetails> BeforeAsync(ClaimsPrincipal user, Entitlements entitlements, CancellationToken cancellationToken)
+        => entitlements.RequireFeatureAsync(user.GetOrganisationId(), PlanFeatures.Integrations, cancellationToken);
     [Authorize]
     [WolverineGet("/api/organisation/api-keys")]
     public static async Task<Results<Ok<IReadOnlyList<ApiKeySummary>>, ForbidHttpResult>> List(

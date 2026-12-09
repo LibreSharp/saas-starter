@@ -80,7 +80,7 @@ public static class OrganisationLogoEndpoints
         var previous = organisation.LogoKey;
         organisation.LogoKey = key;
         await store.SaveAsync(organisation, cancellationToken);
-        return (TypedResults.Ok(new CurrentOrganisation(organisation.Id, organisation.Name, membership.Role, PictureFiles.Url(key), organisation.RequireTwoFactor)),
+        return (TypedResults.Ok(new CurrentOrganisation(organisation.Id, organisation.Name, membership.Role, PictureFiles.Url(key), organisation.RequireTwoFactor, !organisation.BlockAiAssistants)),
             PictureFiles.CleanUpAfterChange(previous, key), true);
     }
 }

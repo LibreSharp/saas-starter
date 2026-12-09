@@ -5,6 +5,23 @@ for AI assistants, **outgoing webhooks**, **encrypted secrets**, and **receiving
 code is in `src/ApiHost/Integrations/`, the endpoints in `Features/Integrations/`, and the page
 (`/organisation/integrations`, for owners and admins) in `src/Client/src/features/integrations/`.
 
+## Turning integrations off
+
+Two switches, both checked on every request, so turning one off works at once:
+
+- **Integrations are a plan feature,** `PlanFeatures.Integrations`, in both starter plans. Leave it
+  out of a plan to sell it, or turn it off for everyone, one plan or one organisation on the back
+  office's **Feature flags** page. Off, the organisation's API keys and connected apps get 402
+  Payment Required (403 at `/mcp`), webhooks aren't sent, and keys, webhooks and secrets can't be
+  added or changed (402, with the feature, so the client can offer an upgrade).
+- **An owner can turn off AI assistants** for their organisation (Organisation settings → AI
+  assistants; `Organisation.BlockAiAssistants`, `PUT /api/organisation/ai-assistants`). Off,
+  `/mcp` refuses every request, by API key or connected app, and nobody can connect a new app.
+  API keys keep working on the rest of the API, and webhooks keep being sent.
+
+Both are in `Integrations/Mcp/AiAssistantAccess.cs`, which `/mcp`'s authorization policy and the
+consent page use.
+
 ## API keys
 
 An owner or admin creates a key on the Integrations page. The key (`sk_...`) is shown once; only

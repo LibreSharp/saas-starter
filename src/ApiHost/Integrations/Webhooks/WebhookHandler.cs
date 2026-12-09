@@ -1,3 +1,4 @@
+using ApiHost.Billing;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
@@ -13,8 +14,15 @@ public static class WebhookHandler
 {
     // An event: one delivery for each of the organisation's subscriptions that wants it, each sent
     // on its own (so one slow or failing receiver doesn't hold up the others).
-    public static async Task<OutgoingMessages> Handle(WebhookEventRaised raised, IWebhookStore store, IOptions<WebhookOptions> options, TimeProvider clock, CancellationToken cancellationToken)
+    // Not sent while integrations are off for the organisation (PlanFeatures.Integrations).
+    public static async Task<OutgoingMessages> Handle(
+        WebhookEventRaised raised, IWebhookStore store, Entitlements entitlements, IOptions<WebhookOptions> options, TimeProvider clock, CancellationToken cancellationToken)
     {
+        if (!await entitlements.IsEnabledAsync(raised.OrganisationId, PlanFeatures.Integrations, cancellationToken))
+        {
+            return [];
+        }
+
         var subscriptions = (await store.SubscriptionsAsync(raised.OrganisationId, cancellationToken)).Where(s => s.Wants(raised.Type)).ToList();
         return await DeliverAsync(raised, subscriptions, store, options.Value, clock, cancellationToken);
     }

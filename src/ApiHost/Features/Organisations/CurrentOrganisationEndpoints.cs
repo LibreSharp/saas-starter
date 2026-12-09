@@ -13,9 +13,11 @@ namespace ApiHost.Features.Organisations;
 
 // The organisation the user is working in, their role in it, its uploaded logo (or null), and
 // whether it requires two-factor authentication of its members.
-public record CurrentOrganisation(Guid Id, string Name, string Role, string? LogoUrl, bool RequireTwoFactor);
+public record CurrentOrganisation(Guid Id, string Name, string Role, string? LogoUrl, bool RequireTwoFactor, bool AllowAiAssistants);
 
 public record RequireTwoFactorRequest(bool Required);
+
+public record AllowAiAssistantsRequest(bool Allowed);
 
 public record RenameOrganisationRequest(string Name);
 
@@ -52,7 +54,7 @@ public static class CurrentOrganisationEndpoints
         var membership = await store.FindMembershipAsync(organisationId, user.GetUserId(), cancellationToken);
         return organisation is null || membership is null
             ? TypedResults.NotFound()
-            : TypedResults.Ok(new CurrentOrganisation(organisation.Id, organisation.Name, membership.Role, PictureFiles.Url(organisation.LogoKey), organisation.RequireTwoFactor));
+            : TypedResults.Ok(new CurrentOrganisation(organisation.Id, organisation.Name, membership.Role, PictureFiles.Url(organisation.LogoKey), organisation.RequireTwoFactor, !organisation.BlockAiAssistants));
     }
 
     [Authorize]
@@ -200,6 +202,32 @@ public static class CurrentOrganisationEndpoints
         }
 
         organisation.RequireTwoFactor = request.Required;
+        await store.SaveAsync(organisation, cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    // Owners only. Turned off, AI assistants can't reach the organisation's data: /mcp refuses
+    // every request, by API key or connected app, at once, and nobody can connect a new one.
+    [Authorize]
+    [WolverinePut("/api/organisation/ai-assistants")]
+    public static async Task<Results<NoContent, NotFound, ForbidHttpResult>> AllowAiAssistants(
+        AllowAiAssistantsRequest request,
+        ClaimsPrincipal user,
+        IOrganisationStore store,
+        CancellationToken cancellationToken)
+    {
+        var organisationId = user.GetOrganisationId();
+        if (!await IsOwnerAsync(store, organisationId, user, cancellationToken))
+        {
+            return TypedResults.Forbid();
+        }
+
+        if (await store.FindAsync(organisationId, cancellationToken) is not { } organisation)
+        {
+            return TypedResults.NotFound();
+        }
+
+        organisation.BlockAiAssistants = !request.Allowed;
         await store.SaveAsync(organisation, cancellationToken);
         return TypedResults.NoContent();
     }

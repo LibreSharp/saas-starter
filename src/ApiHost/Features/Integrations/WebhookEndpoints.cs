@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Mvc;
+using ApiHost.Billing;
 using ApiHost.Localization;
 using System.Security.Claims;
 using ApiHost.Identity;
@@ -51,6 +53,9 @@ public class SaveWebhookRequestValidator : AbstractValidator<SaveWebhookRequest>
 // and resend.
 public static class WebhookEndpoints
 {
+    // Integrations are a plan feature (PlanFeatures.Integrations): without it, 402 Payment Required.
+    public static Task<ProblemDetails> BeforeAsync(ClaimsPrincipal user, Entitlements entitlements, CancellationToken cancellationToken)
+        => entitlements.RequireFeatureAsync(user.GetOrganisationId(), PlanFeatures.Integrations, cancellationToken);
     // How many deliveries a webhook's page shows.
     private const int RecentDeliveries = 50;
 

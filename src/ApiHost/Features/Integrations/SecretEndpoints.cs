@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Mvc;
+using ApiHost.Billing;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 using ApiHost.Identity;
@@ -24,6 +26,9 @@ public class SetSecretRequestValidator : AbstractValidator<SetSecretRequest>
 // through the API: only the app's own code can (OrganisationSecrets.GetAsync).
 public static partial class SecretEndpoints
 {
+    // Integrations are a plan feature (PlanFeatures.Integrations): without it, 402 Payment Required.
+    public static Task<ProblemDetails> BeforeAsync(ClaimsPrincipal user, Entitlements entitlements, CancellationToken cancellationToken)
+        => entitlements.RequireFeatureAsync(user.GetOrganisationId(), PlanFeatures.Integrations, cancellationToken);
     [Authorize]
     [WolverineGet("/api/organisation/secrets")]
     public static async Task<Results<Ok<IReadOnlyList<SecretSummary>>, ForbidHttpResult>> List(

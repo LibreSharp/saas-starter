@@ -7,6 +7,7 @@ using ApiHost.Localization;
 using ApiHost.Organisations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Wolverine.Http;
@@ -58,7 +59,13 @@ public static class OAuthEndpoints
             return Error("invalid_redirect_uri", "redirect_uris must be https addresses (or http on localhost, or the app's own scheme).");
         }
 
-        if (await store.CountClientsAsync(cancellationToken) >= options.Value.MaxClients)
+        // At the cap, clients nobody connected go first: a script that fills it blocks others only briefly.
+        if (await store.CountUnconnectedClientsAsync(cancellationToken) >= options.Value.MaxUnconnectedClients)
+        {
+            await store.DeleteUnconnectedClientsAsync(clock.GetUtcNow().AddMinutes(-options.Value.UnconnectedLifetimeAtCapMinutes), cancellationToken);
+        }
+
+        if (await store.CountUnconnectedClientsAsync(cancellationToken) >= options.Value.MaxUnconnectedClients)
         {
             return Results.Json(new TokenError("temporarily_unavailable", "Too many apps are registered."), statusCode: StatusCodes.Status503ServiceUnavailable);
         }
@@ -119,6 +126,7 @@ public static class OAuthEndpoints
         IOAuthStore store,
         IOptions<OAuthOptions> options,
         IOrganisationStore organisations,
+        UserManager<ApplicationUser> users,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -134,11 +142,18 @@ public static class OAuthEndpoints
             return TypedResults.Ok(new AuthorizeResponse(Redirect(valid, issuer, ("error", "access_denied"))));
         }
 
-        // Only for an organisation they can work in now (a member, and not suspended).
+        // Only for an organisation they can work in now (a member, and not suspended), and not with
+        // a login that outlived an admin's lock.
         var organisationId = user.GetOrganisationId();
-        if (!await organisations.CanWorkInAsync(organisationId, user.GetUserId(), user.HasTwoFactor(), cancellationToken))
+        if (!await organisations.CanWorkInAsync(organisationId, user.GetUserId(), user.HasTwoFactor(), cancellationToken)
+            || await IsLockedByAdminAsync(users, user.GetUserId()))
         {
             return Problem(new OAuthProblem("access_denied", "You can't work in this organisation."));
+        }
+
+        if ((await store.ActiveGrantsOfUserAsync(user.GetUserId(), cancellationToken)).Count >= options.Value.MaxConnectionsPerPerson)
+        {
+            return Problem(new OAuthProblem("access_denied", "You have too many connected apps. Disconnect one in Settings first."));
         }
 
         var now = clock.GetUtcNow();
@@ -171,7 +186,7 @@ public static class OAuthEndpoints
     [WolverinePost("/connect/token")]
     public static async Task<IResult> Token(
         HttpContext http, IConfiguration configuration, IOAuthStore store, IOrganisationStore organisations,
-        IOptions<OAuthOptions> options, TimeProvider clock, CancellationToken cancellationToken)
+        UserManager<ApplicationUser> users, IOptions<OAuthOptions> options, TimeProvider clock, CancellationToken cancellationToken)
     {
         if (!http.Request.HasFormContentType)
         {
@@ -207,15 +222,18 @@ public static class OAuthEndpoints
             return Error(problem.Error, problem.Description);
         }
 
-        if (!await organisations.CanWorkInAsync(grant.OrganisationId, grant.UserId, hasTwoFactor: true, cancellationToken))
+        if (!await organisations.CanWorkInAsync(grant.OrganisationId, grant.UserId, hasTwoFactor: true, cancellationToken)
+            || await IsLockedByAdminAsync(users, grant.UserId))
         {
             return Error("invalid_grant", "The person who approved this can no longer work in the organisation.");
         }
 
-        // Of two requests at the same moment with the same code, only one gets tokens.
+        // Of two requests at the same moment with the same code, only one gets tokens. The other is
+        // the same token used twice, so the connection goes, as above.
         if (!await store.TryUseAsync(token.Id, now, cancellationToken))
         {
-            return Error("invalid_grant", "That code or refresh token was already used.");
+            await store.RevokeGrantAsync(grant.Id, now, cancellationToken);
+            return Error("invalid_grant", "That code or refresh token was already used; the connection was revoked.");
         }
 
         var response = await IssueAsync(grant, store, options.Value, now, cancellationToken);
@@ -323,6 +341,11 @@ public static class OAuthEndpoints
         query.Add($"iss={WebUtility.UrlEncode(issuer)}");
         return valid.RedirectUri + (valid.RedirectUri.Contains('?', StringComparison.Ordinal) ? "&" : "?") + string.Join('&', query);
     }
+
+    // An admin's lock, not a lockout from failed logins: someone guessing the password mustn't be
+    // able to cut off the person's assistant.
+    private static async Task<bool> IsLockedByAdminAsync(UserManager<ApplicationUser> users, string userId)
+        => await users.FindByIdAsync(userId) is not { } account || account.IsLockedByAdmin();
 
     private static IResult Error(string error, string description)
         => Results.Json(new TokenError(error, description), statusCode: StatusCodes.Status400BadRequest);

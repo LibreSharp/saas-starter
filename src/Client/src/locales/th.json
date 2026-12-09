@@ -493,7 +493,7 @@
   },
   "connect": {
     "title": "เชื่อมต่อแอป",
-    "asking": "<strong>{{app}}</strong> ต้องการเชื่อมต่อกับ <strong>{{organisation}}</strong> ในนามของคุณ",
+    "asking": "แอปที่เรียกตัวเองว่า <strong>{{app}}</strong> ต้องการเชื่อมต่อกับ <strong>{{organisation}}</strong> ในนามของคุณ ชื่อนี้ยังไม่ได้รับการยืนยัน",
     "access": "สิ่งที่แอปทำได้",
     "scopes": {
       "mcp_read": "ดูข้อมูลขององค์กรของคุณโดยไม่เปลี่ยนแปลง",

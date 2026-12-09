@@ -159,5 +159,6 @@
   "The request has no PKCE code challenge (S256).": "คำขอไม่มี PKCE code challenge (S256)",
   "Tokens from here are only for this app's MCP endpoint.": "โทเคนจากที่นี่ใช้ได้เฉพาะกับจุดเชื่อมต่อ MCP ของแอปนี้",
   "The request asks for access this app doesn't have.": "คำขอนี้ขอสิทธิ์ที่แอปนี้ไม่มี",
-  "You can't work in this organisation.": "คุณไม่สามารถทำงานในองค์กรนี้ได้"
+  "You can't work in this organisation.": "คุณไม่สามารถทำงานในองค์กรนี้ได้",
+  "You have too many connected apps. Disconnect one in Settings first.": "คุณมีแอปที่เชื่อมต่ออยู่มากเกินไป ยกเลิกการเชื่อมต่อแอปหนึ่งในการตั้งค่าก่อน"
 }

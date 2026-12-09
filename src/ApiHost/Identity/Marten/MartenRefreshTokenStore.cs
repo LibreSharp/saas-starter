@@ -5,10 +5,12 @@ namespace ApiHost.Identity.Marten;
 public class MartenRefreshTokenStore : IRefreshTokenStore
 {
     private readonly IDocumentSession _session;
+    private readonly IEnumerable<IEndsWithSessions> _alsoEnding;
 
-    public MartenRefreshTokenStore(IDocumentSession session)
+    public MartenRefreshTokenStore(IDocumentSession session, IEnumerable<IEndsWithSessions> alsoEnding)
     {
         _session = session;
+        _alsoEnding = alsoEnding;
     }
 
     public Task StoreAsync(RefreshToken token, CancellationToken cancellationToken)
@@ -44,6 +46,10 @@ public class MartenRefreshTokenStore : IRefreshTokenStore
         }
 
         await _session.SaveChangesAsync(cancellationToken);
+        foreach (var credential in _alsoEnding)
+        {
+            await credential.EndAsync(userId, cancellationToken);
+        }
     }
 
     public async Task<IReadOnlyList<RefreshToken>> ListActiveForUserAsync(string userId, CancellationToken cancellationToken)

@@ -14,6 +14,11 @@ have several handlers, one per feature that reacts to it.
 |---|---|---|
 <!--#if (Identity) -->
 | `AccountDeleted` | DeleteFilesOfDeletedAccountHandler | A deleted account's files (its picture, and anything else kept under users/{id}/) go with it, through DeleteStoredFiles: see there for why it's a message of its own. Published rather than returned: see DeleteStoredFiles. ([PictureCleanup.cs](../../src/ApiHost/Pictures/PictureCleanup.cs)) |
+<!--#endif -->
+<!--#if (Saas) -->
+| `AccountDeleted` | DeleteOAuthOfDeletedAccountHandler | What an account connected (AI assistants and other apps it approved) goes with it. ([IntegrationsSetup.cs](../../src/ApiHost/Integrations/IntegrationsSetup.cs)) |
+<!--#endif -->
+<!--#if (Identity) -->
 | `AccountDeleted` | DeletePreferencesOfDeletedAccountHandler | A deleted account's preferences go with it. ([UserPreferences.cs](../../src/ApiHost/Identity/UserPreferences.cs)) |
 <!--#endif -->
 <!--#if (Identity && !Saas) -->
@@ -24,9 +29,6 @@ have several handlers, one per feature that reacts to it.
 <!--#endif -->
 <!--#if (Identity) -->
 | `AccountDeleted` | NotificationHandler | A deleted account's notifications go with it. ([NotificationHandler.cs](../../src/ApiHost/Notifications/NotificationHandler.cs)) |
-<!--#endif -->
-<!--#if (Saas) -->
-| `ApiHost.Identity.AccountDeleted` | DeleteOAuthOfDeletedAccountHandler | What an account connected (AI assistants and other apps it approved) goes with it. ([IntegrationsSetup.cs](../../src/ApiHost/Integrations/IntegrationsSetup.cs)) |
 <!--#endif -->
 <!--#if (IsMarten) -->
 | `DeleteAttachmentIfUnused` | DeleteAttachmentIfUnusedHandler | With organisations, the message keeps the organisation it was sent in, and Wolverine opens the session for it. ([TodoAttachmentEndpoints.cs](../../src/ApiHost/Features/Todos/TodoAttachmentEndpoints.cs)) |

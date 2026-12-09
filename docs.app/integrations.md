@@ -75,8 +75,8 @@ nothing for assistants.
 |---|---|
 | `/.well-known/oauth-protected-resource/mcp` | RFC 9728: `/mcp` is the resource, and this server signs in to it. A 401 from `/mcp` points here. |
 | `/.well-known/oauth-authorization-server` | RFC 8414: the endpoints below, and what's supported. |
-| `/connect/register` | RFC 7591: an assistant registers itself (a name and its redirect addresses). Limited per address; at most `OAuth:MaxClients` clients. |
-| `/connect/authorize` | A page of the React client: the person sees the app's name and the access, and allows or cancels. |
+| `/connect/register` | RFC 7591: an assistant registers itself (a name and its redirect addresses). Limited per address; at most `OAuth:MaxUnconnectedClients` that nobody has connected. |
+| `/connect/authorize` | A page of the React client: the person sees the app's name (marked as unverified), the access and where they'll be sent back to, and allows or cancels. |
 | `/connect/token` | Trades the one-time code for tokens (authorization code with PKCE, `S256` only), and refreshes them. |
 | `/connect/revoke` | RFC 7009. |
 
@@ -90,6 +90,15 @@ nothing for assistants.
   pair, and a refresh token that is used twice means it was copied: the whole connection is revoked.
 - **Settings → Security → Connected apps** lists what the person has connected, and **Disconnect**
   revokes it at once. Deleting an account or an organisation removes its connections.
+- **Getting an account back ends its connections:** a password change or reset, an admin's lock
+  or **End sessions**, and a stolen sign-in revoke every connection the person made, as they end
+  their sessions, since whoever had the account could have connected an assistant. Another feature
+  that gives a person a credential of their own does the same by registering an
+  `IEndsWithSessions` (`Identity/IRefreshTokenStore.cs`).
+- **Pruned every hour** (`OAuth:PruneIntervalMinutes`), as OpenIddict does: expired tokens, and
+  approvals and clients nobody completed within `OAuth:UnconnectedLifetimeHours` (24). At the
+  `OAuth:MaxUnconnectedClients` cap, clients nobody connected within `OAuth:UnconnectedLifetimeAtCapMinutes` (10)
+  go first, so a script that registers thousands can't keep real assistants out.
 - **Set `App:ClientUrl`** to the app's public address: the metadata names it, and the sign-in
   page is served from it. Locally, the client's dev server has a different address from the API's,
   so try this with the published app.

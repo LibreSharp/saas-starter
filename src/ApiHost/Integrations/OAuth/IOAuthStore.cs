@@ -3,7 +3,8 @@ namespace ApiHost.Integrations.OAuth;
 // In Marten or EF Core (OAuthStore).
 public interface IOAuthStore
 {
-    Task<int> CountClientsAsync(CancellationToken cancellationToken);
+    // Clients no person has connected (no grant of theirs was ever activated).
+    Task<int> CountUnconnectedClientsAsync(CancellationToken cancellationToken);
 
     Task<OAuthClient?> FindClientAsync(Guid id, CancellationToken cancellationToken);
 
@@ -29,6 +30,16 @@ public interface IOAuthStore
 
     // Revokes the grant and every token of it.
     Task RevokeGrantAsync(Guid grantId, DateTimeOffset at, CancellationToken cancellationToken);
+
+    // Revokes every grant of the person, in every organisation, and their tokens.
+    Task RevokeOfUserAsync(string userId, DateTimeOffset at, CancellationToken cancellationToken);
+
+    // Deletes clients created before then that no person has ever connected (no grant was activated).
+    Task DeleteUnconnectedClientsAsync(DateTimeOffset createdBefore, CancellationToken cancellationToken);
+
+    // Deletes expired tokens, and grants created before then that were never activated (the client
+    // never traded the code).
+    Task PruneAsync(DateTimeOffset now, DateTimeOffset unactivatedBefore, CancellationToken cancellationToken);
 
     // Records when a grant's token was last used, without touching anything else.
     Task TouchGrantAsync(Guid grantId, DateTimeOffset at, CancellationToken cancellationToken);

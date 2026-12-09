@@ -6,8 +6,8 @@ namespace ApiHost.Integrations.OAuth;
 // Ordinary (not tenanted) tables (Data/EfCore/AppDbContext.cs), tokens with a unique index on the hash.
 public class OAuthStore(AppDbContext db) : IOAuthStore
 {
-    public Task<int> CountClientsAsync(CancellationToken cancellationToken)
-        => db.OAuthClients.CountAsync(cancellationToken);
+    public Task<int> CountUnconnectedClientsAsync(CancellationToken cancellationToken)
+        => db.OAuthClients.CountAsync(c => !db.OAuthGrants.Any(g => g.ClientId == c.Id && g.ActivatedAt != null), cancellationToken);
 
     public Task<OAuthClient?> FindClientAsync(Guid id, CancellationToken cancellationToken)
         => db.OAuthClients.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
@@ -62,6 +62,24 @@ public class OAuthStore(AppDbContext db) : IOAuthStore
     {
         await db.OAuthGrants.Where(g => g.Id == grantId).ExecuteUpdateAsync(s => s.SetProperty(g => g.RevokedAt, at), cancellationToken);
         await db.OAuthTokens.Where(t => t.GrantId == grantId).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public async Task RevokeOfUserAsync(string userId, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        await db.OAuthGrants.Where(g => g.UserId == userId && g.RevokedAt == null).ExecuteUpdateAsync(s => s.SetProperty(g => g.RevokedAt, at), cancellationToken);
+        await db.OAuthTokens.Where(t => db.OAuthGrants.Any(g => g.Id == t.GrantId && g.UserId == userId)).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public Task DeleteUnconnectedClientsAsync(DateTimeOffset createdBefore, CancellationToken cancellationToken)
+        => db.OAuthClients
+            .Where(c => c.CreatedAt < createdBefore && !db.OAuthGrants.Any(g => g.ClientId == c.Id && g.ActivatedAt != null))
+            .ExecuteDeleteAsync(cancellationToken);
+
+    public async Task PruneAsync(DateTimeOffset now, DateTimeOffset unactivatedBefore, CancellationToken cancellationToken)
+    {
+        await db.OAuthTokens.Where(t => t.ExpiresAt <= now).ExecuteDeleteAsync(cancellationToken);
+        await db.OAuthTokens.Where(t => db.OAuthGrants.Any(g => g.Id == t.GrantId && g.ActivatedAt == null && g.CreatedAt < unactivatedBefore)).ExecuteDeleteAsync(cancellationToken);
+        await db.OAuthGrants.Where(g => g.ActivatedAt == null && g.CreatedAt < unactivatedBefore).ExecuteDeleteAsync(cancellationToken);
     }
 
     public Task TouchGrantAsync(Guid grantId, DateTimeOffset at, CancellationToken cancellationToken)

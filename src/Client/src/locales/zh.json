@@ -493,7 +493,7 @@
   },
   "connect": {
     "title": "连接应用",
-    "asking": "<strong>{{app}}</strong> 想以你的身份连接到 <strong>{{organisation}}</strong>。",
+    "asking": "一个自称 <strong>{{app}}</strong> 的应用想以你的身份连接到 <strong>{{organisation}}</strong>。该名称未经验证。",
     "access": "它可以做什么",
     "scopes": {
       "mcp_read": "查看你所在组织的数据，但不能更改。",

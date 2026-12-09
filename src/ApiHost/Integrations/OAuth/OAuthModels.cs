@@ -123,10 +123,25 @@ public class OAuthOptions
     // How long a client has to trade the code for tokens.
     public int CodeLifetimeSeconds { get; set; } = 60;
 
-    // Clients that register themselves: at most this many, so a script can't fill the table.
-    public int MaxClients { get; set; } = 5000;
+    // Clients that registered themselves and nobody has connected: at most this many, so a script
+    // can't fill the table. Connected clients don't count, so they can't keep others out.
+    public int MaxUnconnectedClients { get; set; } = 5000;
+
+    // Connections one person may have at once, so one account can't make clients without end.
+    public int MaxConnectionsPerPerson { get; set; } = 50;
 
     public int MaxRedirectUrisPerClient { get; set; } = 10;
+
+    // A client nobody has connected, and an approval a client never completed, are deleted after
+    // this long (OAuthPruning).
+    public int UnconnectedLifetimeHours { get; set; } = 24;
+
+    // When the cap is reached, clients nobody connected within this long are deleted before refusing
+    // a new one, so a script that fills the cap blocks registration for minutes, not a day.
+    public int UnconnectedLifetimeAtCapMinutes { get; set; } = 10;
+
+    // How often OAuthPruning runs.
+    public int PruneIntervalMinutes { get; set; } = 60;
 }
 
 public static class OAuthSecrets

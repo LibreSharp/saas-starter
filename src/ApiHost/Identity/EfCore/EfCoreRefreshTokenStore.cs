@@ -6,10 +6,12 @@ namespace ApiHost.Identity.EfCore;
 public class EfCoreRefreshTokenStore : IRefreshTokenStore
 {
     private readonly AppDbContext _db;
+    private readonly IEnumerable<IEndsWithSessions> _alsoEnding;
 
-    public EfCoreRefreshTokenStore(AppDbContext db)
+    public EfCoreRefreshTokenStore(AppDbContext db, IEnumerable<IEndsWithSessions> alsoEnding)
     {
         _db = db;
+        _alsoEnding = alsoEnding;
     }
 
     public async Task StoreAsync(RefreshToken token, CancellationToken cancellationToken)
@@ -42,6 +44,10 @@ public class EfCoreRefreshTokenStore : IRefreshTokenStore
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+        foreach (var credential in _alsoEnding)
+        {
+            await credential.EndAsync(userId, cancellationToken);
+        }
     }
 
     public async Task<IReadOnlyList<RefreshToken>> ListActiveForUserAsync(string userId, CancellationToken cancellationToken)

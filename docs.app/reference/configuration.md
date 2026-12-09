@@ -154,9 +154,13 @@ lists the ones to set in production.
 |---|---|---|---|
 | `OAuth:AccessTokenLifetimeMinutes` | `int` | `60` | Not long: a client that's still connected refreshes. ([OAuthModels.cs](../../src/ApiHost/Integrations/OAuth/OAuthModels.cs)) |
 | `OAuth:CodeLifetimeSeconds` | `int` | `60` | How long a client has to trade the code for tokens. ([OAuthModels.cs](../../src/ApiHost/Integrations/OAuth/OAuthModels.cs)) |
-| `OAuth:MaxClients` | `int` | `5000` | Clients that register themselves: at most this many, so a script can't fill the table. ([OAuthModels.cs](../../src/ApiHost/Integrations/OAuth/OAuthModels.cs)) |
+| `OAuth:MaxConnectionsPerPerson` | `int` | `50` | Connections one person may have at once, so one account can't make clients without end. ([OAuthModels.cs](../../src/ApiHost/Integrations/OAuth/OAuthModels.cs)) |
 | `OAuth:MaxRedirectUrisPerClient` | `int` | `10` |  ([OAuthModels.cs](../../src/ApiHost/Integrations/OAuth/OAuthModels.cs)) |
+| `OAuth:MaxUnconnectedClients` | `int` | `5000` | Clients that registered themselves and nobody has connected: at most this many, so a script can't fill the table. Connected clients don't count, so they can't keep others out. ([OAuthModels.cs](../../src/ApiHost/Integrations/OAuth/OAuthModels.cs)) |
+| `OAuth:PruneIntervalMinutes` | `int` | `60` | How often OAuthPruning runs. ([OAuthModels.cs](../../src/ApiHost/Integrations/OAuth/OAuthModels.cs)) |
 | `OAuth:RefreshTokenLifetimeDays` | `int` | `30` | Unused for this long, a connection stops working until the person approves it again. ([OAuthModels.cs](../../src/ApiHost/Integrations/OAuth/OAuthModels.cs)) |
+| `OAuth:UnconnectedLifetimeAtCapMinutes` | `int` | `10` | When the cap is reached, clients nobody connected within this long are deleted before refusing a new one, so a script that fills the cap blocks registration for minutes, not a day. ([OAuthModels.cs](../../src/ApiHost/Integrations/OAuth/OAuthModels.cs)) |
+| `OAuth:UnconnectedLifetimeHours` | `int` | `24` | A client nobody has connected, and an approval a client never completed, are deleted after this long (OAuthPruning). ([OAuthModels.cs](../../src/ApiHost/Integrations/OAuth/OAuthModels.cs)) |
 
 <!--#endif -->
 

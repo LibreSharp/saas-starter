@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Threading.RateLimiting;
+using ApiHost.Identity;
 using ApiHost.Integrations.ApiKeys;
 using ApiHost.Integrations.Mcp;
 using ApiHost.Integrations.OAuth;
@@ -105,6 +106,9 @@ public static class IntegrationsSetup
     {
         services.Configure<OAuthOptions>(configuration.GetSection(OAuthOptions.SectionName));
         services.AddScoped<IOAuthStore, OAuthStore>();
+        services.AddScoped<IEndsWithSessions, OAuthConnectionsEndWithSessions>();
+        services.AddSingleton<OAuthPruning>();
+        services.AddHostedService(provider => provider.GetRequiredService<OAuthPruning>());
         services.ConfigureWolverine(opts => opts.CodeGeneration.AlwaysUseServiceLocationFor<IOAuthStore>());
     }
 
@@ -148,6 +152,6 @@ public static class DeleteIntegrationsOfDeletedOrganisationHandler
 // What an account connected (AI assistants and other apps it approved) goes with it.
 public static class DeleteOAuthOfDeletedAccountHandler
 {
-    public static Task Handle(ApiHost.Identity.AccountDeleted message, IOAuthStore store, CancellationToken cancellationToken)
+    public static Task Handle(AccountDeleted message, IOAuthStore store, CancellationToken cancellationToken)
         => store.DeleteOfUserAsync(message.UserId, cancellationToken);
 }

@@ -159,5 +159,6 @@
   "The request has no PKCE code challenge (S256).": "请求缺少 PKCE 代码质询 (S256)。",
   "Tokens from here are only for this app's MCP endpoint.": "此处签发的令牌仅适用于本应用的 MCP 端点。",
   "The request asks for access this app doesn't have.": "请求的权限超出了此应用提供的范围。",
-  "You can't work in this organisation.": "你无法在此组织中工作。"
+  "You can't work in this organisation.": "你无法在此组织中工作。",
+  "You have too many connected apps. Disconnect one in Settings first.": "你连接的应用太多了。请先在设置中断开一个。"
 }

@@ -3,15 +3,20 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Alba;
+using ApiHost.Features.Account;
 using ApiHost.Features.Auth;
 using ApiHost.Features.Integrations;
 using ApiHost.Features.Todos;
 using ApiHost.Identity;
 using ApiHost.Integrations;
 using ApiHost.Integrations.OAuth;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using Wolverine.Tracking;
 
 namespace ApiHost.Tests;
 
@@ -23,7 +28,7 @@ public class OAuthTests(AppFixture fixture)
     private const string Password = "P@ssword123!";
     private const string RedirectUri = "https://assistant.example/callback";
 
-    private sealed record Person(string AccessToken);
+    private sealed record Person(string AccessToken, string Email);
 
     private async Task<Person> SignUpAsync()
     {
@@ -34,7 +39,7 @@ public class OAuthTests(AppFixture fixture)
             s.Post.Json(new LoginRequest(email, Password)).ToUrl("/api/auth/login");
             s.StatusCodeShouldBeOk();
         })).ReadAsJson<LoginResponse>()!;
-        return new Person(tokens.AccessToken);
+        return new Person(tokens.AccessToken, email);
     }
 
     // The client registers itself, as an AI assistant does when a connector is added.
@@ -321,4 +326,134 @@ public class OAuthTests(AppFixture fixture)
 
         await Assert.ThrowsAnyAsync<Exception>(() => McpClientAsync($"Bearer {access}"));
     }
+
+    // Whoever took over the account may have connected an assistant: getting the account back ends it.
+    [Fact]
+    public async Task changing_the_password_ends_the_persons_connections()
+    {
+        var person = await SignUpAsync();
+        var (clientId, access, refresh) = await ConnectAsync(person);
+
+        await fixture.Host.ExecuteAndWaitAsync(() => fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new ChangePasswordRequest(Password, "N3w-P@ssword-456!")).ToUrl("/api/account/password");
+            s.WithBearerToken(person.AccessToken);
+            s.StatusCodeShouldBeOk();
+        }));
+
+        await Assert.ThrowsAnyAsync<Exception>(() => McpClientAsync($"Bearer {access}"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await RefreshAsync(clientId, refresh)).Status);
+    }
+
+    // Even a connection approved with a login that outlived the lock can't get tokens.
+    [Fact]
+    public async Task a_person_locked_by_an_admin_cannot_refresh()
+    {
+        var person = await SignUpAsync();
+        var (clientId, _, refresh) = await ConnectAsync(person);
+        using (var scope = fixture.Host.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = (await users.FindByEmailAsync(person.Email))!;
+            await users.SetLockoutEnabledAsync(user, true);
+            await users.SetLockoutEndDateAsync(user, Lockout.Indefinitely);
+        }
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await RefreshAsync(clientId, refresh)).Status);
+    }
+
+    // Expired tokens, approvals never completed, and clients nobody connected are deleted; a working
+    // connection isn't touched.
+    [Fact]
+    public async Task pruning_keeps_working_connections_and_deletes_the_rest()
+    {
+        var person = await SignUpAsync();
+        var (connectedId, access, refresh) = await ConnectAsync(person);
+        var unconnectedId = await RegisterAsync();
+        var (_, challenge) = Pkce();
+        await ApproveAsync(person, RequestFor(unconnectedId, challenge));
+
+        using var scope = fixture.Host.Services.CreateScope();
+        var store = scope.ServiceProvider.GetRequiredService<IOAuthStore>();
+        var later = DateTimeOffset.UtcNow.AddHours(2);
+        await store.PruneAsync(later, later, TestContext.Current.CancellationToken);
+        await store.DeleteUnconnectedClientsAsync(later, TestContext.Current.CancellationToken);
+
+        Assert.Null(await store.FindClientAsync(Guid.Parse(unconnectedId), TestContext.Current.CancellationToken));
+        Assert.NotNull(await store.FindClientAsync(Guid.Parse(connectedId), TestContext.Current.CancellationToken));
+        Assert.Null(await store.FindTokenByHashAsync(OAuthSecrets.Hash(access), TestContext.Current.CancellationToken));
+        Assert.Equal(HttpStatusCode.OK, (await RefreshAsync(connectedId, refresh)).Status);
+    }
+
+    // Options are read per request, so a test can lower a limit for a moment.
+    private async Task WithOptionsAsync(Action<OAuthOptions> change, Func<Task> test)
+    {
+        var options = fixture.Host.Services.GetRequiredService<IOptions<OAuthOptions>>().Value;
+        var (unconnected, atCap, perPerson) = (options.MaxUnconnectedClients, options.UnconnectedLifetimeAtCapMinutes, options.MaxConnectionsPerPerson);
+        change(options);
+        try
+        {
+            await test();
+        }
+        finally
+        {
+            (options.MaxUnconnectedClients, options.UnconnectedLifetimeAtCapMinutes, options.MaxConnectionsPerPerson) = (unconnected, atCap, perPerson);
+        }
+    }
+
+    // A script that fills the cap with clients nobody connects can't keep a real assistant out.
+    [Fact]
+    public async Task at_the_cap_clients_nobody_connected_make_way()
+        => await WithOptionsAsync(
+            options => (options.MaxUnconnectedClients, options.UnconnectedLifetimeAtCapMinutes) = (1, 0),
+            async () =>
+            {
+                var first = await RegisterAsync();
+                var second = await RegisterAsync();
+
+                using var scope = fixture.Host.Services.CreateScope();
+                var store = scope.ServiceProvider.GetRequiredService<IOAuthStore>();
+                Assert.Null(await store.FindClientAsync(Guid.Parse(first), TestContext.Current.CancellationToken));
+                Assert.NotNull(await store.FindClientAsync(Guid.Parse(second), TestContext.Current.CancellationToken));
+            });
+
+    [Fact]
+    public async Task a_person_has_at_most_so_many_connections()
+        => await WithOptionsAsync(
+            options => options.MaxConnectionsPerPerson = 1,
+            async () =>
+            {
+                var person = await SignUpAsync();
+                await ConnectAsync(person);
+                var clientId = await RegisterAsync();
+                var (_, challenge) = Pkce();
+
+                await fixture.Host.Scenario(s =>
+                {
+                    s.Post.Json(new OAuthEndpoints.AuthorizeRequest(RequestFor(clientId, challenge), true)).ToUrl("/api/oauth/authorize");
+                    s.WithBearerToken(person.AccessToken);
+                    s.StatusCodeShouldBe(HttpStatusCode.BadRequest);
+                });
+            });
+
+    // Sent twice at the same moment, the token is still used twice: whichever request loses, the
+    // connection goes.
+    [Fact]
+    public async Task a_refresh_token_sent_twice_at_once_revokes_the_connection()
+    {
+        var person = await SignUpAsync();
+        var (clientId, _, refresh) = await ConnectAsync(person);
+
+        var results = await Task.WhenAll(RefreshAsync(clientId, refresh), RefreshAsync(clientId, refresh));
+
+        Assert.True(results.Count(r => r.Status == HttpStatusCode.OK) <= 1);
+        var connections = (await fixture.Host.Scenario(s =>
+        {
+            s.Get.Url("/api/oauth/connections");
+            s.WithBearerToken(person.AccessToken);
+            s.StatusCodeShouldBeOk();
+        })).ReadAsJson<List<OAuthEndpoints.Connection>>()!;
+        Assert.Empty(connections);
+    }
 }
+

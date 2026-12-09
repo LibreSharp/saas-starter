@@ -496,7 +496,7 @@
   },
   "connect": {
     "title": "Connect an app",
-    "asking": "<strong>{{app}}</strong> wants to connect to <strong>{{organisation}}</strong> as you.",
+    "asking": "An app calling itself <strong>{{app}}</strong> wants to connect to <strong>{{organisation}}</strong> as you. Its name isn’t verified.",
     "access": "What it can do",
     "scopes": {
       "mcp_read": "See your organisation’s data, without changing it.",

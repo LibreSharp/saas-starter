@@ -122,8 +122,17 @@ How the OAuth part is chosen (nothing is decided yet):
 - Two options: build a small authorization server in the app (authorize, token and client
   registration endpoints, PKCE and the metadata documents MCP clients look for), reusing the
   app's own sign-in, tokens and sessions page; or use OpenIddict, the usual free library.
-- To check first: whether the C# MCP SDK already supports the MCP authorization flow, and
-  whether OpenIddict covers dynamic client registration. If it doesn't, build it ourselves.
+- Checked on 9 December 2026: the C# MCP SDK (2.4.1) covers only the resource-server half
+  (protected-resource metadata, RFC 9728, and the 401 challenge); its sample uses a test
+  authorization server and provides none. OpenIddict supports PKCE but has no dynamic client
+  registration (its issue #2404 is open, with no release planned, and its maintainer calls
+  DCR a security risk and recommends Client ID Metadata Documents), and it isn't known to cover
+  those either. The MCP specification now makes DCR optional and deprecated, and Client ID
+  Metadata Documents (CIMD) the recommended way; the authorization server MUST publish RFC 8414
+  or OpenID Connect discovery metadata, and clients send the RFC 8707 `resource` parameter.
+  So OpenIddict saves little here: leaning towards building the small server in the app, with
+  CIMD and pre-registered clients, and DCR only if the clients that matter (Claude, ChatGPT)
+  still need it. Not decided.
   
 The endpoint's shape is a promise to every client that connects, so it's finished and settled
 before 1.0. It's a release of its own because OAuth 2.1 is large, and so that Hairy Notes can

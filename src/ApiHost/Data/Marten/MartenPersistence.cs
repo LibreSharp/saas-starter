@@ -7,6 +7,7 @@ using ApiHost.Notifications;
 #if (Saas)
 using ApiHost.Billing;
 using ApiHost.Integrations.ApiKeys;
+using ApiHost.Integrations.Mcp;
 using ApiHost.Integrations.OAuth;
 using ApiHost.Integrations.Secrets;
 using ApiHost.Integrations.Webhooks;
@@ -118,6 +119,8 @@ public static class MartenPersistence
             .Index(t => t.GrantId)
             .UseOptimisticConcurrency(true);
         opts.Schema.For<OAuthClient>();
+        // What AI assistants did at /mcp, read newest first per organisation.
+        opts.Schema.For<McpToolCall>().Index(c => c.OrganisationId).Index(c => c.At);
         opts.Schema.For<WebhookSubscription>().Index(s => s.OrganisationId);
         opts.Schema.For<WebhookDelivery>()
             .Index(d => d.OrganisationId)

@@ -260,6 +260,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organisation/ai-activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GET_api_organisation_ai_activity
+         * @description GET_api_organisation_ai_activity
+         */
+        get: operations["GET_api_organisation_ai_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organisation/ai-assistants": {
         parameters: {
             query?: never;
@@ -2933,6 +2953,30 @@ export interface components {
         LogoutRequest: {
             refreshToken?: null | string;
         };
+        McpToolCallList: {
+            calls: components["schemas"]["McpToolCallSummary"][];
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            pageSize: number | string;
+        };
+        McpToolCallSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            person: null | string;
+            via: string;
+            credentialName: string;
+            tool: string;
+            arguments: string;
+            succeeded: boolean;
+            error: null | string;
+            /** Format: int32 */
+            durationMs: number | string;
+        };
         MeResponse: {
             userId: string;
             email: string;
@@ -3809,6 +3853,35 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GET_api_organisation_ai_activity: {
+        parameters: {
+            query?: {
+                page?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpToolCallList"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

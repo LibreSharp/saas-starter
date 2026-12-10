@@ -181,10 +181,12 @@ upgrade to v0.11.0 first and then write its tools on it.
             webhooks, secrets and AI assistants), set per plan or organisation on the back
             office's Feature flags page, and an owner's "Allow AI assistants" in the organisation's
             settings, which closes `/mcp` and new connections at once.
-      - [ ] **A log of every tool call:** who (the person or key, and the client), which tool,
-            its arguments and whether it worked, shown to owners with the organisation's other
-            logs. The organisation audit log (under "Needed by three to five of the apps") stays
-            where it is; this is its MCP half, so owners can see what an AI did.
+      - [x] **A log of every tool call** (built 10 December 2026, for the next release): who (the
+            person, and the key or connected app), which tool, its arguments, whether it worked and
+            how long it took, recorded by a filter on the MCP server and shown to owners and admins
+            on the Integrations page; kept `Mcp:ToolCallDays` (90). The organisation audit log
+            (under "Needed by three to five of the apps") stays where it is; this is its MCP half,
+            so owners can see what an AI did.
       - [ ] **Tools, resources and prompts for an app's own features:** a documented pattern
             (`docs.app/integrations.md` has the first steps) for exposing a feature the way the
             Todos are: read tools and write tools apart, results small enough for a model to use,

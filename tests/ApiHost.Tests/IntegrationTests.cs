@@ -260,6 +260,62 @@ public class IntegrationTests(AppFixture fixture)
     }
 
     [Fact]
+    public async Task owners_see_every_tool_call_an_assistant_made_but_members_do_not()
+    {
+        var owner = await SignUpAsync();
+        var key = await CreateKeyAsync(owner, name: "Claude on my laptop");
+        await using (var client = await McpClientAsync($"Bearer {key.Key}"))
+        {
+            await client.CallToolAsync("add_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["title"] = "Logged" }, cancellationToken: TestContext.Current.CancellationToken);
+            await client.CallToolAsync("complete_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["id"] = Guid.NewGuid() }, cancellationToken: TestContext.Current.CancellationToken);
+        }
+
+        var log = (await fixture.Host.Scenario(s =>
+        {
+            s.Get.Url("/api/organisation/ai-activity");
+            s.WithBearerToken(owner.AccessToken);
+            s.StatusCodeShouldBeOk();
+        })).ReadAsJson<McpToolCallList>()!;
+        Assert.Equal(2, log.Total);
+
+        // Newest first: the failed call, then the one that worked.
+        var (failed, added) = (log.Calls[0], log.Calls[1]);
+        Assert.Equal("complete_todo", failed.Tool);
+        Assert.False(failed.Succeeded);
+        Assert.Contains("no Todo", failed.Error, StringComparison.Ordinal);
+        Assert.Equal("add_todo", added.Tool);
+        Assert.True(added.Succeeded);
+        Assert.Null(added.Error);
+        Assert.Contains("Logged", added.Arguments, StringComparison.Ordinal);
+        Assert.Equal(McpCallers.ApiKey, added.Via);
+        Assert.Equal("Claude on my laptop", added.CredentialName);
+        Assert.NotNull(added.Person);
+
+        // A member doesn't see it, and a key can't read it either.
+        var member = await SignUpAsync();
+        using (var scope = fixture.Host.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IOrganisationStore>().AddMembershipAsync(new Membership
+            {
+                Id = Guid.CreateVersion7(),
+                OrganisationId = owner.OrganisationId,
+                UserId = member.UserId,
+                Role = OrganisationRoles.Member,
+                JoinedAt = DateTimeOffset.UtcNow,
+            }, CancellationToken.None);
+        }
+
+        var memberSession = await SwitchAsync(member, owner.OrganisationId);
+        await fixture.Host.Scenario(s =>
+        {
+            s.Get.Url("/api/organisation/ai-activity");
+            s.WithBearerToken(memberSession.AccessToken);
+            s.StatusCodeShouldBe(HttpStatusCode.Forbidden);
+        });
+        await WithKeyAsync(key.Key, HttpMethod.Get, "/api/organisation/ai-activity", null, HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task owners_download_the_organisation_data_without_any_keys_or_secrets()
     {
         var owner = await SignUpAsync();

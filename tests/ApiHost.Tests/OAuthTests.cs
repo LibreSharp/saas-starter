@@ -9,6 +9,7 @@ using ApiHost.Features.Integrations;
 using ApiHost.Features.Todos;
 using ApiHost.Identity;
 using ApiHost.Integrations;
+using ApiHost.Integrations.Mcp;
 using ApiHost.Integrations.OAuth;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -166,6 +167,15 @@ public class OAuthTests(AppFixture fixture)
         })).ReadAsJson<List<OAuthEndpoints.Connection>>()!;
         var connection = Assert.Single(connections);
         Assert.Equal("Test assistant", connection.ClientName);
+
+        // The organisation's log names the app the call came through.
+        var call = Assert.Single((await fixture.Host.Scenario(s =>
+        {
+            s.Get.Url("/api/organisation/ai-activity");
+            s.WithBearerToken(person.AccessToken);
+            s.StatusCodeShouldBeOk();
+        })).ReadAsJson<McpToolCallList>()!.Calls);
+        Assert.Equal((McpCallers.App, "Test assistant", "add_todo", person.Email), (call.Via, call.CredentialName, call.Tool, call.Person));
 
         await fixture.Host.Scenario(s =>
         {

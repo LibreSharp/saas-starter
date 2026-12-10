@@ -137,6 +137,7 @@ bodies are in the OpenAPI document (`/openapi/v1.json`), which the API reference
 | `POST /api/oauth/authorize` | Signed in | The person's answer. The client's redirect address gets a one-time code (or an error), the state it sent, and this server's address (RFC 9207), so it can tell which server answered. ([OAuthEndpoints.cs](../../src/ApiHost/Features/Integrations/OAuthEndpoints.cs)) |
 | `DELETE /api/oauth/connections/{id}` | Signed in |  ([OAuthEndpoints.cs](../../src/ApiHost/Features/Integrations/OAuthEndpoints.cs)) |
 | `GET /api/oauth/connections` | Signed in |  ([OAuthEndpoints.cs](../../src/ApiHost/Features/Integrations/OAuthEndpoints.cs)) |
+| `GET /api/organisation/ai-activity` | Signed in | Owners and admins: the organisation's tool calls, newest first, 50 a page. ([McpToolCallEndpoints.cs](../../src/ApiHost/Features/Integrations/McpToolCallEndpoints.cs)) |
 | `POST /api/organisation/api-keys/{id}/rotate` | Signed in | A new key with the same name and scope. The old one keeps working for ApiKeyOptions.RotationGracePeriod, so programs can switch over, then expires. ([ApiKeyEndpoints.cs](../../src/ApiHost/Features/Integrations/ApiKeyEndpoints.cs)) |
 | `DELETE /api/organisation/api-keys/{id}` | Signed in | Revoking deletes the key: requests with it fail at once. ([ApiKeyEndpoints.cs](../../src/ApiHost/Features/Integrations/ApiKeyEndpoints.cs)) |
 | `GET /api/organisation/api-keys` | Signed in |  ([ApiKeyEndpoints.cs](../../src/ApiHost/Features/Integrations/ApiKeyEndpoints.cs)) |

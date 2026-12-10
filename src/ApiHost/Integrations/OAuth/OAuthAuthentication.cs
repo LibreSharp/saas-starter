@@ -70,6 +70,7 @@ public class OAuthAuthenticationHandler(
                 new Claim(OrganisationClaims.OrganisationId, grant.OrganisationId.ToString()),
                 new Claim(ApiKeyClaims.KeyId, grant.Id.ToString()),
                 new Claim(ApiKeyClaims.Scope, grant.Scopes.Contains(OAuthScopes.Write, StringComparer.Ordinal) ? ApiKeyScopes.Write : ApiKeyScopes.Read),
+                new Claim(ApiKeyClaims.Name, grant.ClientName),
             ],
             SchemeName);
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));

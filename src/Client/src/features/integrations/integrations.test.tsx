@@ -25,7 +25,26 @@ describe('IntegrationsPage', () => {
       http.get('*/api/organisation/webhooks', () => HttpResponse.json([])),
       http.get('*/api/organisation/webhooks/events', () => HttpResponse.json([{ type: 'todo.created', description: 'A Todo was added.' }])),
       http.get('*/api/organisation/secrets', () => HttpResponse.json([])),
+      http.get('*/api/organisation/ai-activity', () => HttpResponse.json({ calls: [], total: 0, page: 1, pageSize: 50 })),
     )
+  })
+
+  it('shows what AI assistants did', async () => {
+    const call = { id: 'c1', at: '2026-12-10T09:00:00Z', person: 'sam@example.com', via: 'app', credentialName: 'Claude', tool: 'add_todo', arguments: '{"title":"Buy milk"}', succeeded: true, error: null, durationMs: 12 }
+    server.use(
+      organisation('Owner'),
+      http.get('*/api/organisation/ai-activity', () =>
+        HttpResponse.json({ calls: [call, { ...call, id: 'c2', tool: 'complete_todo', succeeded: false, error: 'There is no Todo with id 1.' }], total: 2, page: 1, pageSize: 50 }),
+      ),
+    )
+    renderIntegrations()
+
+    const section = (await screen.findByRole('heading', { name: 'What AI assistants did' })).closest('section')!
+    expect(await within(section).findByText('add_todo')).toBeInTheDocument()
+    expect(within(section).getAllByText('App “Claude”, for sam@example.com', { exact: false })).toHaveLength(2)
+    expect(within(section).getAllByText('{"title":"Buy milk"}')).toHaveLength(2)
+    expect(within(section).getByText('Worked')).toBeInTheDocument()
+    expect(within(section).getByText('Failed: There is no Todo with id 1.')).toBeInTheDocument()
   })
 
   it('creates an API key and shows it once', async () => {

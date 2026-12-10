@@ -17,13 +17,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209163730_AddBlockAiAssistants";
+    public override string LastMigrationId => "20261210051404_AddMcpToolCalls";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63)
             .HasAnnotation("WolverineEnabled", "true");
 
@@ -481,6 +481,63 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("ApiKeys");
+            });
+
+        modelBuilder.Entity("ApiHost.Integrations.Mcp.McpToolCall", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Arguments")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.Property<DateTimeOffset>("At")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("CredentialId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("CredentialName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<int>("DurationMs")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Error")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<Guid>("OrganisationId")
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("Succeeded")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Tool")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("character varying(450)");
+
+                b.Property<string>("Via")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OrganisationId", "At");
+
+                b.ToTable("McpToolCalls");
             });
 
         modelBuilder.Entity("ApiHost.Integrations.OAuth.OAuthClient", b =>

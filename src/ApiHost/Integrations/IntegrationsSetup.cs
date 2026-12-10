@@ -33,10 +33,12 @@ public static class IntegrationsSetup
         services.Configure<ApiKeyOptions>(configuration.GetSection(ApiKeyOptions.SectionName));
         services.Configure<WebhookOptions>(configuration.GetSection(WebhookOptions.SectionName));
         services.Configure<IncomingWebhookOptions>(configuration.GetSection(IncomingWebhookOptions.SectionName));
+        services.Configure<McpOptions>(configuration.GetSection(McpOptions.SectionName));
         AddOAuth(services, configuration);
         services.AddScoped<IApiKeyStore, ApiKeyStore>();
         services.AddScoped<IWebhookStore, WebhookStore>();
         services.AddScoped<ISecretStore, SecretStore>();
+        services.AddScoped<IMcpToolCallLog, McpToolCallLog>();
         services.AddScoped<OrganisationSecrets>();
         services.AddSingleton<SecretProtection>();
         services.AddScoped<WebhookSender>();
@@ -47,6 +49,7 @@ public static class IntegrationsSetup
             opts.CodeGeneration.AlwaysUseServiceLocationFor<IApiKeyStore>();
             opts.CodeGeneration.AlwaysUseServiceLocationFor<IWebhookStore>();
             opts.CodeGeneration.AlwaysUseServiceLocationFor<ISecretStore>();
+            opts.CodeGeneration.AlwaysUseServiceLocationFor<IMcpToolCallLog>();
             opts.CodeGeneration.AlwaysUseServiceLocationFor<OrganisationSecrets>();
             opts.CodeGeneration.AlwaysUseServiceLocationFor<WebhookSender>();
 
@@ -79,7 +82,9 @@ public static class IntegrationsSetup
         services.AddHttpContextAccessor();
         services.AddMcpServer()
             .WithHttpTransport(options => options.Stateless = true)
-            .WithTools<TodoTools>();
+            .WithTools<TodoTools>()
+            // Every tool call is recorded for the organisation's owners (McpToolCall).
+            .WithRequestFilters(filters => filters.AddCallToolFilter(McpToolCallLogging.Filter));
     }
 
     // API keys and OAuth access tokens, beside the user's own JWT; and the challenge /mcp answers with.
@@ -140,11 +145,12 @@ public static class IntegrationsSetup
             .Build());
 }
 
-// An organisation's keys, webhooks and secrets go with it.
+// An organisation's keys, webhooks, secrets and AI assistants' tool calls go with it.
 public static class DeleteIntegrationsOfDeletedOrganisationHandler
 {
-    public static async Task Handle(OrganisationDeleted message, IApiKeyStore keys, IWebhookStore webhooks, ISecretStore secrets, IOAuthStore oauth, CancellationToken cancellationToken)
+    public static async Task Handle(OrganisationDeleted message, IApiKeyStore keys, IWebhookStore webhooks, ISecretStore secrets, IOAuthStore oauth, IMcpToolCallLog toolCalls, CancellationToken cancellationToken)
     {
+        await toolCalls.DeleteOrganisationAsync(message.OrganisationId, cancellationToken);
         await keys.DeleteOrganisationAsync(message.OrganisationId, cancellationToken);
         await oauth.DeleteOfOrganisationAsync(message.OrganisationId, cancellationToken);
         await webhooks.DeleteOrganisationAsync(message.OrganisationId, cancellationToken);

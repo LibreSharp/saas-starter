@@ -8,6 +8,7 @@ export const integrationKeys = {
   webhookEvents: ['organisation', 'webhook-events'] as const,
   deliveries: (id: string) => ['organisation', 'webhooks', id, 'deliveries'] as const,
   secrets: ['organisation', 'secrets'] as const,
+  aiActivity: (page: number) => ['organisation', 'ai-activity', page] as const,
 }
 
 export const scopes = ['read', 'write'] as const
@@ -132,6 +133,18 @@ export function useWebhookSecret() {
       const { data, response } = await api.GET('/api/organisation/webhooks/{id}/secret', { params: { path: { id } } })
       if (!response.ok || !data) throw new Error('Could not load the signing secret.')
       return data.secret
+    },
+  })
+}
+
+// What AI assistants did at /mcp, newest first: owners and admins.
+export function useAiActivity(page: number) {
+  return useQuery({
+    queryKey: integrationKeys.aiActivity(page),
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/organisation/ai-activity', { params: { query: { page } } })
+      if (!response.ok || !data) throw new Error('Could not load what AI assistants did.')
+      return data
     },
   })
 }

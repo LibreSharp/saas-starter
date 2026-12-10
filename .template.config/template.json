@@ -356,6 +356,8 @@
             "src/ApiHost/Data/EfCore/Migrations.WithSaas/20261209142031_AddOAuth.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261209142031_AddOAuth.Designer.cs",
             "src/ApiHost/Data/EfCore/Migrations.WithSaas/20261209163730_AddBlockAiAssistants.cs": "src/ApiHost/Data/EfCore/Migrations/20261209163730_AddBlockAiAssistants.cs",
             "src/ApiHost/Data/EfCore/Migrations.WithSaas/20261209163730_AddBlockAiAssistants.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261209163730_AddBlockAiAssistants.Designer.cs",
+            "src/ApiHost/Data/EfCore/Migrations.WithSaas/20261210051404_AddMcpToolCalls.cs": "src/ApiHost/Data/EfCore/Migrations/20261210051404_AddMcpToolCalls.cs",
+            "src/ApiHost/Data/EfCore/Migrations.WithSaas/20261210051404_AddMcpToolCalls.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261210051404_AddMcpToolCalls.Designer.cs",
             "src/ApiHost/Data/EfCore/Migrations.WithSaas/AppDbContextModelSnapshot.cs": "src/ApiHost/Data/EfCore/Migrations/AppDbContextModelSnapshot.cs"
           }
         },

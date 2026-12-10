@@ -7,6 +7,7 @@ using ApiHost.Notifications;
 #if (Saas)
 using ApiHost.Billing;
 using ApiHost.Integrations.ApiKeys;
+using ApiHost.Integrations.Mcp;
 using ApiHost.Integrations.OAuth;
 using ApiHost.Integrations.Secrets;
 using ApiHost.Integrations.Webhooks;
@@ -77,6 +78,9 @@ public class AppDbContext : DbContext
     public DbSet<OAuthGrant> OAuthGrants => Set<OAuthGrant>();
 
     public DbSet<OAuthToken> OAuthTokens => Set<OAuthToken>();
+
+    // What AI assistants did at /mcp (Integrations/Mcp/McpToolCall.cs).
+    public DbSet<McpToolCall> McpToolCalls => Set<McpToolCall>();
 
     public DbSet<WebhookSubscription> WebhookSubscriptions => Set<WebhookSubscription>();
 
@@ -265,6 +269,16 @@ public class AppDbContext : DbContext
             key.Property(k => k.CreatedByUserId).HasMaxLength(450);
         });
         ConfigureOAuth(modelBuilder);
+        modelBuilder.Entity<McpToolCall>(call =>
+        {
+            call.HasIndex(c => new { c.OrganisationId, c.At });
+            call.Property(c => c.UserId).HasMaxLength(450);
+            call.Property(c => c.Via).HasMaxLength(10);
+            call.Property(c => c.CredentialName).HasMaxLength(200);
+            call.Property(c => c.Tool).HasMaxLength(200);
+            call.Property(c => c.Arguments).HasMaxLength(McpToolCall.MaxArgumentsLength);
+            call.Property(c => c.Error).HasMaxLength(McpToolCall.MaxErrorLength);
+        });
         modelBuilder.Entity<WebhookSubscription>(subscription =>
         {
             subscription.HasIndex(s => s.OrganisationId);

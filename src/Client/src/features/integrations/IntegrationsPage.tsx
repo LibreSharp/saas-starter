@@ -9,6 +9,7 @@ import { Section } from '../../components/Section'
 import { canManageMembers, useOrganisation } from '../organisations/organisationQueries'
 import {
   scopes,
+  useAiActivity,
   useApiKeys,
   useCreateApiKey,
   useCreateWebhook,
@@ -42,6 +43,7 @@ export function IntegrationsPage() {
     <>
       <ApiKeysSection />
       <McpSection />
+      <AiActivitySection />
       <WebhooksSection />
       {role === 'Owner' && <SecretsSection />}
     </>
@@ -169,7 +171,7 @@ function McpSection() {
   return (
     <Section
       title="AI assistants (MCP)"
-      description="Assistants that support the Model Context Protocol can list, add and complete this organisation's Todos. Give them an API key: a read-only key lets them look but not change anything."
+      description="Assistants that support the Model Context Protocol can list, add and complete this organisation's Todos. Add the server address as a connector and sign in, or give the assistant an API key: a read-only key lets it look but not change anything."
     >
       <p className="mb-2 text-sm">
         Server address: <code className="rounded bg-muted px-1">{url}</code>
@@ -178,6 +180,44 @@ function McpSection() {
         <pre className="overflow-x-auto rounded-md bg-muted p-3 pr-20 text-xs">{config}</pre>
         <CopyButton value={config} label="the MCP settings" className="absolute top-2 right-2" />
       </div>
+    </Section>
+  )
+}
+
+// Every tool call an assistant made, so owners and admins can see what it did.
+function AiActivitySection() {
+  const [page, setPage] = useState(1)
+  const activity = useAiActivity(page)
+  const pages = activity.data ? Math.max(1, Math.ceil(Number(activity.data.total) / Number(activity.data.pageSize))) : 1
+  return (
+    <Section
+      title="What AI assistants did"
+      description="Each tool an assistant called, through which key or connected app, and whether it worked."
+    >
+      {activity.isPending && <p className="text-muted-foreground">Loading…</p>}
+      <ErrorText error={activity.error} />
+      {activity.data?.calls.length === 0 && <p className="text-muted-foreground">No assistant has used this organisation yet.</p>}
+      <ul className="divide-y divide-border">
+        {activity.data?.calls.map((call) => (
+          <li key={call.id} className="py-1.5">
+            <code>{call.tool}</code> <span className="text-muted-foreground">{timeFormat.format(new Date(call.at))}</span>
+            <span className="block text-xs text-muted-foreground">
+              {call.via === 'app' ? 'App' : 'Key'} “{call.credentialName}”{call.person ? `, for ${call.person}` : ''}
+            </span>
+            <code className="block truncate text-xs text-muted-foreground" title={call.arguments}>{call.arguments}</code>
+            <span className={call.succeeded ? 'block text-xs text-emerald-700 dark:text-emerald-300' : 'block text-xs text-destructive'}>
+              {call.succeeded ? 'Worked' : `Failed: ${call.error ?? 'no reason given'}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {pages > 1 && (
+        <div className="mt-3 flex items-center gap-2 text-sm">
+          <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Newer</Button>
+          <span className="text-muted-foreground">Page {page} of {pages}</span>
+          <Button size="sm" variant="outline" disabled={page >= pages} onClick={() => setPage(page + 1)}>Older</Button>
+        </div>
+      )}
     </Section>
   )
 }

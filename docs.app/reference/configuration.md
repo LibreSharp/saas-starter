@@ -138,6 +138,15 @@ lists the ones to set in production.
 |---|---|---|---|
 | `Localization:Languages:0` | `string[]` |  | Language codes such as "th" or "pt-BR"; the first is the default. English alone if none are set. (Empty by default, since a default value in an array would stay in front of the ones in appsettings.json.) ([LocalizationOptions.cs](../../src/ApiHost/Localization/LocalizationOptions.cs)) |
 
+<!--#if (Saas) -->
+## Mcp
+
+| Setting | Type | Default | Notes |
+|---|---|---|---|
+| `Mcp:ToolCallDays` | `int` | `90` | How long tool calls are kept in the organisation's log. ([McpToolCall.cs](../../src/ApiHost/Integrations/Mcp/McpToolCall.cs)) |
+
+<!--#endif -->
+
 <!--#if (Identity) -->
 ## Notifications
 

@@ -14,6 +14,9 @@ public static class ApiKeyClaims
     public const string KeyId = "api_key";
     public const string Scope = "api_key_scope";
 
+    // The key's name, or the connected app's (for the MCP tool-call log).
+    public const string Name = "api_key_name";
+
     public static bool IsApiKey(this ClaimsPrincipal user) => user.HasClaim(c => c.Type == KeyId);
 
     // A user's login can do everything; a key only what its scope allows.
@@ -76,6 +79,7 @@ public class ApiKeyAuthenticationHandler(
                 new Claim(OrganisationClaims.OrganisationId, key.OrganisationId.ToString()),
                 new Claim(ApiKeyClaims.KeyId, key.Id.ToString()),
                 new Claim(ApiKeyClaims.Scope, key.Scope),
+                new Claim(ApiKeyClaims.Name, key.Name),
             ],
             SchemeName);
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));

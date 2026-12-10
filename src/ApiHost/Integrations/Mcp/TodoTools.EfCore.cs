@@ -31,9 +31,10 @@ public class TodoTools(IHttpContextAccessor http, IDbContextOutboxFactory outbox
         TodoToolRules.Validate(title);
         await TodoToolRules.RequireRoomAsync(entitlements, caller.OrganisationId, cancellationToken);
 
-        // The endpoint's own code: it adds the Todo and returns the realtime update for open tabs.
+        // The endpoint's own code: it decides what to insert, and returns the realtime update for open tabs.
         var outbox = await OpenAsync(caller, cancellationToken);
-        var (created, messages) = CreateTodoEndpoint.Post(new CreateTodo(title), outbox.DbContext, caller.User);
+        var (created, insert, messages) = CreateTodoEndpoint.Post(new CreateTodo(title), caller.User);
+        outbox.DbContext.Todos.Add(insert.Entity);
         foreach (var message in messages)
         {
             await outbox.PublishAsync(message);
@@ -51,7 +52,7 @@ public class TodoTools(IHttpContextAccessor http, IDbContextOutboxFactory outbox
         var todo = await outbox.DbContext.Todos.FindAsync([id], cancellationToken)
             ?? throw new McpException($"There is no Todo with id {id}.");
 
-        var (_, messages) = await CompleteTodoEndpoint.Post(id, outbox.DbContext, cancellationToken);
+        var (_, messages) = CompleteTodoEndpoint.Post(todo);
         foreach (var message in messages)
         {
             await outbox.PublishAsync(message);

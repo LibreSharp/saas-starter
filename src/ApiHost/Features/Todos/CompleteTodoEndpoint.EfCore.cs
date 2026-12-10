@@ -3,42 +3,39 @@ using System.Security.Claims;
 using ApiHost.Identity;
 using Microsoft.AspNetCore.Authorization;
 #endif
-using ApiHost.Data.EfCore;
 using Wolverine;
 using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace ApiHost.Features.Todos;
 
 public static class CompleteTodoEndpoint
 {
+    // [Entity] loads the Todo with the {id} route value and answers 404 if it doesn't exist, so
+    // the method only decides what happens.
 #if (Saas)
+    // The DbContext only sees the request's organisation, so another organisation's Todo is a
+    // 404 like any missing one.
     [Authorize]
     [WolverinePost("/api/todos/{id}/complete")]
-    public static async Task<(IResult, OutgoingMessages)> Post(Guid id, AppDbContext db, CancellationToken cancellationToken)
+    public static (IResult, OutgoingMessages) Post([Entity] Todo todo)
     {
-        // The DbContext only sees the request's organisation, so another organisation's Todo is
-        // a 404 like any missing one.
-        var todo = await db.Todos.FindAsync([id], cancellationToken);
-        if (todo is null)
 #elif (Identity)
     [Authorize]
     [WolverinePost("/api/todos/{id}/complete")]
-    public static async Task<(IResult, OutgoingMessages)> Post(Guid id, AppDbContext db, ClaimsPrincipal user, CancellationToken cancellationToken)
+    public static (IResult, OutgoingMessages) Post([Entity] Todo todo, ClaimsPrincipal user)
     {
-        var todo = await db.Todos.FindAsync([id], cancellationToken);
         // Another user's todo is reported as missing, so ids can't be probed for existence.
-        if (todo is null || todo.OwnerId != user.GetUserId())
-#else
-    [WolverinePost("/api/todos/{id}/complete")]
-    public static async Task<(IResult, OutgoingMessages)> Post(Guid id, AppDbContext db, CancellationToken cancellationToken)
-    {
-        var todo = await db.Todos.FindAsync([id], cancellationToken);
-        if (todo is null)
-#endif
+        if (todo.OwnerId != user.GetUserId())
         {
             return (Results.NotFound(), []);
         }
 
+#else
+    [WolverinePost("/api/todos/{id}/complete")]
+    public static (IResult, OutgoingMessages) Post([Entity] Todo todo)
+    {
+#endif
         // Completing twice is a no-op, so the message is only sent once.
         if (todo.IsComplete)
         {

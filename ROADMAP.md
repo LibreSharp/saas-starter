@@ -112,7 +112,7 @@ before the template promises not to change. WolverineFx 7 and Marten 10 moved to
 ### v0.12.0: the MCP server, first part: sign-in (released 9 December 2026)
 
 Released with the sign-in, its security review's fixes and the switches to turn integrations off.
-The items still open below come in the next release, before v0.13.0.
+The tool-call log below is in v0.13.0; the items still open come in a later 0.x release, before v1.0.0.
 
 Where it stands: `/mcp` already exists (see "Integrations" under Released), with the Todos as
 tools and API-key sign-in. This release adds what's missing, below.
@@ -181,7 +181,7 @@ upgrade to v0.11.0 first and then write its tools on it.
             webhooks, secrets and AI assistants), set per plan or organisation on the back
             office's Feature flags page, and an owner's "Allow AI assistants" in the organisation's
             settings, which closes `/mcp` and new connections at once.
-      - [x] **A log of every tool call** (built 10 December 2026, for the next release): who (the
+      - [x] **A log of every tool call** (built 10 December 2026, for v0.13.0): who (the
             person, and the key or connected app), which tool, its arguments, whether it worked and
             how long it took, recorded by a filter on the MCP server and shown to owners and admins
             on the Integrations page; kept `Mcp:ToolCallDays` (90). The organisation audit log
@@ -203,13 +203,15 @@ upgrade to v0.11.0 first and then write its tools on it.
 
 ### v0.13.0: Wolverine's preferred handler style
 
-Works on the current WolverineFx 6, so it doesn't wait for the next majors.
+Works on the current WolverineFx 6, so it doesn't wait for the next majors. Also in it: the MCP
+tool-call log (under v0.12.0).
 
-- [ ] **Wolverine's preferred handler style,** where it makes the code simpler (the page's
+- [x] **Wolverine's preferred handler style,** where it makes the code simpler (the page's
       preference, not a rule): `[Entity]` to load a single entity in the todo endpoints,
       `Validate()` methods for rules that need services, and storage actions
       (`Storage.Update()`, `Delete<T>`) returned instead of touching the session. The tutorial
-      and `docs.app/extending.md` change with them.
+      and `docs.app/extending.md` change with them. (Built 10 December 2026. `Update<T>` wasn't
+      needed: a loaded record's changes are saved anyway, and Marten's Todos stay event sourced.)
 
 ### v0.14.0: the Critter Stack's next majors
 

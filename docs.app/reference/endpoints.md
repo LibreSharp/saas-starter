@@ -246,10 +246,13 @@ bodies are in the OpenAPI document (`/openapi/v1.json`), which the API reference
 | `POST /api/todos/{id}/complete` | Signed in | Aggregate handler workflow: [WriteAggregate] loads the Todo by replaying its event stream (the {id} route value is the stream id) and answers 404 if it doesn't exist. The method is a pure function that decides what happens: Wolverine appends the returned Events to the stream (with an optimistic concurrency check) and sends the OutgoingMessages through the outbox, all in one transaction. Wolverine loads the stream for the request's organisation only, so another organisation's Todo is a 404 like any missing one. ([CompleteTodoEndpoint.cs](../../src/ApiHost/Features/Todos/CompleteTodoEndpoint.cs)) |
 <!--#endif -->
 <!--#if (!Identity && IsEfCore) -->
-| `POST /api/todos/{id}/complete` | Anyone |  ([CompleteTodoEndpoint.cs](../../src/ApiHost/Features/Todos/CompleteTodoEndpoint.cs)) |
+| `POST /api/todos/{id}/complete` | Anyone | [Entity] loads the Todo with the {id} route value and answers 404 if it doesn't exist, so the method only decides what happens. ([CompleteTodoEndpoint.cs](../../src/ApiHost/Features/Todos/CompleteTodoEndpoint.cs)) |
 <!--#endif -->
-<!--#if (Identity && IsEfCore) -->
-| `POST /api/todos/{id}/complete` | Signed in |  ([CompleteTodoEndpoint.cs](../../src/ApiHost/Features/Todos/CompleteTodoEndpoint.cs)) |
+<!--#if (Identity && !Saas && IsEfCore) -->
+| `POST /api/todos/{id}/complete` | Signed in | [Entity] loads the Todo with the {id} route value and answers 404 if it doesn't exist, so the method only decides what happens. ([CompleteTodoEndpoint.cs](../../src/ApiHost/Features/Todos/CompleteTodoEndpoint.cs)) |
+<!--#endif -->
+<!--#if (Saas && IsEfCore) -->
+| `POST /api/todos/{id}/complete` | Signed in | [Entity] loads the Todo with the {id} route value and answers 404 if it doesn't exist, so the method only decides what happens. The DbContext only sees the request's organisation, so another organisation's Todo is a 404 like any missing one. ([CompleteTodoEndpoint.cs](../../src/ApiHost/Features/Todos/CompleteTodoEndpoint.cs)) |
 <!--#endif -->
 <!--#if (!Identity) -->
 | `POST /api/todos/{id}/remind` | Anyone | Schedules a TodoReminderDue message. Local queues are durable (Program.cs), so scheduled messages are stored in PostgreSQL and still fire after a restart. ([RemindTodoEndpoint.cs](../../src/ApiHost/Features/Todos/RemindTodoEndpoint.cs)) |
@@ -258,7 +261,7 @@ bodies are in the OpenAPI document (`/openapi/v1.json`), which the API reference
 | `POST /api/todos/{id}/remind` | Signed in | Schedules a TodoReminderDue message. Local queues are durable (Program.cs), so scheduled messages are stored in PostgreSQL and still fire after a restart. ([RemindTodoEndpoint.cs](../../src/ApiHost/Features/Todos/RemindTodoEndpoint.cs)) |
 <!--#endif -->
 <!--#if (Saas) -->
-| `POST /api/todos/{id}/remind` | Signed in | Each reminder uses one of the plan's reminders for the month (PlanLimits.Reminders). ([RemindTodoEndpoint.cs](../../src/ApiHost/Features/Todos/RemindTodoEndpoint.cs)) |
+| `POST /api/todos/{id}/remind` | Signed in | Each reminder uses one of the plan's reminders for the month (PlanLimits.Reminders). Only the request's organisation's Todos are found. ([RemindTodoEndpoint.cs](../../src/ApiHost/Features/Todos/RemindTodoEndpoint.cs)) |
 <!--#endif -->
 <!--#if (!Identity && IsMarten) -->
 | `GET /api/todos` | Anyone | Reads the Todo documents that the inline snapshot projection keeps up to date. ([GetTodosEndpoint.cs](../../src/ApiHost/Features/Todos/GetTodosEndpoint.cs)) |

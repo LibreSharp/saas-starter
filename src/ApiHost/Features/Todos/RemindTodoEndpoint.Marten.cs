@@ -10,10 +10,10 @@ using ApiHost.Identity;
 using ApiHost.Notifications;
 using Microsoft.AspNetCore.Authorization;
 #endif
-using Marten;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Wolverine;
 using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace ApiHost.Features.Todos;
 
@@ -23,45 +23,37 @@ public static class RemindTodoEndpoint
     // messages are stored in PostgreSQL and still fire after a restart.
 #if (Saas)
     // Reminders are a plan feature (PlanFeatures.TodoReminders): without it, 402 Payment Required.
-    public static Task<ProblemDetails> BeforeAsync(ClaimsPrincipal user, Entitlements entitlements, CancellationToken cancellationToken)
+    public static Task<ProblemDetails> ValidateAsync(ClaimsPrincipal user, Entitlements entitlements, CancellationToken cancellationToken)
         => entitlements.RequireFeatureAsync(user.GetOrganisationId(), PlanFeatures.TodoReminders, cancellationToken);
 
     // Each reminder uses one of the plan's reminders for the month (PlanLimits.Reminders).
+    // Only the request's organisation's Todos are found.
     [Authorize]
     [WolverinePost("/api/todos/{id}/remind")]
     public static async Task<(Results<Accepted<TodoReminderScheduled>, NotFound, ProblemHttpResult>, OutgoingMessages)> Post(
-        Guid id, RemindTodo request, IQuerySession session, ClaimsPrincipal user, Entitlements entitlements, CancellationToken cancellationToken)
+        [Entity] Todo todo, RemindTodo request, ClaimsPrincipal user, Entitlements entitlements, CancellationToken cancellationToken)
     {
-        // Only the request's organisation's Todos are found.
-        var todo = await session.LoadAsync<Todo>(id, cancellationToken);
-        if (todo is null)
-#elif (Identity)
-    [Authorize]
-    [WolverinePost("/api/todos/{id}/remind")]
-    public static async Task<(Results<Accepted<TodoReminderScheduled>, NotFound>, OutgoingMessages)> Post(
-        Guid id, RemindTodo request, IQuerySession session, ClaimsPrincipal user, CancellationToken cancellationToken)
-    {
-        var todo = await session.LoadAsync<Todo>(id, cancellationToken);
-        if (todo is null || todo.OwnerId != user.GetUserId())
-#else
-    [WolverinePost("/api/todos/{id}/remind")]
-    public static async Task<(Results<Accepted<TodoReminderScheduled>, NotFound>, OutgoingMessages)> Post(
-        Guid id, RemindTodo request, IQuerySession session, CancellationToken cancellationToken)
-    {
-        var todo = await session.LoadAsync<Todo>(id, cancellationToken);
-        if (todo is null)
-#endif
-        {
-            return (TypedResults.NotFound(), []);
-        }
-
-#if (Saas)
         var organisationId = user.GetOrganisationId();
         if (!await entitlements.TryUseAsync(organisationId, PlanLimits.Reminders, 1, cancellationToken))
         {
             return (TypedResults.Problem(await entitlements.LimitReachedAsync(organisationId, PlanLimits.Reminders, cancellationToken)), []);
         }
 
+#elif (Identity)
+    [Authorize]
+    [WolverinePost("/api/todos/{id}/remind")]
+    public static (Results<Accepted<TodoReminderScheduled>, NotFound>, OutgoingMessages) Post(
+        [Entity] Todo todo, RemindTodo request, ClaimsPrincipal user)
+    {
+        if (todo.OwnerId != user.GetUserId())
+        {
+            return (TypedResults.NotFound(), []);
+        }
+
+#else
+    [WolverinePost("/api/todos/{id}/remind")]
+    public static (Results<Accepted<TodoReminderScheduled>, NotFound>, OutgoingMessages) Post([Entity] Todo todo, RemindTodo request)
+    {
 #endif
         var delay = TimeSpan.FromMinutes(request.Minutes);
         var messages = new OutgoingMessages();
@@ -82,15 +74,15 @@ public static class TodoReminderDueHandler
     // no longer includes reminders (it was downgraded); otherwise their open tabs show the reminder.
     // tenantId: the organisation the reminder was scheduled in; Wolverine keeps it on the message.
     public static async Task<OutgoingMessages> Handle(
-        TodoReminderDue message, IQuerySession session, IOrganisationStore organisations, Entitlements entitlements, TenantId tenantId, CancellationToken cancellationToken)
+        TodoReminderDue message, [Entity] Todo todo, IOrganisationStore organisations, Entitlements entitlements, TenantId tenantId, CancellationToken cancellationToken)
 #else
     // Runs when the reminder is due. Nothing happens if the Todo was completed or deleted in
     // the meantime; otherwise the owner's open tabs show the reminder.
-    public static async Task<OutgoingMessages> Handle(TodoReminderDue message, IQuerySession session, CancellationToken cancellationToken)
+    public static OutgoingMessages Handle(TodoReminderDue message, [Entity] Todo todo)
 #endif
     {
-        var todo = await session.LoadAsync<Todo>(message.TodoId, cancellationToken);
-        if (todo is null || todo.IsComplete)
+        // [Entity] loads the Todo named by TodoId, and skips the handler if it was deleted.
+        if (todo.IsComplete)
         {
             return [];
         }

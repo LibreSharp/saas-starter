@@ -27,7 +27,7 @@ public class SetSecretRequestValidator : AbstractValidator<SetSecretRequest>
 public static partial class SecretEndpoints
 {
     // Integrations are a plan feature (PlanFeatures.Integrations): without it, 402 Payment Required.
-    public static Task<ProblemDetails> BeforeAsync(ClaimsPrincipal user, Entitlements entitlements, CancellationToken cancellationToken)
+    public static Task<ProblemDetails> ValidateAsync(ClaimsPrincipal user, Entitlements entitlements, CancellationToken cancellationToken)
         => entitlements.RequireFeatureAsync(user.GetOrganisationId(), PlanFeatures.Integrations, cancellationToken);
     [Authorize]
     [WolverineGet("/api/organisation/secrets")]

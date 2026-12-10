@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
 using Wolverine;
 using Wolverine.Http;
+using Wolverine.Persistence;
 using Wolverine.Runtime.Handlers;
 
 namespace ApiHost.Features.Todos;
@@ -30,22 +31,20 @@ public static class TodoAttachmentEndpoints
 #endif
     [WolverinePost("/api/todos/{id}/attachments/uploads")]
     public static async Task<(Results<Ok<AttachmentUploadStarted>, NotFound, ValidationProblem>, OutgoingMessages)> StartUpload(
-        Guid id,
+        [Entity] Todo todo,
         StartAttachmentUpload request,
-        IQuerySession session,
         ClaimsPrincipal user,
         IFileStorage storage,
         AttachmentUploadTokens tokens,
         IOptions<AttachmentOptions> options,
         CancellationToken cancellationToken)
     {
-        var todo = await session.LoadAsync<Todo>(id, cancellationToken);
         if (!IsTheirs(todo, user))
         {
             return (TypedResults.NotFound(), []);
         }
 
-        if (TodoAttachmentFiles.Refusal(todo!.Attachments.Count, request.Size, options.Value) is { } refusal)
+        if (TodoAttachmentFiles.Refusal(todo.Attachments.Count, request.Size, options.Value) is { } refusal)
         {
             return (TodoAttachmentFiles.Refused(refusal), []);
         }
@@ -117,10 +116,9 @@ public static class TodoAttachmentEndpoints
 #endif
     [WolverineGet("/api/todos/{id}/attachments/{attachmentId}")]
     public static async Task<Results<Ok<AttachmentDownload>, NotFound>> Download(
-        Guid id, Guid attachmentId, IQuerySession session, ClaimsPrincipal user, IFileStorage storage, CancellationToken cancellationToken)
+        [Entity] Todo todo, Guid attachmentId, ClaimsPrincipal user, IFileStorage storage, CancellationToken cancellationToken)
     {
-        var todo = await session.LoadAsync<Todo>(id, cancellationToken);
-        var attachment = IsTheirs(todo, user) ? todo!.Attachments.FirstOrDefault(a => a.Id == attachmentId) : null;
+        var attachment = IsTheirs(todo, user) ? todo.Attachments.FirstOrDefault(a => a.Id == attachmentId) : null;
         if (attachment is null)
         {
             return TypedResults.NotFound();

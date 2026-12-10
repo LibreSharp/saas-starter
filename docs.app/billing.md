@@ -59,7 +59,7 @@ An endpoint checks before it runs, in a Wolverine `Before` method. If that metho
 problem, Wolverine stops there:
 
 ```csharp
-public static Task<ProblemDetails> BeforeAsync(ClaimsPrincipal user, Entitlements entitlements, CancellationToken cancellationToken)
+public static Task<ProblemDetails> ValidateAsync(ClaimsPrincipal user, Entitlements entitlements, CancellationToken cancellationToken)
     => entitlements.RequireFeatureAsync(user.GetOrganisationId(), PlanFeatures.TodoReminders, cancellationToken);
 ```
 

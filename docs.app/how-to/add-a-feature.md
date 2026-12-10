@@ -106,9 +106,13 @@ caller's, answer `404 Not Found`, as for something that doesn't exist, so nobody
 ids exist.
 <!--#endif -->
 
-The first value an endpoint returns is the response; any after it are messages to send. Wolverine
-saves the changes and the messages in one transaction, so a message is sent only if the change was
-saved, and is delivered even if the app stops straight afterwards.
+To work on one record, put `[Entity]` on the parameter: Wolverine loads it by the `{id}` route value,
+and answers `404 Not Found` if there is none.
+
+The first value an endpoint returns is the response; any after it are changes to store
+(`Insert<T>`, `Delete<T>`) and messages to send. Wolverine saves them in one transaction, so a
+message is sent only if the change was saved, and is delivered even if the app stops straight
+afterwards.
 
 Tutorial: step 4, *The endpoints*.
 

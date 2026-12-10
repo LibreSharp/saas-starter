@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Wolverine;
 using Wolverine.Http;
+using Wolverine.Persistence;
 using Wolverine.Runtime.Handlers;
 
 namespace ApiHost.Features.Todos;
@@ -30,17 +31,15 @@ public static class TodoAttachmentEndpoints
 #endif
     [WolverinePost("/api/todos/{id}/attachments/uploads")]
     public static async Task<(Results<Ok<AttachmentUploadStarted>, NotFound, ValidationProblem>, OutgoingMessages)> StartUpload(
-        Guid id,
+        [Entity] Todo todo,
         StartAttachmentUpload request,
-        AppDbContext db,
         ClaimsPrincipal user,
         IFileStorage storage,
         AttachmentUploadTokens tokens,
         IOptions<AttachmentOptions> options,
         CancellationToken cancellationToken)
     {
-        var todo = await FindAsync(db.Todos.AsNoTracking(), id, user, cancellationToken);
-        if (todo is null)
+        if (!IsTheirs(todo, user))
         {
             return (TypedResults.NotFound(), []);
         }
@@ -66,8 +65,8 @@ public static class TodoAttachmentEndpoints
     [WolverinePost("/api/todos/{id}/attachments")]
     public static async Task<(Results<Ok<TodoAttachment>, NotFound, ValidationProblem>, OutgoingMessages)> FinishUpload(
         Guid id,
+        [Entity] Todo todo,
         FinishAttachmentUpload request,
-        AppDbContext db,
         ClaimsPrincipal user,
         IFileStorage storage,
         AttachmentUploadTokens tokens,
@@ -81,8 +80,7 @@ public static class TodoAttachmentEndpoints
             return (TodoAttachmentFiles.Refused("The upload has expired. Upload the file again."), []);
         }
 
-        var todo = await FindAsync(db.Todos, id, user, cancellationToken);
-        if (todo is null)
+        if (!IsTheirs(todo, user))
         {
             return (TypedResults.NotFound(), []);
         }
@@ -117,10 +115,9 @@ public static class TodoAttachmentEndpoints
 #endif
     [WolverineGet("/api/todos/{id}/attachments/{attachmentId}")]
     public static async Task<Results<Ok<AttachmentDownload>, NotFound>> Download(
-        Guid id, Guid attachmentId, AppDbContext db, ClaimsPrincipal user, IFileStorage storage, CancellationToken cancellationToken)
+        [Entity] Todo todo, Guid attachmentId, ClaimsPrincipal user, IFileStorage storage, CancellationToken cancellationToken)
     {
-        var todo = await FindAsync(db.Todos.AsNoTracking(), id, user, cancellationToken);
-        var attachment = todo?.Attachments.FirstOrDefault(a => a.Id == attachmentId);
+        var attachment = IsTheirs(todo, user) ? todo.Attachments.FirstOrDefault(a => a.Id == attachmentId) : null;
         if (attachment is null)
         {
             return TypedResults.NotFound();
@@ -135,25 +132,22 @@ public static class TodoAttachmentEndpoints
     [Authorize]
 #endif
     [WolverineDelete("/api/todos/{id}/attachments/{attachmentId}")]
-    public static async Task<(Results<NoContent, NotFound>, OutgoingMessages)> Remove(
-        Guid id, Guid attachmentId, AppDbContext db, ClaimsPrincipal user, CancellationToken cancellationToken)
+    public static (Results<NoContent, NotFound>, OutgoingMessages) Remove([Entity] Todo todo, Guid attachmentId, ClaimsPrincipal user)
     {
-        var todo = await FindAsync(db.Todos, id, user, cancellationToken);
-        var attachment = todo?.Attachments.FirstOrDefault(a => a.Id == attachmentId);
+        var attachment = IsTheirs(todo, user) ? todo.Attachments.FirstOrDefault(a => a.Id == attachmentId) : null;
         if (attachment is null)
         {
             return (TypedResults.NotFound(), []);
         }
 
-        todo!.Attachments.Remove(attachment);
-        return (TypedResults.NoContent(), [new DeleteAttachmentIfUnused(id, attachmentId, attachment.Key), Changed(todo, user)]);
+        todo.Attachments.Remove(attachment);
+        return (TypedResults.NoContent(), [new DeleteAttachmentIfUnused(todo.Id, attachmentId, attachment.Key), Changed(todo, user)]);
     }
 #if (Saas)
 
     // The DbContext only sees the request's organisation, so another organisation's Todo isn't
     // found at all.
-    private static Task<Todo?> FindAsync(IQueryable<Todo> todos, Guid id, ClaimsPrincipal user, CancellationToken cancellationToken)
-        => todos.FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+    private static bool IsTheirs(Todo todo, ClaimsPrincipal user) => true;
 
     private static string Folder(Todo todo, ClaimsPrincipal user) => $"organisations/{user.GetOrganisationId()}/todos/{todo.Id}";
 
@@ -161,11 +155,7 @@ public static class TodoAttachmentEndpoints
 #elif (Identity)
 
     // Another user's Todo is reported as missing, so ids can't be probed for existence.
-    private static Task<Todo?> FindAsync(IQueryable<Todo> todos, Guid id, ClaimsPrincipal user, CancellationToken cancellationToken)
-    {
-        var userId = user.GetUserId();
-        return todos.FirstOrDefaultAsync(t => t.Id == id && t.OwnerId == userId, cancellationToken);
-    }
+    private static bool IsTheirs(Todo todo, ClaimsPrincipal user) => todo.OwnerId == user.GetUserId();
 
     // Under users/{id}/, so the files go when the account is deleted.
     private static string Folder(Todo todo, ClaimsPrincipal user) => $"{PictureFiles.UserFolder(todo.OwnerId)}/todos/{todo.Id}";
@@ -173,8 +163,7 @@ public static class TodoAttachmentEndpoints
     private static object Changed(Todo todo, ClaimsPrincipal user) => TodoNotifications.Changed(todo.Id, todo.OwnerId);
 #else
 
-    private static Task<Todo?> FindAsync(IQueryable<Todo> todos, Guid id, ClaimsPrincipal user, CancellationToken cancellationToken)
-        => todos.FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+    private static bool IsTheirs(Todo todo, ClaimsPrincipal user) => true;
 
     private static string Folder(Todo todo, ClaimsPrincipal user) => $"todos/{todo.Id}";
 

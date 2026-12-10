@@ -34,7 +34,7 @@ public class AppFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _postgres = new PostgreSqlBuilder("postgres:18-alpine").Build();
+        _postgres = new PostgreSqlBuilder("postgres:19-alpine").Build();
         await _postgres.StartAsync();
 
         // Failed file deletions are retried within a test, not a minute later in someone else's.

@@ -47,7 +47,7 @@ dotnet build MyApp.slnx -warnaserror
 # The client's API types come from the running API's OpenAPI document (npm run gen:api).
 # PostgreSQL as docker-compose.yml runs it (with plain Docker, which doesn't need Compose).
 docker run -d --rm --name tutorial-check-postgres -p 5432:5432 -e POSTGRES_USER=postgres \
-  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=myapp postgres:18-alpine > /dev/null
+  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=myapp postgres:19-alpine > /dev/null
 until docker exec tutorial-check-postgres pg_isready -U postgres -d myapp > /dev/null 2>&1; do sleep 1; done
 ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/MyApp --no-build > "$work/api.log" 2>&1 &
 api_pid=$!

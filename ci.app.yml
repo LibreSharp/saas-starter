@@ -28,7 +28,7 @@ jobs:
     # Testcontainers).
     services:
       postgres:
-        image: postgres:18-alpine
+        image: postgres:19-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -43,7 +43,7 @@ jobs:
 #if (Identity)
       # Catches the published app's emails, which the end-to-end tests read (confirmation links).
       mailpit:
-        image: axllent/mailpit:v1.34.0
+        image: axllent/mailpit:v1.34.1
         ports:
           - 1025:1025
           - 8025:8025
@@ -141,7 +141,7 @@ jobs:
 
       - name: Upload end-to-end traces
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-traces
           path: tests/e2e/test-results/

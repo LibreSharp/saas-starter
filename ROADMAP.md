@@ -1030,6 +1030,9 @@ Found while building Hairy Notes, the template's test app (each needed for real,
 - [ ] **Starter legal pages in the upgrade guide:** an app that had written its own `/terms` and
       `/privacy` (Hairy Notes) gets add/add conflicts, and `routes.ts` and `pages.ts` merge without
       a conflict into duplicate routes, which only fails at build. Tell upgraders to look for it.
+- [ ] **PostgreSQL 19 in the next upgrade guide:** a database volume made by 18 stops 19's
+      container at startup (development, Aspire and `deploy/`). Point upgraders to
+      `deploy/README.md`, "A new PostgreSQL major version", before they apply the update.
 
 Not for the template, though several of the apps share them:
 

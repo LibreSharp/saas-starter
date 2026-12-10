@@ -60,7 +60,7 @@ else
 fi
 
 docker run -d --rm --name upgrade-check-postgres -p 5432:5432 -e POSTGRES_USER=postgres \
-  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=myapp postgres:18-alpine > /dev/null
+  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=myapp postgres:19-alpine > /dev/null
 until docker exec upgrade-check-postgres pg_isready -U postgres -d myapp > /dev/null 2>&1; do sleep 1; done
 
 api="http://localhost:5133"

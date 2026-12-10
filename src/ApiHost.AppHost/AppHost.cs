@@ -9,8 +9,11 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 // PostgreSQL with its data in a volume, so it survives restarts. The password is fixed because
 // the data outlives it: a new password on every run couldn't open the old data. Development only.
+// The image tags here and for Mailpit match docker-compose.yml's (Aspire's defaults can be older);
+// Dependabot doesn't update these.
 var postgresPassword = builder.AddParameter("postgres-password", "postgres", secret: true);
 var postgres = builder.AddPostgres("postgres", password: postgresPassword)
+    .WithImageTag("19-alpine")
     .WithDataVolume()
     .WithLifetime(ContainerLifetime.Persistent);
 #if (IsMarten)
@@ -21,7 +24,8 @@ var database = postgres.AddDatabase("Postgres", databaseName: "apihost");
 #if (Identity)
 
 // Catches every email the app sends; open it from the dashboard.
-var mailpit = builder.AddMailPit("mailpit");
+var mailpit = builder.AddMailPit("mailpit")
+    .WithImageTag("v1.34.1");
 var smtp = mailpit.GetEndpoint("smtp");
 #endif
 

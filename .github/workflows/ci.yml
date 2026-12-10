@@ -166,7 +166,7 @@ jobs:
     # Database for the published app in the "Publish and run" step (the tests use Testcontainers).
     services:
       postgres:
-        image: postgres:18-alpine
+        image: postgres:19-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -180,7 +180,7 @@ jobs:
           --health-retries 10
       # Catches the published app's emails, which the end-to-end tests read (confirmation links).
       mailpit:
-        image: axllent/mailpit:v1.34.0
+        image: axllent/mailpit:v1.34.1
         ports:
           - 1025:1025
           - 8025:8025

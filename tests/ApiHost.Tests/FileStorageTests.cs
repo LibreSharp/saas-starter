@@ -362,7 +362,7 @@ public sealed class SeaweedFsFixture : IAsyncLifetime
     private const string SecretKey = "test-secret-key";
     private const string Bucket = "files";
 
-    private readonly IContainer _container = new ContainerBuilder("chrislusf/seaweedfs:4.55")
+    private readonly IContainer _container = new ContainerBuilder("chrislusf/seaweedfs:4.56")
         .WithCommand("mini", "-dir=/data")
         .WithEnvironment("AWS_ACCESS_KEY_ID", AccessKey)
         .WithEnvironment("AWS_SECRET_ACCESS_KEY", SecretKey)

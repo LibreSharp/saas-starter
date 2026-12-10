@@ -17,7 +17,7 @@ services:
   # Catches every email the app sends in Development (see Email:Smtp in
   # appsettings.Development.json); read them at http://localhost:8025.
   mailpit:
-    image: axllent/mailpit:v1.34.0
+    image: axllent/mailpit:v1.34.1
     ports:
       - "8025:8025"   # web interface
       - "1025:1025"   # SMTP

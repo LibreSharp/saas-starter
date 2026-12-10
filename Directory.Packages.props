@@ -23,7 +23,7 @@
   <!-- A free code analyzer (MIT) applied to every project: it flags likely bugs, performance
        and API-usage issues as build warnings. Tune or silence rules in .editorconfig. -->
   <ItemGroup>
-    <GlobalPackageReference Include="Meziantou.Analyzer" Version="3.0.344" />
+    <GlobalPackageReference Include="Meziantou.Analyzer" Version="3.0.350" />
   </ItemGroup>
 
   <!-- The app (src/ApiHost) -->

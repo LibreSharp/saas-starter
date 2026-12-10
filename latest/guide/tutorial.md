@@ -338,8 +338,12 @@ An endpoint is a static method with a route attribute. Wolverine passes in what 
 for: the request body, services such as the database session, the signed-in user, and route values
 such as `{id}`.
 
-What an endpoint returns matters too. The first value is the response; anything after it is a
-message to send. Wolverine saves the changes and the messages **in one database transaction** (the
+What an endpoint returns matters too. The first value is the response. After it come changes to
+store (`Insert<Contact>`, `Delete<Contact>`) and messages to send, so the method decides what
+happens and Wolverine does it. `[Entity]` works the other way round: Wolverine loads the contact
+named by `{id}` before the method runs, and answers `404 Not Found` if there is none.
+
+Wolverine saves the changes and the messages **in one database transaction** (the
 transactional outbox): if saving fails, no message is sent, and once it succeeds, the messages are
 delivered even if the app stops straight afterwards. That's why `Add` returns `ContactAdded`
 rather than doing the follow-up work itself.
@@ -369,6 +373,7 @@ using Marten;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine;
 using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace ApiHost.Features.Contacts;
 
@@ -376,13 +381,12 @@ public static class ContactEndpoints
 {
     [Authorize]
     [WolverinePost("/api/contacts")]
-    public static (ContactCreationResponse, ContactAdded) Add(AddContact request, IDocumentSession session)
+    public static (ContactCreationResponse, Insert<Contact>, ContactAdded) Add(AddContact request)
     {
         var contact = new Contact { Id = Guid.CreateVersion7(), Name = request.Name, Email = request.Email };
 
-        // Saved when the endpoint returns, in the same transaction as ContactAdded.
-        session.Store(contact);
-        return (new ContactCreationResponse(contact.Id), new ContactAdded(contact.Id));
+        // Wolverine inserts the contact, in the same transaction as it saves ContactAdded.
+        return (new ContactCreationResponse(contact.Id), new Insert<Contact>(contact), new ContactAdded(contact.Id));
     }
 
     [Authorize]
@@ -392,17 +396,8 @@ public static class ContactEndpoints
 
     [Authorize]
     [WolverineDelete("/api/contacts/{id}")]
-    public static async Task<(IResult, OutgoingMessages)> Delete(Guid id, IDocumentSession session, ClaimsPrincipal user, CancellationToken cancellationToken)
-    {
-        var contact = await session.LoadAsync<Contact>(id, cancellationToken);
-        if (contact is null)
-        {
-            return (Results.NotFound(), []);
-        }
-
-        session.Delete(contact);
-        return (Results.NoContent(), [ContactNotifications.Changed(contact.Id, user.GetOrganisationId().ToString())]);
-    }
+    public static (IResult, Delete<Contact>, OutgoingMessages) Delete([Entity] Contact contact, ClaimsPrincipal user)
+        => (Results.NoContent(), new Delete<Contact>(contact), [ContactNotifications.Changed(contact.Id, user.GetOrganisationId().ToString())]);
 }
 ```
 
@@ -413,6 +408,7 @@ using Marten;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine;
 using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace ApiHost.Features.Contacts;
 
@@ -420,13 +416,12 @@ public static class ContactEndpoints
 {
     [Authorize]
     [WolverinePost("/api/contacts")]
-    public static (ContactCreationResponse, ContactAdded) Add(AddContact request, IDocumentSession session, ClaimsPrincipal user)
+    public static (ContactCreationResponse, Insert<Contact>, ContactAdded) Add(AddContact request, ClaimsPrincipal user)
     {
         var contact = new Contact { Id = Guid.CreateVersion7(), OwnerId = user.GetUserId(), Name = request.Name, Email = request.Email };
 
-        // Saved when the endpoint returns, in the same transaction as ContactAdded.
-        session.Store(contact);
-        return (new ContactCreationResponse(contact.Id), new ContactAdded(contact.Id, contact.OwnerId));
+        // Wolverine inserts the contact, in the same transaction as it saves ContactAdded.
+        return (new ContactCreationResponse(contact.Id), new Insert<Contact>(contact), new ContactAdded(contact.Id, contact.OwnerId));
     }
 
     [Authorize]
@@ -439,16 +434,15 @@ public static class ContactEndpoints
 
     [Authorize]
     [WolverineDelete("/api/contacts/{id}")]
-    public static async Task<(IResult, OutgoingMessages)> Delete(Guid id, IDocumentSession session, ClaimsPrincipal user, CancellationToken cancellationToken)
+    public static (IResult, Delete<Contact>?, OutgoingMessages) Delete([Entity] Contact contact, ClaimsPrincipal user)
     {
-        var contact = await session.LoadAsync<Contact>(id, cancellationToken);
-        if (contact is null || contact.OwnerId != user.GetUserId())
+        // Someone else's contact: nothing to delete, and the same answer as for a missing one.
+        if (contact.OwnerId != user.GetUserId())
         {
-            return (Results.NotFound(), []);
+            return (Results.NotFound(), null, []);
         }
 
-        session.Delete(contact);
-        return (Results.NoContent(), [ContactNotifications.Changed(contact.Id, contact.OwnerId)]);
+        return (Results.NoContent(), new Delete<Contact>(contact), [ContactNotifications.Changed(contact.Id, contact.OwnerId)]);
     }
 }
 ```
@@ -457,19 +451,19 @@ public static class ContactEndpoints
 using Marten;
 using Wolverine;
 using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace ApiHost.Features.Contacts;
 
 public static class ContactEndpoints
 {
     [WolverinePost("/api/contacts")]
-    public static (ContactCreationResponse, ContactAdded) Add(AddContact request, IDocumentSession session)
+    public static (ContactCreationResponse, Insert<Contact>, ContactAdded) Add(AddContact request)
     {
         var contact = new Contact { Id = Guid.CreateVersion7(), Name = request.Name, Email = request.Email };
 
-        // Saved when the endpoint returns, in the same transaction as ContactAdded.
-        session.Store(contact);
-        return (new ContactCreationResponse(contact.Id), new ContactAdded(contact.Id));
+        // Wolverine inserts the contact, in the same transaction as it saves ContactAdded.
+        return (new ContactCreationResponse(contact.Id), new Insert<Contact>(contact), new ContactAdded(contact.Id));
     }
 
     [WolverineGet("/api/contacts")]
@@ -477,17 +471,8 @@ public static class ContactEndpoints
         => session.Query<Contact>().OrderBy(c => c.Name).ToListAsync(cancellationToken);
 
     [WolverineDelete("/api/contacts/{id}")]
-    public static async Task<(IResult, OutgoingMessages)> Delete(Guid id, IDocumentSession session, CancellationToken cancellationToken)
-    {
-        var contact = await session.LoadAsync<Contact>(id, cancellationToken);
-        if (contact is null)
-        {
-            return (Results.NotFound(), []);
-        }
-
-        session.Delete(contact);
-        return (Results.NoContent(), [ContactNotifications.Changed(contact.Id)]);
-    }
+    public static (IResult, Delete<Contact>, OutgoingMessages) Delete([Entity] Contact contact)
+        => (Results.NoContent(), new Delete<Contact>(contact), [ContactNotifications.Changed(contact.Id)]);
 }
 ```
 
@@ -507,6 +492,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Wolverine;
 using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace ApiHost.Features.Contacts;
 
@@ -514,13 +500,12 @@ public static class ContactEndpoints
 {
     [Authorize]
     [WolverinePost("/api/contacts")]
-    public static (ContactCreationResponse, ContactAdded) Add(AddContact request, AppDbContext db)
+    public static (ContactCreationResponse, Insert<Contact>, ContactAdded) Add(AddContact request)
     {
         var contact = new Contact { Id = Guid.CreateVersion7(), Name = request.Name, Email = request.Email };
 
-        // Saved when the endpoint returns, in the same transaction as ContactAdded.
-        db.Contacts.Add(contact);
-        return (new ContactCreationResponse(contact.Id), new ContactAdded(contact.Id));
+        // Wolverine inserts the contact, in the same transaction as it saves ContactAdded.
+        return (new ContactCreationResponse(contact.Id), new Insert<Contact>(contact), new ContactAdded(contact.Id));
     }
 
     [Authorize]
@@ -530,17 +515,8 @@ public static class ContactEndpoints
 
     [Authorize]
     [WolverineDelete("/api/contacts/{id}")]
-    public static async Task<(IResult, OutgoingMessages)> Delete(Guid id, AppDbContext db, ClaimsPrincipal user, CancellationToken cancellationToken)
-    {
-        var contact = await db.Contacts.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
-        if (contact is null)
-        {
-            return (Results.NotFound(), []);
-        }
-
-        db.Contacts.Remove(contact);
-        return (Results.NoContent(), [ContactNotifications.Changed(contact.Id, user.GetOrganisationId().ToString())]);
-    }
+    public static (IResult, Delete<Contact>, OutgoingMessages) Delete([Entity] Contact contact, ClaimsPrincipal user)
+        => (Results.NoContent(), new Delete<Contact>(contact), [ContactNotifications.Changed(contact.Id, user.GetOrganisationId().ToString())]);
 }
 ```
 
@@ -552,6 +528,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Wolverine;
 using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace ApiHost.Features.Contacts;
 
@@ -559,13 +536,12 @@ public static class ContactEndpoints
 {
     [Authorize]
     [WolverinePost("/api/contacts")]
-    public static (ContactCreationResponse, ContactAdded) Add(AddContact request, AppDbContext db, ClaimsPrincipal user)
+    public static (ContactCreationResponse, Insert<Contact>, ContactAdded) Add(AddContact request, ClaimsPrincipal user)
     {
         var contact = new Contact { Id = Guid.CreateVersion7(), OwnerId = user.GetUserId(), Name = request.Name, Email = request.Email };
 
-        // Saved when the endpoint returns, in the same transaction as ContactAdded.
-        db.Contacts.Add(contact);
-        return (new ContactCreationResponse(contact.Id), new ContactAdded(contact.Id, contact.OwnerId));
+        // Wolverine inserts the contact, in the same transaction as it saves ContactAdded.
+        return (new ContactCreationResponse(contact.Id), new Insert<Contact>(contact), new ContactAdded(contact.Id, contact.OwnerId));
     }
 
     [Authorize]
@@ -578,16 +554,15 @@ public static class ContactEndpoints
 
     [Authorize]
     [WolverineDelete("/api/contacts/{id}")]
-    public static async Task<(IResult, OutgoingMessages)> Delete(Guid id, AppDbContext db, ClaimsPrincipal user, CancellationToken cancellationToken)
+    public static (IResult, Delete<Contact>?, OutgoingMessages) Delete([Entity] Contact contact, ClaimsPrincipal user)
     {
-        var contact = await db.Contacts.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
-        if (contact is null || contact.OwnerId != user.GetUserId())
+        // Someone else's contact: nothing to delete, and the same answer as for a missing one.
+        if (contact.OwnerId != user.GetUserId())
         {
-            return (Results.NotFound(), []);
+            return (Results.NotFound(), null, []);
         }
 
-        db.Contacts.Remove(contact);
-        return (Results.NoContent(), [ContactNotifications.Changed(contact.Id, contact.OwnerId)]);
+        return (Results.NoContent(), new Delete<Contact>(contact), [ContactNotifications.Changed(contact.Id, contact.OwnerId)]);
     }
 }
 ```
@@ -597,19 +572,19 @@ using ApiHost.Data.EfCore;
 using Microsoft.EntityFrameworkCore;
 using Wolverine;
 using Wolverine.Http;
+using Wolverine.Persistence;
 
 namespace ApiHost.Features.Contacts;
 
 public static class ContactEndpoints
 {
     [WolverinePost("/api/contacts")]
-    public static (ContactCreationResponse, ContactAdded) Add(AddContact request, AppDbContext db)
+    public static (ContactCreationResponse, Insert<Contact>, ContactAdded) Add(AddContact request)
     {
         var contact = new Contact { Id = Guid.CreateVersion7(), Name = request.Name, Email = request.Email };
 
-        // Saved when the endpoint returns, in the same transaction as ContactAdded.
-        db.Contacts.Add(contact);
-        return (new ContactCreationResponse(contact.Id), new ContactAdded(contact.Id));
+        // Wolverine inserts the contact, in the same transaction as it saves ContactAdded.
+        return (new ContactCreationResponse(contact.Id), new Insert<Contact>(contact), new ContactAdded(contact.Id));
     }
 
     [WolverineGet("/api/contacts")]
@@ -617,17 +592,8 @@ public static class ContactEndpoints
         => await db.Contacts.AsNoTracking().OrderBy(c => c.Name).ToListAsync(cancellationToken);
 
     [WolverineDelete("/api/contacts/{id}")]
-    public static async Task<(IResult, OutgoingMessages)> Delete(Guid id, AppDbContext db, CancellationToken cancellationToken)
-    {
-        var contact = await db.Contacts.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
-        if (contact is null)
-        {
-            return (Results.NotFound(), []);
-        }
-
-        db.Contacts.Remove(contact);
-        return (Results.NoContent(), [ContactNotifications.Changed(contact.Id)]);
-    }
+    public static (IResult, Delete<Contact>, OutgoingMessages) Delete([Entity] Contact contact)
+        => (Results.NoContent(), new Delete<Contact>(contact), [ContactNotifications.Changed(contact.Id)]);
 }
 ```
 

@@ -41,6 +41,9 @@ that file.
 |---|---|
 | Endpoints | A static class with `[WolverineGet]`, `[WolverinePost]`, ... methods, in `Features/<Name>/` |
 | Request validation | An `AbstractValidator<TRequest>` next to the request record: it runs before the endpoint |
+| A rule that needs a service (a plan limit, a lookup) | A `Validate` or `ValidateAsync` method on the endpoint class, returning `ProblemDetails`: it runs before the endpoint and stops there when it returns a problem (`Features/Todos/CreateTodoEndpoint.*.cs`) |
+| Loading one record by its id | `[Entity]` on the parameter: Wolverine loads it by the `{id}` route value and answers 404 if it's missing. Whose it is, the endpoint still has to check, unless it's an organisation's tenanted data (`Features/Todos/CompleteTodoEndpoint.*.cs`) |
+| Saving or deleting a record | Return `Insert<T>`, `Update<T>` or `Delete<T>` (`Wolverine.Persistence`) from the endpoint; Wolverine applies it in the request's transaction |
 | Background work and events | Return a message from an endpoint (it goes through the outbox), and handle it in a class whose name ends in `Handler` |
 | Scheduled work | `OutgoingMessages.Delay(message, delay)`, returned from the endpoint (`Features/Todos/RemindTodoEndpoint.*.cs`) |
 |  Stored data | A document class, with `opts.Schema.For<T>()` in `Data/Marten/MartenPersistence.cs` for its indexes; Marten creates the table |
@@ -85,6 +88,7 @@ that file.
 
 | To add | Where |
 |---|---|
+| Your icon | Replace `favicon.svg`, `favicon.ico` (16 to 48 px) and `apple-touch-icon.png` (180 px, square) in `src/Client/public/`: they're placeholders |
 | A page | A route in `src/Client/src/routes.ts` and its path in `pages.ts` (`index: true` makes it public and pre-rendered; a test checks the two match) |
 | API calls | Hooks in the feature's `...Queries.ts`, with the typed client (`lib/api/client.ts`). After changing the API, regenerate the types with `npm run gen:api` |
 | A public guide or blog post | A Markdown file in `src/Client/content/how-to/` or `blog/`; see [Add how-to pages and a blog](./how-to/add-content-pages.md) |

@@ -147,7 +147,7 @@ mode, or the choice in the footer (or, signed in, in Settings).
   **pricing page** is pre-rendered from it.
 * **A reverse trial:** new organisations get the top plan for 14 days, then the free plan.
 * **Entitlements:** one check for "can this organisation use feature X?" and "how much of limit
-  Y is left?", in Wolverine `Before` methods (402 Payment Required) and in the client to show or
+  Y is left?", in Wolverine `Validate` methods (402 Payment Required) and in the client to show or
   hide features and upgrade prompts. Features are feature flags
   ([Microsoft.FeatureManagement](https://github.com/microsoft/FeatureManagement-Dotnet), MIT).
   Limits count what exists (open Todos, members) or use per billing period (reminders a month),

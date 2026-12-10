@@ -6,6 +6,7 @@ url: /saas-starter/latest/releases.md
 
 Each version's changes, and what to know when updating an app to it. See [Upgrading](../upgrading/) for how.
 
+* [v0.13.0](./v0.13.0.md)
 * [v0.12.0](./v0.12.0.md)
 * [v0.11.0](./v0.11.0.md)
 * [v0.10.1](./v0.10.1.md)

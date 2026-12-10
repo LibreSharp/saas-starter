@@ -87,6 +87,14 @@ in `IntegrationsSetup` (`.WithTools<T>()`). Call `Caller.MustWrite()` first if t
 anything. Open a session or DbContext for the key's organisation, as `TodoTools` does: the MCP SDK
 runs tools outside Wolverine's endpoint pipeline.
 
+**What AI assistants did:** every tool call is recorded (`Integrations/Mcp/McpToolCall.cs`, a
+filter on the MCP server): the person, the key or connected app it came through, the tool, its
+arguments, whether it worked and how long it took. Owners and admins see it on the Integrations
+page (`GET /api/organisation/ai-activity`), and it stays readable when integrations are turned
+off. Calls are kept `Mcp:ToolCallDays` (90) and removed as new ones are recorded. A new tool is
+logged without any change; if one takes arguments that shouldn't be stored (a password, a whole
+document), leave them out of its arguments or cut them in `McpToolCallLogging`.
+
 ### Signing in an assistant, without an API key
 
 An assistant that supports connectors (Claude, ChatGPT) is added by its **address** alone,
@@ -131,7 +139,7 @@ nothing for assistants.
 * Redirect addresses must be `https`, `http` on `localhost`, or an app's own scheme, and are matched exactly
   (any port on `localhost`).
 
-Not yet: Client ID Metadata Documents, and a log of each tool call.
+Not yet: Client ID Metadata Documents.
 
 ## Outgoing webhooks
 
@@ -197,6 +205,6 @@ this for Stripe.
 
 ## Data and deletion
 
-An organisation's keys, webhooks, deliveries and secrets are deleted with it, and its owners'
-data download (the organisation page) lists its keys, webhooks and secrets without the keys,
-signing secrets or values.
+An organisation's keys, webhooks, deliveries, secrets and AI assistants' tool calls are deleted
+with it, and its owners' data download (the organisation page) lists its keys, webhooks and secrets
+without the keys, signing secrets or values.

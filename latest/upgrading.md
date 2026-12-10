@@ -72,7 +72,8 @@ cd src/Client && npm install && npm run gen:api && npm run lint && npm test
 * **Regenerate the API client** (`npm run gen:api`, with the API running) rather than resolving
   conflicts in `src/Client/src/lib/api/schema.d.ts` by hand: it's generated from your API.
 * **EF Core:** if you added migrations of your own, `AppDbContextModelSnapshot.cs` will conflict.
-  Keep both sides' entities, then check that the snapshot matches the model:
+  Keep both sides' entities, and of the two `LastMigrationId` lines only the newer one (the later
+  date in its name). Then check that the snapshot matches the model:
   `dotnet ef migrations has-pending-model-changes --project src/MyApp`. The template's new
   migrations are applied at startup, like yours.
 * **Marten** updates its tables itself when the app starts, in every environment: there's nothing
@@ -85,6 +86,8 @@ cd src/Client && npm install && npm run gen:api && npm run lint && npm test
 What a version number promises, and what counts as a breaking change, is in
 [Versioning](./versioning.md).
 
+* [To v0.13.0](./v0.13.0.md): a log of AI assistants' tool calls, and Wolverine's shorter handler
+  style in the Todo feature.
 * [To v0.12.0](./v0.12.0.md): AI assistants sign in to `/mcp` without an API key, and switches to
   turn integrations off.
 * [To v0.11.0](./v0.11.0.md): translations, public content pages, and a language and time zone

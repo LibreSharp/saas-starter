@@ -5990,6 +5990,13 @@ UPDATE_PLANS=1 dotnet test --filter the_plans_on_offer
   `UnconnectedLifetimeHours` and `PruneIntervalMinutes`. The defaults suit most apps; see
   [Integrations](../guide/integrations.md).
 
+## Packages
+
+The .NET packages move to 11.0.1 for two security advisories, and `Directory.Packages.props` turns on
+`CentralPackageTransitivePinningEnabled` with a "Security pins" group. If you added packages of your
+own, check that `dotnet restore` reports no `NU1109` downgrade errors. Make sure the servers or
+container images you deploy to run the 11.0.1 runtime as well.
+
 ## Code that changed
 
 * **`EfCoreRefreshTokenStore` and `MartenRefreshTokenStore`** take an
@@ -6335,6 +6342,10 @@ The sign-in was reviewed before release, and these are part of it:
   connections.
 * The consent page says the app's name isn't verified, and shows where the person will be sent back
   to.
+* **.NET 11.0.1 packages,** for two denial-of-service advisories (GHSA-jhxf-6qff-p2jg in CBOR and
+  cryptography, GHSA-47j5-f64q-w7xc in ASP.NET Core Identity). `Directory.Packages.props` now pins
+  versions transitively too, so its new "Security pins" can hold packages that a dependency still
+  asks for at a vulnerable version. Deploy on the 11.0.1 runtime as well.
 
 ## Changes to know about
 

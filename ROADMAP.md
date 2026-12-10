@@ -238,6 +238,9 @@ without being rewritten. Nothing new goes in; fixes only.
       the old way kept working for one version where that's possible.
 - [ ] **Housekeeping:** the `LibreSharp.` package ID prefix reserved on nuget.org, and
       `dotnet new search saas-starter` finding the template.
+      Search: done, checked 10 December 2026 with a clean `DOTNET_CLI_HOME` (on a machine that
+      already has the package installed it reports no match). Prefix: not reserved yet; apply by
+      email to account@nuget.org, and tick this when nuget.org shows the package as verified.
 
 Not for 1.0: a native mobile app (see "Decisions"), and the building blocks under "Wanted by
 apps" other than translations, public content pages and the MCP server. They don't change what
@@ -1007,6 +1010,26 @@ Found while building Hairy Notes, the template's test app (each needed for real,
       closing call to action, and the pricing page linked. Also stop saying "Start your free
       trial" whenever `/pricing` exists: say it only when `trialDays` is above zero (an app with a
       free plan says "Get started"; Hairy Notes, always free for people, needed its own wording).
+- [ ] **Publish v0.11.0, or stop sending people to it:** it isn't on nuget.org (its release workflow
+      failed), so `upgrade-patch.sh 0.11.0`, the first command of the v0.11.0 guide, fails. Hairy
+      Notes upgraded from 0.10.1 straight to 0.12.0 instead. Say so in the upgrading pages, and
+      have the upgrade check look for the previous version on nuget.org.
+- [ ] **`upgrade-patch.sh` should give `git apply -3` the originals:** on an app's second upgrade, a
+      file merged by hand in the first has no original blob in its history, and one such file stops
+      the whole patch (Hairy Notes: `PageMeta.tsx` and `root.tsx`). One line fixes it, tested in
+      Hairy Notes: after committing the old version, run `git fetch -q --no-tags "$work/repo" HEAD`
+      in the app. Make `check-upgrade.sh` upgrade twice to cover it. A direct jump from 0.10.1 to
+      0.13.0 in a fresh clone fails the same way (four files) and works with the line added, giving
+      the same code as going through 0.12.0.
+- [ ] **The upgrading guide's fallback can't run:** `git apply -3 --reject` stops with "options
+      '--reject' and '--3way' cannot be used together" (git 2.56). Hairy Notes needed it above.
+- [ ] **Content page tests that don't need the example pages:** the v0.11.0 guide says to replace or
+      delete them, but `ContentPages.test.tsx` and `tests/e2e/specs/seo.spec.ts` expect
+      `blog/hello` and `how-to/getting-started`, so both then fail. Hairy Notes gave the unit test
+      two pages of its own with `vi.mock('../../lib/content')`.
+- [ ] **Starter legal pages in the upgrade guide:** an app that had written its own `/terms` and
+      `/privacy` (Hairy Notes) gets add/add conflicts, and `routes.ts` and `pages.ts` merge without
+      a conflict into duplicate routes, which only fails at build. Tell upgraders to look for it.
 
 Not for the template, though several of the apps share them:
 

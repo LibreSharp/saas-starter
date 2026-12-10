@@ -22,7 +22,9 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta charSet="UTF-8" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <link rel="icon" href="/favicon.ico" sizes="32x32" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         {/* Each page sets its own <title> (components/PageMeta.tsx). The description and link
             preview are in `meta` below. */}
         <meta name="theme-color" content="#4f46e5" />

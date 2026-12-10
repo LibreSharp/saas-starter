@@ -79,6 +79,7 @@ that file.
 
 | To add | Where |
 |---|---|
+| Your icon | Replace `favicon.svg`, `favicon.ico` (16 to 48 px) and `apple-touch-icon.png` (180 px, square) in `src/Client/public/`: they're placeholders |
 | A page | A route in `src/Client/src/routes.ts` and its path in `pages.ts` (`index: true` makes it public and pre-rendered; a test checks the two match) |
 | API calls | Hooks in the feature's `...Queries.ts`, with the typed client (`lib/api/client.ts`). After changing the API, regenerate the types with `npm run gen:api` |
 | A public guide or blog post | A Markdown file in `src/Client/content/how-to/` or `blog/`; see [Add how-to pages and a blog](how-to/add-content-pages.md) |

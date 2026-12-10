@@ -17,7 +17,13 @@ export default withMermaid(defineConfig({
   srcDir: 'src',
   cleanUrls: true,
   ignoreDeadLinks: 'localhostLinks',
-  head: [['meta', { name: 'docsearch:version', content: version }]],
+  // Files in head aren't rewritten for `base` (each version's docs have their own folder).
+  head: [
+    ['meta', { name: 'docsearch:version', content: version }],
+    ['link', { rel: 'icon', href: `${process.env.DOCS_BASE ?? '/'}favicon.ico`, sizes: '32x32' }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${process.env.DOCS_BASE ?? '/'}favicon.svg` }],
+    ['link', { rel: 'apple-touch-icon', href: `${process.env.DOCS_BASE ?? '/'}apple-touch-icon.png` }],
+  ],
   // llms.txt and llms-full.txt: the docs as plain Markdown, for AI coding assistants
   // (https://llmstxt.org/). Every page also has a .md copy next to it.
   vite: { plugins: [llmstxt()] },

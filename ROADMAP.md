@@ -201,7 +201,7 @@ upgrade to v0.11.0 first and then write its tools on it.
             the shape of results, added to "what counts as breaking" in `versioning.md`, and a
             test that fails when a tool's name or arguments change.
 
-### v0.13.0: Wolverine's preferred handler style
+### v0.13.0: Wolverine's preferred handler style (released 10 December 2026)
 
 Works on the current WolverineFx 6, so it doesn't wait for the next majors. Also in it: the MCP
 tool-call log (under v0.12.0).

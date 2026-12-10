@@ -14,12 +14,12 @@ behind: each step is smaller, and its guide applies.
 
 ## 2. Make a patch for your app
 
-[`upgrade-patch.sh`](https://libresharp.github.io/saas-starter/latest/upgrade-patch.sh) generates your app twice, at the version you have and the
+[`upgrade-patch.sh`](https://www.libresharp.org/saas-starter/latest/upgrade-patch.sh) generates your app twice, at the version you have and the
 one you want, with your app's name and the options you chose, and writes the difference as a
 patch. It needs the .NET SDK and git, and leaves the template you have installed alone.
 
 ```bash
-curl -fsSLO https://libresharp.github.io/saas-starter/latest/upgrade-patch.sh
+curl -fsSLO https://www.libresharp.org/saas-starter/latest/upgrade-patch.sh
 chmod +x upgrade-patch.sh
 ```
 

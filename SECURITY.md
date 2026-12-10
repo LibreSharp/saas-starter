@@ -17,7 +17,7 @@ with that project; tell us too if the template uses it in a way that makes it wo
 ## Supported versions
 
 The template is at 0.x: fixes go into the newest version only. Apps built on it take a fix by
-upgrading (see [Upgrading](https://libresharp.github.io/saas-starter/latest/upgrading/)); the release
+upgrading (see [Upgrading](https://www.libresharp.org/saas-starter/latest/upgrading/)); the release
 notes say when a version fixes a vulnerability.
 
 ## What the template does

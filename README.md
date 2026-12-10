@@ -2,7 +2,7 @@
 
 [![NuGet](https://img.shields.io/nuget/v/LibreSharp.Templates.SaasStarter?label=nuget)](https://www.nuget.org/packages/LibreSharp.Templates.SaasStarter)
 [![CI](https://github.com/LibreSharp/saas-starter/actions/workflows/ci.yml/badge.svg)](https://github.com/LibreSharp/saas-starter/actions/workflows/ci.yml)
-[![Docs](https://img.shields.io/badge/docs-libresharp.github.io-blue)](https://libresharp.github.io/saas-starter/)
+[![Docs](https://img.shields.io/badge/docs-www.libresharp.org-blue)](https://www.libresharp.org/saas-starter/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **A free, open-source `dotnet new` template for a SaaS app.** One command gives you a working app
@@ -15,10 +15,10 @@ dotnet new install LibreSharp.Templates.SaasStarter
 dotnet new saas-starter -n MyApp
 ```
 
-**[Documentation](https://libresharp.github.io/saas-starter/)** ·
-[Get started](https://libresharp.github.io/saas-starter/latest/getting-started) ·
-[Features](https://libresharp.github.io/saas-starter/latest/features) ·
-[Upgrading an app](https://libresharp.github.io/saas-starter/latest/upgrading/) ·
+**[Documentation](https://www.libresharp.org/saas-starter/)** ·
+[Get started](https://www.libresharp.org/saas-starter/latest/getting-started) ·
+[Features](https://www.libresharp.org/saas-starter/latest/features) ·
+[Upgrading an app](https://www.libresharp.org/saas-starter/latest/upgrading/) ·
 [Roadmap](ROADMAP.md)
 
 ## What you get
@@ -41,10 +41,10 @@ A generated app with `--Auth saas` (the default), in light and dark mode:
 - **Cheap to run.** One container and PostgreSQL. A production `docker-compose` with Caddy for
   HTTPS runs on a small VPS, with a step-by-step guide.
 - **Yours to change.** The code is generated into your repository, with docs that explain each
-  pattern and a guide for [upgrading](https://libresharp.github.io/saas-starter/latest/upgrading/)
+  pattern and a guide for [upgrading](https://www.libresharp.org/saas-starter/latest/upgrading/)
   when the template moves on.
 
-[Why this template](https://libresharp.github.io/saas-starter/latest/why) goes through what paid
+[Why this template](https://www.libresharp.org/saas-starter/latest/why) goes through what paid
 starter kits sell, and where each is in this one.
 - **Tested in every shape.** CI builds, tests and runs all 12 option combinations against a real
   PostgreSQL on every change, with end-to-end tests in a real browser.
@@ -68,16 +68,16 @@ flowchart LR
     hub -- "live updates" --> browser
 ```
 
-Every app has the [architecture](https://libresharp.github.io/saas-starter/latest/guide/architecture)
+Every app has the [architecture](https://www.libresharp.org/saas-starter/latest/guide/architecture)
 explained in its `docs/` folder, with a worked example of each pattern, and a
-[tutorial](https://libresharp.github.io/saas-starter/latest/guide/tutorial) that builds a feature
+[tutorial](https://www.libresharp.org/saas-starter/latest/guide/tutorial) that builds a feature
 from start to finish. AI coding assistants can read the documentation as
-[llms.txt](https://libresharp.github.io/saas-starter/latest/llms.txt).
+[llms.txt](https://www.libresharp.org/saas-starter/latest/llms.txt).
 
 ## Try it
 
 You need the .NET 11 SDK, Node.js 22.22 or later, and Docker with Compose
-([details](https://libresharp.github.io/saas-starter/latest/getting-started#what-you-need)).
+([details](https://www.libresharp.org/saas-starter/latest/getting-started#what-you-need)).
 
 ```bash
 dotnet new install LibreSharp.Templates.SaasStarter
@@ -128,21 +128,21 @@ For example: `dotnet new saas-starter -n MyApp --Auth identity --Persistence efc
 | **Accessibility** | WCAG 2.2 AA on every page, light and dark, checked by axe in the end-to-end tests |
 | **Tests** | xUnit v3, Alba and Testcontainers against a real PostgreSQL; Vitest; Playwright end to end |
 
-Every item, in detail, is on the [Features](https://libresharp.github.io/saas-starter/latest/features)
+Every item, in detail, is on the [Features](https://www.libresharp.org/saas-starter/latest/features)
 page.
 
 ## Built with it
 
 [Hairy Notes](https://www.hairynotes.com), boards and checklists with game mechanics, is the first
 app built on the template and the one it is tested against. See
-[what it taught the template](https://libresharp.github.io/saas-starter/latest/built-with).
+[what it taught the template](https://www.libresharp.org/saas-starter/latest/built-with).
 
 ## Roadmap and release notes
 
 - [ROADMAP.md](ROADMAP.md): what each version added, what's next, and the backlog.
-- [Release notes](https://libresharp.github.io/saas-starter/latest/releases/) (also in
+- [Release notes](https://www.libresharp.org/saas-starter/latest/releases/) (also in
   [docs/releases](docs/releases/)): what changed in each version and what to know when upgrading,
-  with [upgrade guides](https://libresharp.github.io/saas-starter/latest/upgrading/).
+  with [upgrade guides](https://www.libresharp.org/saas-starter/latest/upgrading/).
 
 ## Contributing
 
@@ -159,7 +159,7 @@ To try unreleased changes, install the template from a clone: `dotnet new instal
 
 ## About
 
-Part of [LibreSharp](https://libresharp.github.io), which collects free alternatives to .NET
+Part of [LibreSharp](https://www.libresharp.org), which collects free alternatives to .NET
 packages that went commercial. A community template, not an official WolverineFx or JasperFx
 package. Up to 0.4.0 it was `LibreSharp.Templates.WolverineFxReact` (`dotnet new
 wolverine-react`). MIT licence.

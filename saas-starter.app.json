@@ -1,5 +1,5 @@
 {
-  "about": "The LibreSharp SaaS Starter template version and options this app was created with. upgrade-patch.sh reads it to make the patch to a newer version, and the patch updates it. See https://libresharp.github.io/saas-starter/latest/upgrading/",
+  "about": "The LibreSharp SaaS Starter template version and options this app was created with. upgrade-patch.sh reads it to make the patch to a newer version, and the patch updates it. See https://www.libresharp.org/saas-starter/latest/upgrading/",
   "template": "LibreSharp.Templates.SaasStarter",
   "version": "TEMPLATE_VERSION_VALUE",
   "name": "ApiHost",

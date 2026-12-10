@@ -10,7 +10,7 @@
     <Description>A dotnet new template for a SaaS app: a WolverineFx backend with a React (Vite + TypeScript + Tailwind + shadcn/ui) frontend, with organisations and multi-tenancy, plans, trials, limits and Stripe subscriptions, and a back office. Accounts with ASP.NET Core Identity: JWT, email confirmation, lockout, roles, invitations, Google/GitHub sign-in and passkeys. HTTP endpoints, messaging with a transactional outbox, Marten event sourcing or EF Core, validation and SignalR realtime updates; smaller apps without organisations or accounts too. Tested end to end, with deployment to a small server. Built entirely on free, open-source libraries. A community template from LibreSharp, not an official WolverineFx/JasperFx package.</Description>
     <PackageTags>dotnet-new;templates;wolverine;wolverinefx;marten;react;vite;signalr;identity;passkeys;saas;multi-tenancy;stripe;billing;shadcn;libresharp</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://libresharp.github.io</PackageProjectUrl>
+    <PackageProjectUrl>https://www.libresharp.org</PackageProjectUrl>
     <RepositoryUrl>https://github.com/LibreSharp/saas-starter</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <!-- nuget/README.md is written for the nuget.org page; the repo README is for contributors. -->

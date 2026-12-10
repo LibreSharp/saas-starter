@@ -27,7 +27,7 @@ Before tagging:
   without conflicts, keeps its data, and passes its tests.
 
 Pushing the tag also runs `.github/workflows/docs.yml`, which publishes that version's docs to
-<https://libresharp.github.io/saas-starter/> (as `/<tag>/` and, for the newest, `latest/`).
+<https://www.libresharp.org/saas-starter/> (as `/<tag>/` and, for the newest, `latest/`).
 
 ## One-time setup
 
@@ -44,5 +44,5 @@ So the workflow can publish without a stored API key (nuget.org Trusted Publishi
 
 - Check the package page on nuget.org, then try it:
   `dotnet new install LibreSharp.Templates.SaasStarter@<version>` and generate a project.
-- Update the template's entry on the [LibreSharp site](https://libresharp.github.io/templates/)
+- Update the template's entry on the [LibreSharp site](https://www.libresharp.org/templates/)
   if what it offers changed.

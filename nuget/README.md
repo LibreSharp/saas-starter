@@ -12,7 +12,7 @@ Formerly `LibreSharp.Templates.WolverineFxReact` (`dotnet new wolverine-react`).
 
 It does the jobs often given to MediatR (in-process messaging) and MassTransit (message bus and
 transactional outbox) with Wolverine, using only free, open-source libraries. Part of
-[LibreSharp](https://libresharp.github.io), which collects free alternatives to .NET packages that
+[LibreSharp](https://www.libresharp.org), which collects free alternatives to .NET packages that
 went commercial. This is a community template, not an official WolverineFx/JasperFx package.
 
 ## Get started
@@ -113,8 +113,8 @@ tutorial.
 
 ## Links
 
-- Documentation, and upgrading an app to a newer version: https://libresharp.github.io/saas-starter/
+- Documentation, and upgrading an app to a newer version: https://www.libresharp.org/saas-starter/
 - Source and issues: https://github.com/LibreSharp/saas-starter
-- What's new in each version: https://libresharp.github.io/saas-starter/latest/releases/
+- What's new in each version: https://www.libresharp.org/saas-starter/latest/releases/
 - Roadmap: https://github.com/LibreSharp/saas-starter/blob/main/ROADMAP.md
-- LibreSharp: https://libresharp.github.io
+- LibreSharp: https://www.libresharp.org

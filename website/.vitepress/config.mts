@@ -6,7 +6,7 @@ import llmstxt from 'vitepress-plugin-llms'
 // Written by scripts/prepare.mjs, which runs before every build.
 const { version, sidebar, sources } = JSON.parse(readFileSync(new URL('../src/site.json', import.meta.url), 'utf8'))
 const repo = 'https://github.com/LibreSharp/saas-starter'
-const home = 'https://libresharp.github.io/saas-starter'
+const home = 'https://www.libresharp.org/saas-starter'
 
 // withMermaid draws ```mermaid code blocks as diagrams, as GitHub does.
 export default withMermaid(defineConfig({
@@ -61,7 +61,7 @@ export default withMermaid(defineConfig({
     socialLinks: [{ icon: 'github', link: repo }],
     footer: {
       message: `Documentation for ${version}. Released under the MIT licence.`,
-      copyright: 'Part of <a href="https://libresharp.github.io">LibreSharp</a>.',
+      copyright: 'Part of <a href="https://www.libresharp.org">LibreSharp</a>.',
     },
   },
 }))

@@ -1123,7 +1123,7 @@ The feature works. Some things a real feature often adds:
   when the history matters, such as for an audit trail or undo.
 <!--#else -->
 - **Event sourcing:** for a history of every change, see how the Todos are built with Marten in
-  the [online documentation](https://libresharp.github.io/saas-starter/latest/guide/architecture).
+  the [online documentation](https://www.libresharp.org/saas-starter/latest/guide/architecture).
 <!--#endif -->
 - **Editing a contact:** a `PUT /api/contacts/{id}` endpoint, with its own validator.
 

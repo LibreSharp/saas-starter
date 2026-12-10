@@ -6,7 +6,7 @@ issues.
 ## Principles
 
 - **Free, open-source dependencies only.** The template exists to show a stack with no
-  commercial licences, in the spirit of [LibreSharp](https://libresharp.github.io).
+  commercial licences, in the spirit of [LibreSharp](https://www.libresharp.org).
 - **Few template options.** Each yes/no option doubles the combinations CI must build and test,
   so new options wait for real demand. Features that fit every project go in without an option.
 - **Every combination is tested.** CI generates, builds and tests all option combinations
@@ -20,7 +20,7 @@ The goal of the next phases is a template that covers everything paid .NET start
 on free, open-source packages, and that deploys to cheap hosting. No free template does this
 today: PlatformPlatform has Stripe billing but deploys only to Azure, and fullstackhero has
 billing records but no payment provider (see the
-[template comparison](https://libresharp.github.io/templates/)).
+[template comparison](https://www.libresharp.org/templates/)).
 
 ## Shipped
 
@@ -339,7 +339,7 @@ The generated app's docs, online and in more depth, and a way to upgrade an app.
 a newer template with `git pull`, so upgrading needs to be documented as carefully as the
 features.
 
-- [x] **A documentation site** ([libresharp.github.io/saas-starter](https://libresharp.github.io/saas-starter/),
+- [x] **A documentation site** ([www.libresharp.org/saas-starter](https://www.libresharp.org/saas-starter/),
       VitePress on GitHub Pages, `website/`), built from the generated app's docs so there's one
       source. One page covers every option: the template's conditions become labels on list
       items and table rows, tabs on code blocks that differ, and titled boxes for the rest. A
@@ -593,7 +593,7 @@ Billing, inside `--Auth saas` (no new options):
       this organisation on?".
 
 Admin back office. The admin page manages users only today; the bar for a full back office is
-the one in the [template comparison](https://libresharp.github.io/templates/) (PlatformPlatform:
+the one in the [template comparison](https://www.libresharp.org/templates/) (PlatformPlatform:
 revenue, accounts, users, invoices and feature flags):
 
 - [x] **Dashboard:** sign-ups (as new organisations: every new account gets one), active organisations, monthly recurring revenue, trials ending and
@@ -800,7 +800,7 @@ From an architecture and SEO review after v0.3.0 (November 2026).
 - [x] **Confirm every dependency's licence:** all MIT, Apache-2.0 or PostgreSQL (checked
       November 2026). `Marten.AspNetIdentity` states MIT only in its GitHub repo, not in its
       package metadata, so licence scanners report it as unlicensed; worth raising with its author.
-- [x] **List the template** on the [LibreSharp site](https://libresharp.github.io/templates/#libresharp-saas-starter)
+- [x] **List the template** on the [LibreSharp site](https://www.libresharp.org/templates/#libresharp-saas-starter)
       (26 November 2026).
 - [x] ~~**List the template** in the `dotnet/templating` wiki's list of available templates.~~
       Dropped (28 November 2026): only Microsoft's maintainers can edit that wiki, and

@@ -16,7 +16,7 @@ options, and renames `ApiHost` to the project's name.
 | `README.app.md`, `AGENTS.app.md`, `CLAUDE.app.md`, `dependabot.app.yml`, `docs.app/` | Become `README.md`, `AGENTS.md`, `CLAUDE.md`, `.github/dependabot.yml` and `docs/` in the app |
 | `saas-starter.app.json` | Becomes `.saas-starter.json`: the template version (stamped when the package is packed; `0.0.0-dev` from this folder) and the options the app was created with, which `upgrade-patch.sh` reads |
 | `README.md`, `ROADMAP.md`, `docs/`, `scripts/`, `nuget/`, `.github/` | This repository's own files, never copied into apps |
-| `website/` | The documentation site, [libresharp.github.io/saas-starter](https://libresharp.github.io/saas-starter/): the app's docs with every option shown, upgrade guides and release notes. See [The documentation site](#the-documentation-site) |
+| `website/` | The documentation site, [www.libresharp.org/saas-starter](https://www.libresharp.org/saas-starter/): the app's docs with every option shown, upgrade guides and release notes. See [The documentation site](#the-documentation-site) |
 | `LibreSharp.Templates.SaasStarter.csproj` | Packs the template for nuget.org. It lists what goes in the package: **add new top-level files or folders of the app there**, or apps created from nuget.org won't have them (CI's "package" job catches this) |
 
 ## Options and conditional code

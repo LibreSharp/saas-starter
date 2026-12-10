@@ -1,5 +1,5 @@
 # Publishes the documentation site (website/) to GitHub Pages, one copy per released version:
-# https://libresharp.github.io/saas-starter/<tag>/, and latest/ for the newest. Runs when a
+# https://www.libresharp.org/saas-starter/<tag>/, and latest/ for the newest. Runs when a
 # version is tagged, or by hand for any tag (to publish an older version's docs, or again after
 # fixing the site). The site is built with this branch's website/ and that tag's docs, so upgrade
 # guides written later appear on older versions too. The pages live on the gh-pages branch.

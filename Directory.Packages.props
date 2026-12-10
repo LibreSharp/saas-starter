@@ -4,7 +4,21 @@
        these versions. -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- A version set here also applies when another package brings the package in, so a
+         patched version listed under "Security pins" below replaces a vulnerable one. -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
+
+  <!-- Security pins: packages the solution doesn't use directly, held at a patched version because
+       a dependency still asks for a vulnerable one. Remove a pin once the dependency catches up. -->
+  <ItemGroup>
+    <!-- Microsoft.IdentityModel.Tokens asks for 10.0.2 (GHSA-jhxf-6qff-p2jg) -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+<!--#if (Identity) -->
+    <!-- Marten.AspNetIdentity and Microsoft.Extensions.Identity.Stores ask for 11.0.0 (GHSA-47j5-f64q-w7xc) -->
+    <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="11.0.1" />
+<!--#endif -->
+  </ItemGroup>
 
   <!-- A free code analyzer (MIT) applied to every project: it flags likely bugs, performance
        and API-usage issues as build warnings. Tune or silence rules in .editorconfig. -->
@@ -14,7 +28,7 @@
 
   <!-- The app (src/ApiHost) -->
   <ItemGroup>
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
     <PackageVersion Include="Scalar.AspNetCore" Version="3.4.3" />
     <PackageVersion Include="WolverineFx" Version="6.67.1" />
     <PackageVersion Include="WolverineFx.Http" Version="6.67.1" />
@@ -38,7 +52,7 @@
 <!--#endif -->
 <!--#if (IsEfCore) -->
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" />
     <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="6.67.1" />
     <PackageVersion Include="WolverineFx.Postgresql" Version="6.67.1" />
     <!-- Roslyn 5.9: see the note in src/ApiHost/ApiHost.csproj. -->
@@ -49,14 +63,14 @@
     <PackageVersion Include="Marten.AspNetIdentity" Version="11.0.1" />
 <!--#endif -->
 <!--#if (Identity) -->
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
     <PackageVersion Include="MailKit" Version="5.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="11.0.1" />
     <PackageVersion Include="AspNet.Security.OAuth.GitHub" Version="11.0.0" />
 <!--#endif -->
 <!--#if (Identity && IsEfCore) -->
-    <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="11.0.1" />
 <!--#endif -->
 <!--#if (Saas) -->
     <!-- Plan features and feature flags (MIT). -->
@@ -88,9 +102,9 @@
     <PackageVersion Include="Alba" Version="9.0.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="Testcontainers.Azurite" Version="4.17.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.1" />
 <!--#if (Identity) -->
-    <PackageVersion Include="System.Formats.Cbor" Version="11.0.0" />
+    <PackageVersion Include="System.Formats.Cbor" Version="11.0.1" />
 <!--#endif -->
   </ItemGroup>
 <!--#endif -->

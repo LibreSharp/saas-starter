@@ -67,6 +67,8 @@ public static class DeleteBillingOfDeletedOrganisationHandler
             await provider.CancelSubscriptionAsync(subscriptionId, cancellationToken);
         }
 
+        // So that a checkout finishing after this is cancelled too (PaymentEventHandler).
+        await store.RememberDeletedAsync(message.OrganisationId, cancellationToken);
         await store.DeleteOrganisationAsync(message.OrganisationId, cancellationToken);
     }
 }

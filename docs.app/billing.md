@@ -124,6 +124,10 @@ endpoint for `https://your-domain/api/billing/webhooks/stripe` with these events
 `customer.subscription.deleted`, `invoice.paid` and `invoice.payment_failed`.
 `Billing__Stripe__AutomaticTax=true` has Stripe Tax add sales tax and VAT.
 
+Two checkouts can both be paid (two owners at once, or two tabs). The organisation keeps its first
+subscription and the app cancels the second, as it does one paid for after the organisation was
+deleted. Either is logged as a warning: refund the payment in Stripe.
+
 ## The back office
 
 Admins (see [accounts](accounts.md#roles-and-the-back-office)) support customers from `/admin`:

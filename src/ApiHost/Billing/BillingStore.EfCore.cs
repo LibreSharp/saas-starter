@@ -73,6 +73,24 @@ public class BillingStore(AppDbContext db, IDbContextOutbox outbox, TimeProvider
         }
     }
 
+    public async Task RememberDeletedAsync(Guid organisationId, CancellationToken cancellationToken)
+    {
+        // The handler may run again after failing further on.
+        if (await WasDeletedAsync(organisationId, cancellationToken))
+        {
+            return;
+        }
+
+        db.PaymentEvents.Add(new PaymentEventRecord { Id = PaymentEventRecord.DeletedId(organisationId), Type = "organisation.deleted", ReceivedAt = clock.GetUtcNow() });
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public Task<bool> WasDeletedAsync(Guid organisationId, CancellationToken cancellationToken)
+    {
+        var id = PaymentEventRecord.DeletedId(organisationId);
+        return db.PaymentEvents.AnyAsync(e => e.Id == id, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<BillingInvoice>> InvoicesAsync(Guid organisationId, CancellationToken cancellationToken)
         => await db.BillingInvoices.AsNoTracking()
             .Where(i => i.OrganisationId == organisationId)

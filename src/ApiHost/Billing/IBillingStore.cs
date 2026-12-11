@@ -36,6 +36,12 @@ public interface IBillingStore
     // Adds or replaces the override, or removes the one with that id when it's null.
     Task SetFeatureOverrideAsync(string id, FeatureOverride? featureOverride, CancellationToken cancellationToken);
 
+    // Notes that the organisation was deleted (nothing but its id), so that a subscription paid
+    // for afterwards can be told apart from one that isn't this app's, and cancelled.
+    Task RememberDeletedAsync(Guid organisationId, CancellationToken cancellationToken);
+
+    Task<bool> WasDeletedAsync(Guid organisationId, CancellationToken cancellationToken);
+
     // A deleted organisation's account, usage, invoices and feature overrides.
     Task DeleteOrganisationAsync(Guid organisationId, CancellationToken cancellationToken);
 }

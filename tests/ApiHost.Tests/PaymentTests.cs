@@ -301,4 +301,45 @@ public class PaymentTests(AppFixture fixture)
         Assert.Equal((PlanCatalogue.Pro, 1), StripePaymentProvider.PlanOf("pro-v1-eur"));
         Assert.Null(StripePaymentProvider.PlanOf("price_from_the_dashboard"));
     }
+
+    [Fact]
+    public async Task a_second_subscription_is_cancelled_and_the_first_kept()
+    {
+        var owner = await SignUpAsync();
+        var first = Subscribe(owner.OrganisationId);
+        await DeliverAsync(SubscriptionEvent(first));
+
+        var second = Subscribe(owner.OrganisationId);
+        await DeliverAsync(SubscriptionEvent(second));
+
+        Assert.Contains(second.Id, fixture.Payments.Cancelled, StringComparer.Ordinal);
+        Assert.DoesNotContain(first.Id, fixture.Payments.Cancelled, StringComparer.Ordinal);
+        Assert.Equal(BillingStatuses.Active, (await BillingAsync(owner)).Status);
+    }
+
+    [Fact]
+    public async Task a_checkout_that_finishes_after_the_organisation_is_deleted_is_cancelled()
+    {
+        var owner = await SignUpAsync();
+        var team = (await fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new ApiHost.Features.Organisations.CreateOrganisationRequest("Gone")).ToUrl("/api/organisations");
+            s.WithBearerToken(owner.AccessToken);
+            s.StatusCodeShouldBe(HttpStatusCode.Created);
+        })).ReadAsJson<ApiHost.Features.Organisations.OrganisationCreationResponse>()!.Id;
+        await fixture.Host.ExecuteAndWaitAsync(async () =>
+        {
+            using var scope = fixture.Host.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<IOrganisationStore>().DeleteAsync(team, CancellationToken.None);
+        });
+
+        var late = Subscribe(team);
+        await DeliverAsync(SubscriptionEvent(late));
+        // Not one this app deleted (another environment sharing the provider's account, say).
+        var elsewhere = Subscribe(Guid.NewGuid());
+        await DeliverAsync(SubscriptionEvent(elsewhere));
+
+        Assert.Contains(late.Id, fixture.Payments.Cancelled, StringComparer.Ordinal);
+        Assert.DoesNotContain(elsewhere.Id, fixture.Payments.Cancelled, StringComparer.Ordinal);
+    }
 }

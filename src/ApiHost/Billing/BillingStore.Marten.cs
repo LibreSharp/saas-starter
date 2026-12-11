@@ -52,6 +52,15 @@ public class BillingStore(IDocumentSession session, IMartenOutbox outbox, TimePr
         }
     }
 
+    public Task RememberDeletedAsync(Guid organisationId, CancellationToken cancellationToken)
+    {
+        session.Store(new PaymentEventRecord { Id = PaymentEventRecord.DeletedId(organisationId), Type = "organisation.deleted", ReceivedAt = clock.GetUtcNow() });
+        return session.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<bool> WasDeletedAsync(Guid organisationId, CancellationToken cancellationToken)
+        => await session.LoadAsync<PaymentEventRecord>(PaymentEventRecord.DeletedId(organisationId), cancellationToken) is not null;
+
     public async Task<IReadOnlyList<BillingInvoice>> InvoicesAsync(Guid organisationId, CancellationToken cancellationToken)
         => await session.Query<BillingInvoice>()
             .Where(i => i.OrganisationId == organisationId)

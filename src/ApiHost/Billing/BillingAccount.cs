@@ -73,9 +73,12 @@ public class BillingInvoice
 }
 
 // A webhook event the app has received, so a second delivery of it is ignored. Id:
-// "{provider}:{event id}".
+// "{provider}:{event id}". Also notes each deleted organisation (DeletedId), for payments that
+// arrive afterwards.
 public class PaymentEventRecord
 {
+    public static string DeletedId(Guid organisationId) => $"deleted-organisation:{organisationId}";
+
     public string Id { get; set; } = string.Empty;
 
     public string Type { get; set; } = string.Empty;

@@ -98,20 +98,15 @@ The demo user is never created outside Development. Without
 since new accounts must confirm their email, nobody can finish signing up: configure SMTP before
 people register.
 
-ASP.NET Core Data Protection keys, which protect the tokens in account emails, are stored in
-PostgreSQL, so email links keep working across restarts and on every instance of the app.
+ASP.NET Core Data Protection keys, which protect the tokens in account emails and signed file
+URLs, are stored in PostgreSQL, so links keep working across restarts and on every instance.
 <!--#endif -->
 
 ## Running more than one instance
 
 The app is built to run as **one instance**, which a small server handles comfortably.
-<!--#if (Identity) -->
 Some parts already work across several instances, because they coordinate through PostgreSQL:
 Wolverine's outbox and scheduled messages, and the Data Protection keys.
-<!--#else -->
-Wolverine's outbox and scheduled messages already work across several instances, because they
-coordinate through PostgreSQL.
-<!--#endif -->
 
 These parts don't yet:
 
@@ -129,9 +124,6 @@ These parts don't yet:
 - **Two-factor codes:** each instance remembers the codes used on it, so a code could be used once
   on each. Share the memory (a distributed cache) if that matters to you.
 <!--#else -->
-- **Data Protection keys,** which sign local storage's file URLs and upload tokens, are kept in
-  each container: store them somewhere shared (`PersistKeysToDbContext`, a file share or a key
-  vault) so a URL made by one instance works on another, and across restarts.
 - **In-memory state** you add yourself (caches, counters) is per instance.
 <!--#endif -->
 

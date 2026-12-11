@@ -319,6 +319,8 @@
             "src/ApiHost/Data/EfCore/Migrations.NoIdentity/20260720161356_InitialCreate.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20260720161356_InitialCreate.Designer.cs",
             "src/ApiHost/Data/EfCore/Migrations.NoIdentity/20261129060013_AddTodoAttachments.cs": "src/ApiHost/Data/EfCore/Migrations/20261129060013_AddTodoAttachments.cs",
             "src/ApiHost/Data/EfCore/Migrations.NoIdentity/20261129060013_AddTodoAttachments.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261129060013_AddTodoAttachments.Designer.cs",
+            "src/ApiHost/Data/EfCore/Migrations.NoIdentity/20261211035857_AddDataProtectionKeys.cs": "src/ApiHost/Data/EfCore/Migrations/20261211035857_AddDataProtectionKeys.cs",
+            "src/ApiHost/Data/EfCore/Migrations.NoIdentity/20261211035857_AddDataProtectionKeys.Designer.cs": "src/ApiHost/Data/EfCore/Migrations/20261211035857_AddDataProtectionKeys.Designer.cs",
             "src/ApiHost/Data/EfCore/Migrations.NoIdentity/AppDbContextModelSnapshot.cs": "src/ApiHost/Data/EfCore/Migrations/AppDbContextModelSnapshot.cs"
           }
         },

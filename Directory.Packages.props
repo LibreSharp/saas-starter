@@ -62,6 +62,9 @@
 <!--#if (Identity && IsMarten) -->
     <PackageVersion Include="Marten.AspNetIdentity" Version="11.0.1" />
 <!--#endif -->
+<!--#if (IsEfCore) -->
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="11.0.1" />
+<!--#endif -->
 <!--#if (Identity) -->
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
     <PackageVersion Include="MailKit" Version="5.0.0" />
@@ -70,7 +73,6 @@
 <!--#endif -->
 <!--#if (Identity && IsEfCore) -->
     <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="11.0.1" />
 <!--#endif -->
 <!--#if (Saas) -->
     <!-- Plan features and feature flags (MIT). -->

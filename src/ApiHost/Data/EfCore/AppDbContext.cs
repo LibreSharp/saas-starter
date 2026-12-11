@@ -13,8 +13,8 @@ using ApiHost.Integrations.Secrets;
 using ApiHost.Integrations.Webhooks;
 using ApiHost.Organisations;
 #endif
-#if (Identity)
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+#if (Identity)
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 #endif
@@ -26,7 +26,7 @@ namespace ApiHost.Data.EfCore;
 #if (Identity)
 public class AppDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionKeyContext
 #else
-public class AppDbContext : DbContext
+public class AppDbContext : DbContext, IDataProtectionKeyContext
 #endif
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
@@ -35,12 +35,12 @@ public class AppDbContext : DbContext
 
     public DbSet<Todo> Todos => Set<Todo>();
 
+    // ASP.NET Core Data Protection keys (they protect password reset links, signed file URLs and
+    // the like), shared by every instance of the app and kept across restarts.
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
 #if (Identity)
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
-
-    // ASP.NET Core Data Protection keys (they protect password reset tokens), shared by every
-    // instance of the app and kept across restarts. See EfCoreIdentityExtensions.
-    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     // The back office's audit log (Features/Admin/AuditLog.cs).
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();

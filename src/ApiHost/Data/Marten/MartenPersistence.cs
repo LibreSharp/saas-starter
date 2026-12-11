@@ -27,6 +27,7 @@ public static class MartenPersistence
 {
     public static void AddMartenPersistence(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddMartenDataProtection();
         services.AddMarten(opts =>
         {
             opts.Connection(configuration.GetConnectionString("Marten")

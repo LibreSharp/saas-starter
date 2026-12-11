@@ -1,6 +1,7 @@
 #if (Saas)
 using JasperFx;
 #endif
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
@@ -31,5 +32,12 @@ public static class EfCorePersistence
 #endif
 
         opts.UseEntityFrameworkCoreTransactions();
+
+        // Keep Data Protection keys in the database rather than the container's file system, so
+        // password reset links, signed file URLs and the like survive restarts and work on every
+        // instance of the app.
+        opts.Services.AddDataProtection()
+            .SetApplicationName("ApiHost")
+            .PersistKeysToDbContext<AppDbContext>();
     }
 }

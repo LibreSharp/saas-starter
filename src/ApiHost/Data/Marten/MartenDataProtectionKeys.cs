@@ -1,8 +1,11 @@
 using System.Xml.Linq;
 using Marten;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
+using Microsoft.Extensions.Options;
 
-namespace ApiHost.Identity.Marten;
+namespace ApiHost.Data.Marten;
 
 // One ASP.NET Core Data Protection key, stored as a Marten document.
 public class DataProtectionKeyDocument
@@ -33,5 +36,19 @@ public class MartenDataProtectionKeyRepository(IDocumentStore store) : IXmlRepos
             Xml = element.ToString(SaveOptions.DisableFormatting)
         });
         session.SaveChangesAsync().GetAwaiter().GetResult();
+    }
+}
+
+public static class MartenDataProtection
+{
+    // Keep Data Protection keys in the database rather than the container's file system, so
+    // password reset links, signed file URLs and the like survive restarts and work on every
+    // instance of the app.
+    public static void AddMartenDataProtection(this IServiceCollection services)
+    {
+        services.AddDataProtection().SetApplicationName("ApiHost");
+        services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(sp =>
+            new ConfigureOptions<KeyManagementOptions>(options =>
+                options.XmlRepository = new MartenDataProtectionKeyRepository(sp.GetRequiredService<IDocumentStore>())));
     }
 }

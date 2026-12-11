@@ -33,6 +33,7 @@
 <!--#endif -->
 <!--#if (IsEfCore) -->
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
     <PackageReference Include="WolverineFx.EntityFrameworkCore" />
     <PackageReference Include="WolverineFx.Postgresql" />
@@ -53,7 +54,6 @@
 <!--#endif -->
 <!--#if (Identity && IsEfCore) -->
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
-    <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" />
 <!--#endif -->
 <!--#if (Saas) -->
     <PackageReference Include="Microsoft.FeatureManagement.AspNetCore" />

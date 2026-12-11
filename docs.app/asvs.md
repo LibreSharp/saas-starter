@@ -359,7 +359,7 @@ visitor shares the same data. These chapters apply once you add sign-in; the tem
 <!--#if (Identity) -->
 | 11.1.1 | Key management policy | Yours | The app's keys: `Jwt:SigningKey` (rotate it as [described](how-to/rotate-the-signing-key.md)), ASP.NET Core Data Protection's keys (in PostgreSQL, rotated every 90 days by the framework), and your providers' secrets. Write down who holds them and how they're replaced. |
 <!--#else -->
-| 11.1.1 | Key management policy | Yours | The app's keys: ASP.NET Core Data Protection's (rotated every 90 days by the framework; kept in the container, so a restart makes new ones and only short-lived signed URLs are lost), and your providers' secrets. Write down who holds them and how they're replaced. |
+| 11.1.1 | Key management policy | Yours | The app's keys: ASP.NET Core Data Protection's (in PostgreSQL, rotated every 90 days by the framework), and your providers' secrets. Write down who holds them and how they're replaced. |
 <!--#endif -->
 | 11.1.2 | Cryptographic inventory | Met | Below. |
 | 11.2.1 | Industry-validated implementations | Met | .NET's `System.Security.Cryptography` (the operating system's libraries) and ASP.NET Core Data Protection. No custom cryptography. |

@@ -6,7 +6,7 @@ using ApiHost.Identity.Email;
 using ApiHost.Features.Account;
 using ApiHost.Features.Auth;
 #if (IsMarten)
-using ApiHost.Identity.Marten;
+using ApiHost.Data.Marten;
 using Marten;
 #elif (IsEfCore)
 using ApiHost.Data.EfCore;

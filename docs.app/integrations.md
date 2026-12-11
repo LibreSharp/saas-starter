@@ -88,6 +88,10 @@ their assistant (`TodoPrompts.cs`). Add your own with `[McpServerResource]` and 
 on classes marked `[McpServerResourceType]` and `[McpServerPromptType]`. Reading needs no write
 scope, so neither may change anything.
 
+**The contract.** Assistants and the people who connected them rely on the path, the scopes and
+the names, arguments and results of what's here. `McpContractTests` writes them all out and fails
+when they differ, so a rename can't slip through. Adding something means adding its line there.
+
 **What AI assistants did:** every tool call, resource read and prompt is recorded (`Integrations/Mcp/McpToolCall.cs`, a
 filter on the MCP server): the person, the key or connected app it came through, the tool, its
 arguments, whether it worked and how long it took. Owners and admins see it on the Integrations

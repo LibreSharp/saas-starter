@@ -34,7 +34,9 @@ A change to any of these, for an app that used it as the docs describe:
 - **Messages:** the names and fields of commands, events and notifications
   (`reference/messages.md`), because queued messages and stored events outlive a deploy.
 - **The MCP endpoint:** its path, tool, resource and prompt names, their arguments and results,
-  and the scopes, because assistants and the people who connected them rely on them.
+  and the scopes, because assistants and the people who connected them rely on them. Adding a tool
+  or an optional argument doesn't break anything; renaming or removing one, or requiring a new
+  argument, does. A test in generated apps (`McpContractTests`) fails when any of them change.
 - **The places the docs tell you to build in:** the folders and types the "Where to add things" page
   names as where to add things (features, roles, plans, the `Page` and `Reveal` components, the
   locale files).

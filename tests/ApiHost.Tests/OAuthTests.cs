@@ -220,19 +220,7 @@ public class OAuthTests(AppFixture fixture)
         Assert.Contains("not a public address", refused.ToString(), StringComparison.Ordinal);
     }
 
-    private async Task<McpClient> McpClientAsync(string authorization)
-    {
-        var http = fixture.Host.Server.CreateClient();
-        var transport = new HttpClientTransport(
-            new HttpClientTransportOptions
-            {
-                Endpoint = new Uri(http.BaseAddress!, IntegrationsSetup.McpPath),
-                AdditionalHeaders = new Dictionary<string, string>(StringComparer.Ordinal) { ["Authorization"] = authorization },
-            },
-            http,
-            ownsHttpClient: true);
-        return await McpClient.CreateAsync(transport);
-    }
+    private Task<McpClient> McpClientAsync(string authorization) => fixture.ConnectMcpAsync(authorization);
 
     [Fact]
     public async Task the_server_describes_itself()

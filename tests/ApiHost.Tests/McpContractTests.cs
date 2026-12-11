@@ -1,9 +1,5 @@
 using System.Text;
 using System.Text.Json;
-using Alba;
-using ApiHost.Features.Auth;
-using ApiHost.Features.Integrations;
-using ApiHost.Identity;
 using ApiHost.Integrations;
 using ApiHost.Integrations.ApiKeys;
 using ApiHost.Integrations.Mcp;
@@ -33,7 +29,7 @@ public class McpContractTests(AppFixture fixture)
     [Fact]
     public async Task the_mcp_endpoint_keeps_its_contract()
     {
-        await using var client = await ConnectAsync();
+        await using var client = await fixture.NewAssistantAsync(ApiKeyScopes.Read);
         var cancellationToken = TestContext.Current.CancellationToken;
         var tools = await client.ListToolsAsync(cancellationToken: cancellationToken);
         var resources = await client.ListResourcesAsync(cancellationToken: cancellationToken);
@@ -100,30 +96,5 @@ public class McpContractTests(AppFixture fixture)
             : [];
         return string.Join(", ", properties.EnumerateObject()
             .Select(p => $"{p.Name}{(markOptional && !required.Contains(p.Name, StringComparer.Ordinal) ? "?" : string.Empty)}: {Shape(p.Value)}"));
-    }
-
-    // A new account and a key of its organisation.
-    private async Task<McpClient> ConnectAsync()
-    {
-        const string password = "P@ssword123!";
-        var email = $"{Guid.NewGuid():N}@example.com";
-        await fixture.RegisterConfirmedUserAsync(email, password);
-        var login = (await fixture.Host.Scenario(s => s.Post.Json(new LoginRequest(email, password)).ToUrl("/api/auth/login"))).ReadAsJson<LoginResponse>()!;
-        var key = (await fixture.Host.Scenario(s =>
-        {
-            s.Post.Json(new CreateApiKeyRequest("Contract", ApiKeyScopes.Read, null)).ToUrl("/api/organisation/api-keys");
-            s.WithBearerToken(login.AccessToken);
-            s.StatusCodeShouldBeOk();
-        })).ReadAsJson<CreatedApiKey>()!;
-
-        var http = fixture.Host.Server.CreateClient();
-        return await McpClient.CreateAsync(new HttpClientTransport(
-            new HttpClientTransportOptions
-            {
-                Endpoint = new Uri(http.BaseAddress!, IntegrationsSetup.McpPath),
-                AdditionalHeaders = new Dictionary<string, string>(StringComparer.Ordinal) { ["Authorization"] = $"Bearer {key.Key}" },
-            },
-            http,
-            ownsHttpClient: true));
     }
 }

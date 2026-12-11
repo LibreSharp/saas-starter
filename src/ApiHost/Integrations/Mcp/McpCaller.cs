@@ -47,6 +47,27 @@ public static class McpRules
         }
     }
 
+    // One of PlanFeatures, for a tool only some plans have.
+    public static async Task RequireFeatureAsync(Entitlements entitlements, Guid organisationId, string feature, CancellationToken cancellationToken)
+    {
+        var problem = await entitlements.RequireFeatureAsync(organisationId, feature, cancellationToken);
+        if (!ReferenceEquals(problem, WolverineContinue.NoProblems))
+        {
+            throw new McpException(problem.Detail ?? "The organisation's plan doesn't include this.");
+        }
+    }
+
+    // For what only some members may do, such as OrganisationRoles.CanManageMembers.
+    public static async Task RequireRoleAsync(IOrganisationStore organisations, McpCaller caller, Func<string, bool> allowed, CancellationToken cancellationToken)
+    {
+        if (await organisations.FindMembershipAsync(caller.OrganisationId, caller.UserId, cancellationToken) is not { } membership || !allowed(membership.Role))
+        {
+            throw new McpException("Your role in the organisation doesn't allow this.");
+        }
+    }
+
+    public const string ChangedMeanwhile = "Someone else changed it at the same moment. Read it again, then retry.";
+
     public const string ReadOnlyCredential = "You can only read: use an API key with the write scope, or connect again and allow changes.";
 
     // Wraps every tools/call: a tool not marked ReadOnly needs a key or connection that can write.

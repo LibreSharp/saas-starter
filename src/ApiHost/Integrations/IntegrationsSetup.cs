@@ -67,9 +67,15 @@ public static class IntegrationsSetup
             options.DefaultChallengeScheme = BearerOrApiKey;
         });
 
-        // The MCP endpoint (the official C# SDK, Apache-2.0). Stateless: each request stands alone,
-        // so it works behind a load balancer with no session affinity.
+        AddMcp(services);
+    }
+
+    // The MCP endpoint (the official C# SDK, Apache-2.0). Stateless: each request stands alone,
+    // so it works behind a load balancer with no session affinity.
+    private static void AddMcp(IServiceCollection services)
+    {
         services.AddHttpContextAccessor();
+        services.AddScoped<McpSessions>();
         services.AddMcpServer()
             .WithHttpTransport(options => options.Stateless = true)
             // Every class marked [McpServerToolType], [McpServerResourceType] or
@@ -77,6 +83,8 @@ public static class IntegrationsSetup
             .WithToolsFromAssembly(typeof(IntegrationsSetup).Assembly)
             .WithResourcesFromAssembly(typeof(IntegrationsSetup).Assembly)
             .WithPromptsFromAssembly(typeof(IntegrationsSetup).Assembly)
+            // [Authorize] on a tool, resource or prompt works as it does on an endpoint.
+            .AddAuthorizationFilters()
             // Every tool call, resource read and prompt is recorded for the organisation's owners
             // (McpToolCall), the refused ones too, and tools that change things are refused to keys
             // that can only read.

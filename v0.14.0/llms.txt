@@ -1,0 +1,93 @@
+# LibreSharp SaaS Starter
+
+> A SaaS app on free, open-source .NET
+
+A dotnet new template with organisations, billing, accounts and a back office, on WolverineFx, PostgreSQL and React, deployed as one ASP.NET Core app.
+
+## Table of Contents
+
+### Start here
+
+- [Generate an app](/saas-starter/v0.14.0/guide/generate.md)
+- [A generated app](/saas-starter/v0.14.0/guide/overview.md)
+- [Documentation](/saas-starter/v0.14.0/guide.md)
+- [Tutorial: build a feature](/saas-starter/v0.14.0/guide/tutorial.md)
+- [Architecture](/saas-starter/v0.14.0/guide/architecture.md)
+- [Troubleshooting](/saas-starter/v0.14.0/guide/troubleshooting.md)
+
+### Guides
+
+- [Accounts](/saas-starter/v0.14.0/guide/accounts.md)
+- [Plans, trials and limits](/saas-starter/v0.14.0/guide/billing.md)
+- [Integrations](/saas-starter/v0.14.0/guide/integrations.md)
+- [File storage](/saas-starter/v0.14.0/guide/file-storage.md)
+- [Analytics and cookie consent](/saas-starter/v0.14.0/guide/analytics.md)
+- [Security](/saas-starter/v0.14.0/guide/security.md)
+- [Testing](/saas-starter/v0.14.0/guide/testing.md)
+- [Observability](/saas-starter/v0.14.0/guide/observability.md)
+- [Deployment](/saas-starter/v0.14.0/guide/deployment.md)
+
+### How-to guides
+
+- [Add a feature](/saas-starter/v0.14.0/guide/how-to/add-a-feature.md)
+- [Give a feature MCP tools](/saas-starter/v0.14.0/guide/how-to/add-mcp-tools.md)
+- [Where to add things](/saas-starter/v0.14.0/guide/extending.md)
+- [Run everything with Aspire](/saas-starter/v0.14.0/guide/how-to/run-with-aspire.md)
+- [Add how-to pages and a blog](/saas-starter/v0.14.0/guide/how-to/add-content-pages.md)
+- [Add a language](/saas-starter/v0.14.0/guide/how-to/add-a-language.md)
+- [Put Cloudflare in front](/saas-starter/v0.14.0/guide/how-to/put-cloudflare-in-front.md)
+- [Change the database schema (EF Core migrations)](/saas-starter/v0.14.0/guide/how-to/add-a-migration.md)
+- [Send email through your email provider](/saas-starter/v0.14.0/guide/how-to/configure-email.md)
+- [Set up "Continue with Google" and "Continue with GitHub"](/saas-starter/v0.14.0/guide/how-to/set-up-external-sign-in.md)
+- [Add a role](/saas-starter/v0.14.0/guide/how-to/add-a-role.md)
+- [Make someone an admin](/saas-starter/v0.14.0/guide/how-to/make-an-admin.md)
+- [Change the JWT signing key](/saas-starter/v0.14.0/guide/how-to/rotate-the-signing-key.md)
+- [Sign in from a mobile or desktop app](/saas-starter/v0.14.0/guide/how-to/sign-in-from-a-mobile-app.md)
+
+### Reference
+
+- [Configuration](/saas-starter/v0.14.0/guide/reference/configuration.md)
+- [HTTP endpoints](/saas-starter/v0.14.0/guide/reference/endpoints.md)
+- [Messages](/saas-starter/v0.14.0/guide/reference/messages.md)
+
+### Production
+
+- [Deploying ApiHost to a small server](/saas-starter/v0.14.0/guide/deploy-to-a-server.md)
+
+### Upgrading
+
+- [Upgrading an app](/saas-starter/v0.14.0/upgrading.md)
+- [Versioning](/saas-starter/v0.14.0/upgrading/versioning.md)
+- [Upgrading to v0.14.0](/saas-starter/v0.14.0/upgrading/v0.14.0.md)
+- [Upgrading to v0.13.1](/saas-starter/v0.14.0/upgrading/v0.13.1.md)
+- [Upgrading to v0.13.0](/saas-starter/v0.14.0/upgrading/v0.13.0.md)
+- [Upgrading to v0.12.0](/saas-starter/v0.14.0/upgrading/v0.12.0.md)
+- [Upgrading to v0.11.0](/saas-starter/v0.14.0/upgrading/v0.11.0.md)
+- [Upgrading to v0.10.1](/saas-starter/v0.14.0/upgrading/v0.10.1.md)
+- [Upgrading to v0.10.0](/saas-starter/v0.14.0/upgrading/v0.10.0.md)
+
+### Release notes
+
+- [Release notes](/saas-starter/v0.14.0/releases.md)
+- [v0.14.0](/saas-starter/v0.14.0/releases/v0.14.0.md)
+- [v0.13.1](/saas-starter/v0.14.0/releases/v0.13.1.md)
+- [v0.13.0](/saas-starter/v0.14.0/releases/v0.13.0.md)
+- [v0.12.0](/saas-starter/v0.14.0/releases/v0.12.0.md)
+- [v0.11.0](/saas-starter/v0.14.0/releases/v0.11.0.md)
+- [v0.10.1](/saas-starter/v0.14.0/releases/v0.10.1.md)
+- [v0.10.0](/saas-starter/v0.14.0/releases/v0.10.0.md)
+- [v0.9.0](/saas-starter/v0.14.0/releases/v0.9.0.md)
+- [v0.8.0](/saas-starter/v0.14.0/releases/v0.8.0.md)
+- [v0.7.0](/saas-starter/v0.14.0/releases/v0.7.0.md)
+- [v0.6.0](/saas-starter/v0.14.0/releases/v0.6.0.md)
+- [v0.5.0](/saas-starter/v0.14.0/releases/v0.5.0.md)
+- [v0.4.1](/saas-starter/v0.14.0/releases/v0.4.1.md)
+- [v0.4.0](/saas-starter/v0.14.0/releases/v0.4.0.md)
+
+### Other
+
+- [Built with the template](/saas-starter/v0.14.0/built-with.md)
+- [Features](/saas-starter/v0.14.0/features.md)
+- [Get started](/saas-starter/v0.14.0/getting-started.md)
+- [OWASP ASVS level 2](/saas-starter/v0.14.0/guide/asvs.md)
+- [Why this template](/saas-starter/v0.14.0/why.md)

@@ -30,6 +30,7 @@ A dotnet new template with organisations, billing, accounts and a back office, o
 ### How-to guides
 
 - [Add a feature](/saas-starter/latest/guide/how-to/add-a-feature.md)
+- [Give a feature MCP tools](/saas-starter/latest/guide/how-to/add-mcp-tools.md)
 - [Where to add things](/saas-starter/latest/guide/extending.md)
 - [Run everything with Aspire](/saas-starter/latest/guide/how-to/run-with-aspire.md)
 - [Add how-to pages and a blog](/saas-starter/latest/guide/how-to/add-content-pages.md)
@@ -57,6 +58,7 @@ A dotnet new template with organisations, billing, accounts and a back office, o
 
 - [Upgrading an app](/saas-starter/latest/upgrading.md)
 - [Versioning](/saas-starter/latest/upgrading/versioning.md)
+- [Upgrading to v0.14.0](/saas-starter/latest/upgrading/v0.14.0.md)
 - [Upgrading to v0.13.1](/saas-starter/latest/upgrading/v0.13.1.md)
 - [Upgrading to v0.13.0](/saas-starter/latest/upgrading/v0.13.0.md)
 - [Upgrading to v0.12.0](/saas-starter/latest/upgrading/v0.12.0.md)
@@ -67,6 +69,7 @@ A dotnet new template with organisations, billing, accounts and a back office, o
 ### Release notes
 
 - [Release notes](/saas-starter/latest/releases.md)
+- [v0.14.0](/saas-starter/latest/releases/v0.14.0.md)
 - [v0.13.1](/saas-starter/latest/releases/v0.13.1.md)
 - [v0.13.0](/saas-starter/latest/releases/v0.13.0.md)
 - [v0.12.0](/saas-starter/latest/releases/v0.12.0.md)

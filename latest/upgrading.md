@@ -88,6 +88,8 @@ cd src/Client && npm install && npm run gen:api && npm run lint && npm test
 What a version number promises, and what counts as a breaking change, is in
 [Versioning](./versioning.md).
 
+* [To v0.14.0](./v0.14.0.md): your own features' MCP tools, and Client ID Metadata Documents.
+  `list_todos` answers differently.
 * [To v0.13.1](./v0.13.1.md): security and billing fixes, and PostgreSQL 19. Back up the database
   first.
 * [To v0.13.0](./v0.13.0.md): a log of AI assistants' tool calls, and Wolverine's shorter handler

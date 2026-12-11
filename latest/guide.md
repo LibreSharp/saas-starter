@@ -37,6 +37,7 @@ How ApiHost works, how to change it, and how to run it in production.
 ## How-to guides
 
 * [Add a feature](./how-to/add-a-feature.md): from its data to its page and tests, step by step
+* &#x20;[Give a feature MCP tools](./how-to/add-mcp-tools.md): so AI assistants can use it, with the same rules as its endpoints
 * [Where to add things](./extending.md): the places an app or a library plugs in, so its code
   survives updates from the template
 * &#x20;[Run everything with Aspire](./how-to/run-with-aspire.md)

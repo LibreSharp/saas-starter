@@ -64,7 +64,9 @@ the same. `ApiKeyRestrictions` (middleware) keeps keys to their paths and scopes
 
 `/mcp` is a [Model Context Protocol](https://modelcontextprotocol.io/) server (the official C#
 SDK, Apache-2.0), so assistants such as Claude can use the organisation's Todos: `list_todos`,
-`add_todo` and `complete_todo` (in `Integrations/Mcp/TodoTools.cs`). It accepts an API key, or a
+`add_todo` and `complete_todo` (in `Integrations/Mcp/TodoTools.cs`). `list_todos` searches by
+title and by whether a Todo is complete, and answers with the newest 50 (100 at most) and the
+total. It accepts an API key, or a
 token from the app's own sign-in (below); a user's login isn't accepted. With an API key:
 
 ```json
@@ -83,13 +85,18 @@ The tools follow the same rules as the HTTP endpoints: validation, plan limits (
 comes back to the assistant as the tool's error), realtime updates and webhooks. The server is
 stateless, so it works behind a load balancer.
 
-**Adding a tool:** add a method with `[McpServerTool]` and a `[Description]` (the assistant reads
-it to decide when to call the tool) to a class with `[McpServerToolType]`, and register the class
-in `IntegrationsSetup` (`.WithTools<T>()`). Call `Caller.MustWrite()` first if the tool changes
-anything. Open a session or DbContext for the key's organisation, as `TodoTools` does: the MCP SDK
-runs tools outside Wolverine's endpoint pipeline.
+**Resources and prompts** sit beside the tools. A Todo is a resource, `todo://{id}`, which a
+person can attach to a conversation; `plan_my_day` is a prompt, a ready-made request they pick in
+their assistant (`TodoPrompts.cs`).
 
-**What AI assistants did:** every tool call is recorded (`Integrations/Mcp/McpToolCall.cs`, a
+**Adding your own:** [Give a feature MCP tools](./how-to/add-mcp-tools.md) goes through it: tools,
+resources and prompts, the endpoint's rules in a tool, and tests.
+
+**The contract.** Assistants and the people who connected them rely on the path, the scopes and
+the names, arguments and results of what's here. `McpContractTests` writes them all out and fails
+when they differ, so a rename can't slip through. Adding something means adding its line there.
+
+**What AI assistants did:** every tool call, resource read and prompt is recorded (`Integrations/Mcp/McpToolCall.cs`, a
 filter on the MCP server): the person, the key or connected app it came through, the tool, its
 arguments, whether it worked and how long it took. Owners and admins see it on the Integrations
 page (`GET /api/organisation/ai-activity`), and it stays readable when integrations are turned
@@ -100,7 +107,7 @@ document), leave them out of its arguments or cut them in `McpToolCallLogging`.
 ### Signing in an assistant, without an API key
 
 An assistant that supports connectors (Claude, ChatGPT) is added by its **address** alone,
-`https://your-domain/mcp`: it finds out how to sign in, registers itself, sends the person to
+`https://your-domain/mcp`: it finds out how to sign in, says who it is, sends the person to
 `/connect/authorize` in the app, where they log in and choose **Allow**, and gets a token for them
 in the organisation they're working in. The app is its own authorization server
 (`Features/Integrations/OAuthEndpoints.cs`), modelled on [OpenIddict](https://documentation.openiddict.com/)
@@ -141,7 +148,20 @@ nothing for assistants.
 * Redirect addresses must be `https`, `http` on `localhost`, or an app's own scheme, and are matched exactly
   (any port on `localhost`).
 
-Not yet: Client ID Metadata Documents.
+### How an assistant says who it is
+
+Either way works, with no setting:
+
+* **A Client ID Metadata Document**, which the MCP specification prefers: the `client_id` is an
+  `https` address (`https://claude.ai/oauth/mcp-oauth-client-metadata`), and the JSON there gives
+  the client's name and redirect addresses. Nothing is registered or stored, and the consent page
+  names the site that publishes it. The app fetches it only for a signed-in person on that page,
+  never from a private network, without following redirects, at most 5 KB in 5 seconds, and
+  reuses it as long as its `Cache-Control` allows (a day at most). So the server needs to reach
+  the internet over HTTPS, directly: a proxy would get round the check on addresses.
+* **Registering** at `/connect/register`, for assistants that don't publish a document.
+
+Either way the client has no secret and proves itself with PKCE.
 
 ## Outgoing webhooks
 

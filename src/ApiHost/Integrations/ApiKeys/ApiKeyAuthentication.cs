@@ -2,8 +2,10 @@ using ApiHost.Billing;
 using ApiHost.Localization;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using ApiHost.Identity;
 using ApiHost.Organisations;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 
 namespace ApiHost.Integrations.ApiKeys;
@@ -27,13 +29,14 @@ public static class ApiKeyClaims
 // Authenticates "Authorization: Bearer sk_..." requests. The request acts as the member who created
 // the key, in the key's organisation, so tenancy, plan limits and realtime updates work as they do
 // for that member's own requests. A key stops working when it's revoked or expires, when that member
-// leaves, or when the organisation is suspended or deleted.
+// leaves, while an admin has their account locked, or when the organisation is suspended or deleted.
 public class ApiKeyAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger,
     UrlEncoder encoder,
     IApiKeyStore keys,
     IOrganisationStore organisations,
+    UserManager<ApplicationUser> users,
     TimeProvider clock) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string SchemeName = "ApiKey";
@@ -66,6 +69,13 @@ public class ApiKeyAuthenticationHandler(
         if (!await organisations.CanWorkInAsync(key.OrganisationId, key.CreatedByUserId, hasTwoFactor: true, Context.RequestAborted))
         {
             return AuthenticateResult.Fail("The key's creator has left its organisation, or it's suspended");
+        }
+
+        // An admin's lock, not a lockout from failed logins: someone guessing the password mustn't
+        // be able to stop the organisation's integrations.
+        if (await users.FindByIdAsync(key.CreatedByUserId) is not { } creator || creator.IsLockedByAdmin())
+        {
+            return AuthenticateResult.Fail("The key's creator is locked");
         }
 
         if (key.LastUsedAt is null || now - key.LastUsedAt > TouchInterval)

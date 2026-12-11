@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 namespace ApiHost.Integrations.Webhooks;
 
 // Posts one delivery to its subscription's URL, signed, and records how the receiver answered.
-public class WebhookSender(IHttpClientFactory clients, SecretProtection protection, TimeProvider clock)
+public class WebhookSender(IHttpClientFactory clients, SecretProtection protection, IOptions<WebhookOptions> options, TimeProvider clock)
 {
     public const string ClientName = "webhooks";
     public const string SecretPurpose = "Webhooks";
@@ -31,25 +31,40 @@ public class WebhookSender(IHttpClientFactory clients, SecretProtection protecti
 
         delivery.Attempts++;
         delivery.LastAttemptAt = now;
+        // For the whole exchange: the client's own timeout stops at the headers when the body is
+        // read as it arrives.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(options.Value.Timeout);
         try
         {
-            using var response = await clients.CreateClient(ClientName).SendAsync(request, cancellationToken);
-            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+            // Not buffered: the receiver is whoever the organisation chose, and could answer with
+            // gigabytes.
+            using var response = await clients.CreateClient(ClientName).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             delivery.StatusCode = (int)response.StatusCode;
-            delivery.Response = body.Length > MaxResponseLength ? body[..MaxResponseLength] : body;
+            delivery.Response = await ReadStartAsync(response.Content, timeout.Token);
             if (response.IsSuccessStatusCode)
             {
                 delivery.DeliveredAt = now;
                 return true;
             }
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (exception is HttpRequestException or IOException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
             delivery.StatusCode = null;
-            delivery.Response = exception is TaskCanceledException ? "No answer in time." : exception.Message;
+            delivery.Response = exception is OperationCanceledException ? "No answer in time." : exception.Message;
         }
 
         return false;
+    }
+
+    // The first MaxResponseLength characters of the answer; the rest is never downloaded.
+    private static async Task<string> ReadStartAsync(HttpContent content, CancellationToken cancellationToken)
+    {
+        await using var stream = await content.ReadAsStreamAsync(cancellationToken);
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        var start = new char[MaxResponseLength];
+        var length = await reader.ReadBlockAsync(start, cancellationToken);
+        return new string(start, 0, length);
     }
 
     // The HTTP client for webhooks: no redirects (a redirect could lead anywhere), a short timeout,

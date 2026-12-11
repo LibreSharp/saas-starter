@@ -83,6 +83,8 @@ cd src/Client && npm install && npm run gen:api && npm run lint && npm test
 What a version number promises, and what counts as a breaking change, is in
 [Versioning](./versioning.md).
 
+- [To v0.13.1](./v0.13.1.md): security and billing fixes, and PostgreSQL 19. Back up the database
+  first.
 - [To v0.13.0](./v0.13.0.md): a log of AI assistants' tool calls, and Wolverine's shorter handler
   style in the Todo feature.
 - [To v0.12.0](./v0.12.0.md): AI assistants sign in to `/mcp` without an API key, and switches to

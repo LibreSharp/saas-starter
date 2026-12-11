@@ -59,60 +59,93 @@ The road to 1.0. The big, breaking changes ship in 0.x releases first, each with
 guide, so any problems they cause can still be fixed with another 0.x release. 1.0 then changes
 almost nothing: it's the promise, made once those releases have shown that the upgrade path works.
 
-### v0.11.0: ready for everyone
+### The MCP server, second part (a later 0.x release, before v1.0.0)
 
-What apps outside English-speaking countries need from the start, what the first apps need
-before the template promises not to change. WolverineFx 7 and Marten 10 moved to v0.14.0.
+What v0.12.0 and v0.13.0 left open. The endpoint's shape is a promise to every client that
+connects, so these are settled before 1.0.
 
-- [x] **Translations,** in the client (react-i18next) and the server (emails and notifications in
-      the recipient's language and time zone), under "Wanted by apps". Moving every string of
-      the UI into resource files after 1.0 would make one huge patch for every app; done before,
-      apps start that way.
-      - [x] The client: every text of the sign-in, account, organisation, billing, todo,
-            notification and consent pages, and the app frames, in `locales/en.json`; a language
-            switch (footer and Settings); dates and numbers in the chosen language; a test that
-            every key the code uses exists; `docs.app/how-to/add-a-language.md`. The back office,
-            Integrations and the starter terms and privacy pages stay English.
-      - [x] The server: each user's language and time zone in Settings (saved in the
-            preferences, the browser's time zone until they choose), the API's messages and
-            emails, security notices and notifications in the right language (the request's for
-            replies, the recipient's saved one for what the server writes in their name), the
-            language sent with requests (`Accept-Language`), and `Locales/<language>.json`.
-      - [x] Thai and Simplified Chinese come with the template (client and server), checked for
-            matching keys and placeholders. Native speakers should still review them.
-      - [x] Layout checked in Thai and Chinese on the public pages and the app frame (header,
-            footer, language switch): nothing overflows.
-      - [ ] Pre-render per language, if search engines should see more than English (after
-            1.0 unless an app needs it).
-- [x] **Public content pages (how-tos and a blog):** pages anyone can read without signing in,
-      written as Markdown files rather than React components, with a title, date, description and
-      author in front matter. Prerendered like the other public pages (`pages.ts`), listed on an
-      index page with a link in the footer, with per-page meta tags and Open Graph tags, an RSS
-      feed and entries in the sitemap. Hairy Notes needs a how-to section (sharing with a family,
-      a team, work and school) and a blog post on tracking your goals for 2027, and keeping them
-      on the app's own domain helps its search ranking. Before 1.0 so that the folder for the
-      Markdown, the front matter and the page addresses are settled before apps depend on them.
-- [x] **Wolverine best practices, the gaps** (checked against
-      [wolverinefx.net/introduction/best-practices](https://wolverinefx.net/introduction/best-practices.html)):
-      - [x] Publish from the handler or endpoint, not from services: `OrganisationAccess` takes
-            `IMessageBus`, and `ApplicationUserManager` resolves it from `IServiceProvider`, which
-            can see the wrong message context and skip the outbox. `OrganisationAccess` now takes
-            the endpoint's bus as an argument; `ApplicationUserManager` stays (Identity's methods
-            return an `IdentityResult`, so nothing can be handed back), with the reason in a comment.
-      - [x] Handlers that can repeat safely: delivery is at-least-once, so a redelivery must not
-            send a second email, notification or webhook. Check the Stripe webhook dedupes on the
-            event ID, and use the inbox or logical deduplication where a handler can't be made
-            idempotent. A test handles the same message twice.
-      - [x] Owning the dead-letter queue: what to monitor and alert on, and how to replay, in
-            `docs.app/observability.md` (`DeliverWithin` was not added: the docs tell owners to
-            discard a late reminder instead of replaying it).
-      - [x] Dependency outages: a circuit breaker or `Requeue().AndPauseProcessing` for the email,
-            Stripe and storage handlers, so an outage doesn't burn through their retries.
+- [ ] **Tools, resources and prompts for an app's own features:** a documented pattern
+      (`docs.app/integrations.md` has the first steps) for exposing a feature the way the
+      Todos are: read tools and write tools apart, results small enough for a model to use,
+      errors it can act on, and the same limits, plan checks and organisation scoping as the
+      HTTP endpoints, since a tool is only another way in. Resources (a note by address)
+      and prompts (ready-made requests) beside the tools.
+- [ ] **Hairy Notes' tools** as the test: the app's own MCP tools, written on the template
+      as an app would, so that whatever the template is missing shows up before 1.0. Fill
+      in here which ones: for example search notes, read a note, add a note, tag it, and
+      the daily summary.
+- [ ] **What counts as the contract:** the path, the tool and argument names, the scopes and
+      the shape of results, added to "what counts as breaking" in `versioning.md`, and a
+      test that fails when a tool's name or arguments change.
+- [ ] **Client ID Metadata Documents,** which the MCP specification now recommends over dynamic
+      client registration. They need a fetch that can't be pointed at the app's own network.
+- [ ] **A try with a real assistant** (Claude's custom connector, ChatGPT) against a deployed
+      app, which can't be done from the tests.
 
-### v0.12.0: the MCP server, first part: sign-in (released 9 December 2026)
+### v0.14.0: the Critter Stack's next majors
+
+- [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track") once they're released. No firm
+      date; release candidates as of 8 December (Wolverine 7.0.0-rc.9,
+      Marten 10.0.0-rc.6). Handlers
+      already have separate chains, and query values that don't parse already answer 400 (both
+      Wolverine 7's defaults).
+
+### v1.0.0: stable
+
+A promise rather than a feature: an app built on the template can keep taking new versions
+without being rewritten. Nothing new goes in; fixes only.
+
+- [ ] **A real app in production on the template,** upgraded from v0.9.0 through v0.11.0 (or
+      later) with `upgrade-patch.sh` and the guides. The principle that items come from real use
+      applies to 1.0 too: it's the evidence that the upgrade path works outside this repository.
+      Started: `upgrade-patch.sh` has upgraded Hairy Notes (the test app) and it worked; what's
+      left is the app in production, and an upgrade across v0.11.0.
+- [x] **What "stable" means, written down** (`website/pages/upgrading/versioning.md`): semantic versioning for the
+      template; what counts as a breaking change (setting names, endpoints and their bodies,
+      message names, the folders and types the docs tell apps to use, database migrations); and
+      that a breaking change comes in a major version, or a minor one with an upgrade guide and
+      the old way kept working for one version where that's possible.
+- [ ] **Housekeeping:** the `LibreSharp.` package ID prefix reserved on nuget.org, and
+      `dotnet new search saas-starter` finding the template.
+      Search: done, checked 10 December 2026 with a clean `DOTNET_CLI_HOME` (on a machine that
+      already has the package installed it reports no match). Prefix: not reserved yet; apply by
+      email to account@nuget.org, and tick this when nuget.org shows the package as verified.
+
+Not for 1.0: a native mobile app (see "Decisions"), and the building blocks under "Wanted by
+apps" other than translations, public content pages and the MCP server. They don't change what
+apps already have, so they can come in 1.x as real apps need them.
+
+## Released
+
+Newest first. Every item in a released version is done; what is still to do is under "Backlog".
+
+### v0.13.1: fixes from a code review (released 11 December 2026)
+
+- [x] **Security:** a refresh token replaced moments earlier could restart a session after it had
+      been ended; API keys worked while an admin had their creator locked; Google and GitHub
+      sign-in passed its token in the URL; the ticket for linking one worked in any browser; and a
+      webhook receiver's whole answer was read into memory.
+- [x] **Billing:** a subscription Stripe marks `unpaid` kept the paid plan.
+- [x] **PostgreSQL 19** in the compose files, tests and CI, with how to move an older database
+      across (`deploy/README.md`).
+
+### v0.13.0: Wolverine's preferred handler style (released 10 December 2026)
+
+Works on the current WolverineFx 6, so it doesn't wait for the next majors. Also in it: the MCP
+tool-call log (under v0.12.0).
+
+- [x] **Wolverine's preferred handler style,** where it makes the code simpler (the page's
+      preference, not a rule): `[Entity]` to load a single entity in the todo endpoints,
+      `Validate()` methods for rules that need services, and storage actions
+      (`Storage.Update()`, `Delete<T>`) returned instead of touching the session. The tutorial
+      and `docs.app/extending.md` change with them. (Built 10 December 2026. `Update<T>` wasn't
+      needed: a loaded record's changes are saved anyway, and Marten's Todos stay event sourced.)
+
+### v0.12.0: the MCP server, first part: sign-in (released 10 December 2026)
 
 Released with the sign-in, its security review's fixes and the switches to turn integrations off.
-The tool-call log below is in v0.13.0; the items still open come in a later 0.x release, before v1.0.0.
+The tool-call log below is in v0.13.0; what was still open is under "Next", as the MCP server's
+second part.
 
 Where it stands: `/mcp` already exists (see "Integrations" under Released), with the Todos as
 tools and API-key sign-in. This release adds what's missing, below.
@@ -153,14 +186,13 @@ How the OAuth part is chosen (nothing is decided yet):
   authorize, token and revoke endpoints with PKCE and refresh-token rotation (a refresh token used
   twice revokes the connection), `/mcp` accepting the tokens with read and write scopes, the consent
   page (`/connect/authorize`) and Connected apps in Settings → Security, with tests on Marten and
-  EF Core. Still open: Client ID Metadata Documents, and trying it with a real assistant (Claude's
-  custom connector, ChatGPT) against a deployed app, which can't be done from the tests.
+  EF Core.
 
 The endpoint's shape is a promise to every client that connects, so it's finished and settled
 before 1.0. It's a release of its own because OAuth 2.1 is large, and so that Hairy Notes can
 upgrade to v0.11.0 first and then write its tools on it.
 
-- [ ] **A complete MCP server** (`saas`), for Hairy Notes and the apps like it. `/mcp` exists
+- [x] **MCP server, sign-in** (`saas`), for Hairy Notes and the apps like it. `/mcp` exists
       (see "Integrations" under Released): the Todos as tools, over the official C# SDK, with an
       API key scoped to one organisation. An app whose users work through Claude or ChatGPT
       needs more than that, and the endpoint's shape is a promise to every client that connects,
@@ -187,68 +219,56 @@ upgrade to v0.11.0 first and then write its tools on it.
             on the Integrations page; kept `Mcp:ToolCallDays` (90). The organisation audit log
             (under "Needed by three to five of the apps") stays where it is; this is its MCP half,
             so owners can see what an AI did.
-      - [ ] **Tools, resources and prompts for an app's own features:** a documented pattern
-            (`docs.app/integrations.md` has the first steps) for exposing a feature the way the
-            Todos are: read tools and write tools apart, results small enough for a model to use,
-            errors it can act on, and the same limits, plan checks and organisation scoping as the
-            HTTP endpoints, since a tool is only another way in. Resources (a note by address)
-            and prompts (ready-made requests) beside the tools.
-      - [ ] **Hairy Notes' tools** as the test: the app's own MCP tools, written on the template
-            as an app would, so that whatever the template is missing shows up before 1.0. Fill
-            in here which ones: for example search notes, read a note, add a note, tag it, and
-            the daily summary.
-      - [ ] **What counts as the contract:** the path, the tool and argument names, the scopes and
-            the shape of results, added to "what counts as breaking" in `versioning.md`, and a
-            test that fails when a tool's name or arguments change.
+### v0.11.0: ready for everyone (tagged 8 December 2026, never published)
 
-### v0.13.0: Wolverine's preferred handler style (released 10 December 2026)
+Its release workflow failed, so it isn't on nuget.org: everything below was first published in
+v0.12.0.
 
-Works on the current WolverineFx 6, so it doesn't wait for the next majors. Also in it: the MCP
-tool-call log (under v0.12.0).
+What apps outside English-speaking countries need from the start, what the first apps need
+before the template promises not to change. WolverineFx 7 and Marten 10 moved to v0.14.0.
 
-- [x] **Wolverine's preferred handler style,** where it makes the code simpler (the page's
-      preference, not a rule): `[Entity]` to load a single entity in the todo endpoints,
-      `Validate()` methods for rules that need services, and storage actions
-      (`Storage.Update()`, `Delete<T>`) returned instead of touching the session. The tutorial
-      and `docs.app/extending.md` change with them. (Built 10 December 2026. `Update<T>` wasn't
-      needed: a loaded record's changes are saved anyway, and Marten's Todos stay event sourced.)
-
-### v0.14.0: the Critter Stack's next majors
-
-- [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track") once they're released. No firm
-      date; release candidates as of 8 December (Wolverine 7.0.0-rc.9,
-      Marten 10.0.0-rc.6). Handlers
-      already have separate chains, and query values that don't parse already answer 400 (both
-      Wolverine 7's defaults).
-
-### v1.0.0: stable
-
-A promise rather than a feature: an app built on the template can keep taking new versions
-without being rewritten. Nothing new goes in; fixes only.
-
-- [ ] **A real app in production on the template,** upgraded from v0.9.0 through v0.11.0 (or
-      later) with `upgrade-patch.sh` and the guides. The principle that items come from real use
-      applies to 1.0 too: it's the evidence that the upgrade path works outside this repository.
-      Started: `upgrade-patch.sh` has upgraded Hairy Notes (the test app) and it worked; what's
-      left is the app in production, and an upgrade across v0.11.0.
-- [x] **What "stable" means, written down** (`website/pages/upgrading/versioning.md`): semantic versioning for the
-      template; what counts as a breaking change (setting names, endpoints and their bodies,
-      message names, the folders and types the docs tell apps to use, database migrations); and
-      that a breaking change comes in a major version, or a minor one with an upgrade guide and
-      the old way kept working for one version where that's possible.
-- [ ] **Housekeeping:** the `LibreSharp.` package ID prefix reserved on nuget.org, and
-      `dotnet new search saas-starter` finding the template.
-      Search: done, checked 10 December 2026 with a clean `DOTNET_CLI_HOME` (on a machine that
-      already has the package installed it reports no match). Prefix: not reserved yet; apply by
-      email to account@nuget.org, and tick this when nuget.org shows the package as verified.
-
-Not for 1.0: a native mobile app (see "Decisions"), and the building blocks under "Wanted by
-apps" other than translations, public content pages and the MCP server. They don't change what
-apps already have, so they can come in 1.x as real apps need them.
-
-## Released
-
-Newest first. Every item in a released version is done; what is still to do is under "Backlog".
+- [x] **Translations,** in the client (react-i18next) and the server (emails and notifications in
+      the recipient's language and time zone), under "Wanted by apps". Moving every string of
+      the UI into resource files after 1.0 would make one huge patch for every app; done before,
+      apps start that way.
+      - [x] The client: every text of the sign-in, account, organisation, billing, todo,
+            notification and consent pages, and the app frames, in `locales/en.json`; a language
+            switch (footer and Settings); dates and numbers in the chosen language; a test that
+            every key the code uses exists; `docs.app/how-to/add-a-language.md`. The back office,
+            Integrations and the starter terms and privacy pages stay English.
+      - [x] The server: each user's language and time zone in Settings (saved in the
+            preferences, the browser's time zone until they choose), the API's messages and
+            emails, security notices and notifications in the right language (the request's for
+            replies, the recipient's saved one for what the server writes in their name), the
+            language sent with requests (`Accept-Language`), and `Locales/<language>.json`.
+      - [x] Thai and Simplified Chinese come with the template (client and server), checked for
+            matching keys and placeholders. Native speakers should still review them.
+      - [x] Layout checked in Thai and Chinese on the public pages and the app frame (header,
+            footer, language switch): nothing overflows.
+- [x] **Public content pages (how-tos and a blog):** pages anyone can read without signing in,
+      written as Markdown files rather than React components, with a title, date, description and
+      author in front matter. Prerendered like the other public pages (`pages.ts`), listed on an
+      index page with a link in the footer, with per-page meta tags and Open Graph tags, an RSS
+      feed and entries in the sitemap. Hairy Notes needs a how-to section (sharing with a family,
+      a team, work and school) and a blog post on tracking your goals for 2027, and keeping them
+      on the app's own domain helps its search ranking. Before 1.0 so that the folder for the
+      Markdown, the front matter and the page addresses are settled before apps depend on them.
+- [x] **Wolverine best practices, the gaps** (checked against
+      [wolverinefx.net/introduction/best-practices](https://wolverinefx.net/introduction/best-practices.html)):
+      - [x] Publish from the handler or endpoint, not from services: `OrganisationAccess` takes
+            `IMessageBus`, and `ApplicationUserManager` resolves it from `IServiceProvider`, which
+            can see the wrong message context and skip the outbox. `OrganisationAccess` now takes
+            the endpoint's bus as an argument; `ApplicationUserManager` stays (Identity's methods
+            return an `IdentityResult`, so nothing can be handed back), with the reason in a comment.
+      - [x] Handlers that can repeat safely: delivery is at-least-once, so a redelivery must not
+            send a second email, notification or webhook. Check the Stripe webhook dedupes on the
+            event ID, and use the inbox or logical deduplication where a handler can't be made
+            idempotent. A test handles the same message twice.
+      - [x] Owning the dead-letter queue: what to monitor and alert on, and how to replay, in
+            `docs.app/observability.md` (`DeliverWithin` was not added: the docs tell owners to
+            discard a late reminder instead of replaying it).
+      - [x] Dependency outages: a circuit breaker or `Requeue().AndPauseProcessing` for the email,
+            Stripe and storage handlers, so an outage doesn't burn through their retries.
 
 ### v0.10.1: a new default design, and fixes from the first app (released 1 December 2026)
 
@@ -1089,6 +1109,8 @@ What `docs.app/asvs.md` marks "Partly" that the template could do, if apps ask:
 
 ### Later, if users ask
 
+- [ ] **Pre-render public pages per language,** if search engines should see more than English
+      (from v0.11.0's translations).
 - [ ] **RS256 signing with a JWKS endpoint,** for when a separate service must verify tokens
       without sharing the signing secret. HS256 is enough for this API and its own client.
 - [ ] **Running more than one instance:** a SignalR backplane (Redis, MIT-licensed client) and

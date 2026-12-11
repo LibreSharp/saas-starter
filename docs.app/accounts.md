@@ -370,9 +370,8 @@ The back office (`/admin`, Admin role only) has these sections:
 Each provider is turned on by setting its client ID and secret; see
 [Set up external sign-in](how-to/set-up-external-sign-in.md). The provider must vouch for the
 email address: a verified email signs into (and links to) the account with that email, or creates
-one. After the provider, the API redirects to `/external-login` with a refresh token in the URL
-fragment (a full page load can't ask for the cookie), which the client exchanges at once for new
-tokens, and the cookie.
+one. After the provider, the API puts a refresh token in the browser's cookie and redirects to
+`/external-login`, which gets an access token with it. No token is passed in a URL.
 
 ## Passkeys
 

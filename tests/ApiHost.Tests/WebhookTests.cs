@@ -168,6 +168,20 @@ public class WebhookTests(AppFixture fixture)
     }
 
     [Fact]
+    public async Task only_the_start_of_a_receivers_answer_is_read()
+    {
+        var owner = await SignUpAsync();
+        var url = UniqueUrl();
+        fixture.Webhooks.AnswerForEver(url);
+        var webhook = await SubscribeAsync(owner, url);
+
+        await CreateTodoAsync(owner, "Answered without end");
+
+        var delivered = await EventuallyAsync(async () => (await DeliveriesAsync(owner, webhook.Webhook.Id)).FirstOrDefault(d => d.DeliveredAt is not null));
+        Assert.Equal(1000, delivered.Response!.Length);
+    }
+
+    [Fact]
     public async Task a_test_event_goes_to_that_webhook_only()
     {
         var owner = await SignUpAsync();

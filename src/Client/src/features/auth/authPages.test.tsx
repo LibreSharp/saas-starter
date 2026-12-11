@@ -185,19 +185,19 @@ describe('AcceptInvitationPage', () => {
 })
 
 describe('ExternalLoginPage', () => {
-  it('swaps the refresh token from the URL for new tokens, and removes it from the URL', async () => {
-    let swapped = ''
+  it('signs in with the cookie the API set, never with a token from the URL', async () => {
+    let sent: unknown = null
     server.use(
       http.post('*/api/auth/refresh', async ({ request }) => {
-        swapped = ((await request.json()) as { refreshToken: string }).refreshToken
+        sent = await request.json()
         return HttpResponse.json(testTokens)
       }),
     )
-    window.history.replaceState(null, '', '/external-login#refreshToken=from-provider')
+    window.history.replaceState(null, '', '/external-login#signedIn=true&refreshToken=from-a-link')
     renderWithAuth([{ path: '/external-login', element: <ExternalLoginPage /> }, ...elsewhere], '/external-login')
 
     expect(await screen.findByText('Page /todos')).toBeInTheDocument()
-    expect(swapped).toBe('from-provider')
+    expect(sent).toEqual({})
     expect(getTokens()).toEqual(testTokens)
     expect(window.location.hash).toBe('')
   })

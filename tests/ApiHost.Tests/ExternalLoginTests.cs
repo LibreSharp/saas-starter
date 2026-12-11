@@ -246,17 +246,29 @@ public class ExternalLoginTests
             s.Post.Url("/api/account/external-logins/link-ticket");
             s.StatusCodeShouldBe(HttpStatusCode.Unauthorized);
         });
-        var ticket = (await _fixture.Host.Scenario(s =>
+        var issued = await _fixture.Host.Scenario(s =>
         {
             s.Post.Url("/api/account/external-logins/link-ticket");
             s.WithBearerToken(token);
             s.StatusCodeShouldBeOk();
-        })).ReadAsJson<LinkTicketResponse>()!.Ticket;
+        });
+        var ticket = issued.ReadAsJson<LinkTicketResponse>()!.Ticket;
+        var cookie = issued.Context.Response.Headers.SetCookie
+            .Single(c => c!.StartsWith($"{ExternalLinkTickets.CookieName}=", StringComparison.Ordinal))!.Split(';')[0];
 
-        // A valid ticket goes on to the provider...
+        // A valid ticket doesn't work in another browser, such as one sent the link...
+        var elsewhere = await _fixture.Host.Scenario(s =>
+        {
+            s.Get.Url($"/api/auth/external/Google?link={Uri.EscapeDataString(ticket)}");
+            s.StatusCodeShouldBe(HttpStatusCode.Redirect);
+        });
+        Assert.StartsWith("http://localhost:5173/settings/security#error=", elsewhere.Context.Response.Headers.Location.ToString(), StringComparison.Ordinal);
+
+        // ...in the one that asked for it, it goes on to the provider...
         var linking = await _fixture.Host.Scenario(s =>
         {
             s.Get.Url($"/api/auth/external/Google?link={Uri.EscapeDataString(ticket)}");
+            s.WithRequestHeader("Cookie", cookie);
             s.StatusCodeShouldBe(HttpStatusCode.Redirect);
         });
         Assert.Equal("accounts.google.com", new Uri(linking.Context.Response.Headers.Location.ToString()).Host);

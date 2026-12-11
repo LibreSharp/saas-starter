@@ -16,11 +16,11 @@ namespace ApiHost.Features.Auth;
 // 2. The provider sends the browser back to the handler's callback (.../signin-google), which
 //    signs into Identity's short-lived external cookie and redirects to /api/auth/external/callback.
 // 3. The callback signs in or links the account (ExternalLoginService), clears the external
-//    cookie, and redirects to the client's /external-login page with a refresh token in the URL
-//    fragment, which browsers never send to a server. The client swaps it straight away at
-//    /api/auth/refresh, so the token in the URL is used once (refresh tokens rotate, and reuse is
-//    detected). With two-factor authentication on, it sends a ticket instead, and the client
-//    asks for a code (Identity/TwoFactor.cs).
+//    cookie, puts a refresh token in its HttpOnly cookie, and redirects to the client's
+//    /external-login#signedIn page, which gets an access token at /api/auth/refresh. No token is
+//    ever in a URL: a page that signed in with one would let anyone sign a visitor in to their own
+//    account with a link. With two-factor authentication on, it sends a ticket instead, and the
+//    client asks for a code (Identity/TwoFactor.cs).
 public static class ExternalLoginEndpoints
 {
     public const string CallbackPath = "/api/auth/external/callback";
@@ -46,7 +46,7 @@ public static class ExternalLoginEndpoints
         string? linkUserId = null;
         if (link is not null)
         {
-            linkUserId = linkTickets.ReadUserId(link);
+            linkUserId = linkTickets.ReadUserId(link, httpContext);
             if (linkUserId is null)
             {
                 return ToClient(configuration, httpContext, "settings/security", ("error", "That link request expired. Please try again."));
@@ -66,6 +66,7 @@ public static class ExternalLoginEndpoints
         UserManager<ApplicationUser> userManager,
         ExternalLoginService externalLogins,
         TokenIssuer tokenIssuer,
+        JwtTokenService tokenService,
         TwoFactorTickets twoFactorTickets,
         KnownDevices knownDevices,
         IConfiguration configuration,
@@ -123,9 +124,10 @@ public static class ExternalLoginEndpoints
         }
 
         // A full page load, so no X-Refresh-Token-Cookie header: the token comes back here, and
-        // the client's swap at /api/auth/refresh puts its successor in the cookie.
+        // goes in the cookie.
         var tokens = await tokenIssuer.IssueAsync(result.User, cancellationToken);
-        return (ToClient(configuration, httpContext, "external-login", ("refreshToken", tokens.RefreshToken!)), messages);
+        RefreshTokenCookie.Write(httpContext, tokens.RefreshToken!, tokenService.RefreshTokenExpiry(DateTimeOffset.UtcNow));
+        return (ToClient(configuration, httpContext, "external-login", ("signedIn", "true")), messages);
     }
 
     private static SendSecurityNotice Linked(ApplicationUser user, string provider, IConfiguration configuration, HttpContext httpContext)

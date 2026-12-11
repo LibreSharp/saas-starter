@@ -21,9 +21,10 @@ public static class LogoutEndpoint
         var existing = presented is null
             ? null
             : await refreshTokenStore.FindByHashAsync(JwtTokenService.HashToken(presented), cancellationToken);
-        if (existing is not null && existing.RevokedAtUtc is null)
+        // The whole session: it can hold a second token for a moment, after two refreshes at once.
+        if (existing is not null)
         {
-            await refreshTokenStore.RevokeAsync(existing, null, cancellationToken);
+            await refreshTokenStore.RevokeSessionsAsync(existing.UserId, token => token.SessionKey() == existing.SessionKey(), cancellationToken);
         }
 
         if (RefreshTokenCookie.IsRequested(httpContext))

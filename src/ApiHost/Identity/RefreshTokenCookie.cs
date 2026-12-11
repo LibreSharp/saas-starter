@@ -29,9 +29,8 @@ public static class RefreshTokenCookie
         => context is not null
             && string.Equals(context.Request.Headers[RequestHeader], "true", StringComparison.OrdinalIgnoreCase);
 
-    // The refresh token a request presents: the one in its body if it has one (mobile apps, or
-    // the browser swapping the token from an external login), otherwise the cookie, if the request
-    // asks for cookies.
+    // The refresh token a request presents: the one in its body if it has one (mobile apps),
+    // otherwise the cookie, if the request asks for cookies.
     public static string? Read(HttpContext context, string? fromBody)
         => !string.IsNullOrEmpty(fromBody) ? fromBody
             : IsRequested(context) ? SecureCookies.Read(context, Name)

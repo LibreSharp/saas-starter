@@ -72,11 +72,6 @@ public class TokenIssuer(
 
         var refreshTokenPlaintext = JwtTokenService.GenerateRefreshTokenPlaintext();
         var refreshTokenHash = JwtTokenService.HashToken(refreshTokenPlaintext);
-        if (replacing is not null)
-        {
-            await refreshTokenStore.RevokeAsync(replacing, refreshTokenHash, cancellationToken);
-        }
-
         var sessionStartedAtUtc = session is null ? DateTimeOffset.UtcNow : session.SessionStart();
         var refreshTokenExpiresAtUtc = tokenService.RefreshTokenExpiry(sessionStartedAtUtc);
         await refreshTokenStore.StoreAsync(new RefreshToken
@@ -93,6 +88,13 @@ public class TokenIssuer(
             OrganisationId = organisation,
 #endif
         }, cancellationToken);
+
+        // After the new one is stored, so the session never looks ended to a refresh at the same
+        // moment (RefreshEndpoint's grace period).
+        if (replacing is not null)
+        {
+            await refreshTokenStore.RevokeAsync(replacing, refreshTokenHash, cancellationToken);
+        }
 
         if (session is null)
         {

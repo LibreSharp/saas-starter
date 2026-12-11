@@ -36,8 +36,8 @@ public static class LinkedLoginsEndpoints
     // See ExternalLinkTickets.
     [Authorize]
     [WolverinePost("/api/account/external-logins/link-ticket")]
-    public static LinkTicketResponse LinkTicket(ClaimsPrincipal principal, ExternalLinkTickets linkTickets)
-        => new(linkTickets.Create(principal.GetUserId()));
+    public static LinkTicketResponse LinkTicket(ClaimsPrincipal principal, ExternalLinkTickets linkTickets, HttpContext httpContext)
+        => new(linkTickets.Create(principal.GetUserId(), httpContext));
 
     // Refused if it's the only way left to sign in (see SignInMethods). Emailed, like linking one.
     [Authorize]

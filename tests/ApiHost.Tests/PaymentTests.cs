@@ -287,7 +287,7 @@ public class PaymentTests(AppFixture fixture)
     [InlineData("active", SubscriptionStatuses.Active)]
     [InlineData("trialing", SubscriptionStatuses.Active)]
     [InlineData("past_due", SubscriptionStatuses.PastDue)]
-    [InlineData("unpaid", SubscriptionStatuses.PastDue)]
+    [InlineData("unpaid", SubscriptionStatuses.None)]
     [InlineData("canceled", SubscriptionStatuses.Canceled)]
     [InlineData("incomplete", SubscriptionStatuses.None)]
     public void stripe_statuses_map_to_the_apps(string stripeStatus, string expected)

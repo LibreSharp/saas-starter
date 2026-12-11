@@ -79,6 +79,12 @@ export async function refreshTokens(): Promise<boolean> {
   return refreshPromise
 }
 
+// After Google or GitHub, which leave the new session's refresh token in the cookie
+// (ExternalLoginPage). False if there's no session to use.
+export async function signInWithCookie(): Promise<boolean> {
+  return (await refreshWithCookie()) === 'refreshed'
+}
+
 // After a reload, in a new tab, or when another tab signs in: signs in with the cookie, if this
 // browser was signed in. Pages that need a login wait meanwhile (isRestoring).
 export async function restoreSession(): Promise<void> {

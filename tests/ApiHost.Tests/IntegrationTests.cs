@@ -11,6 +11,7 @@ using ApiHost.Integrations;
 using ApiHost.Integrations.ApiKeys;
 using ApiHost.Integrations.Mcp;
 using ApiHost.Organisations;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using ModelContextProtocol;
@@ -220,6 +221,32 @@ public class IntegrationTests(AppFixture fixture)
             s.StatusCodeShouldBe(HttpStatusCode.NoContent);
         });
         await WithKeyAsync(key.Key, HttpMethod.Get, "/api/todos", null, HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task a_key_stops_working_while_an_admin_has_its_creator_locked()
+    {
+        var creator = await SignUpAsync();
+        var key = await CreateKeyAsync(creator);
+        var configuration = fixture.Host.Services.GetRequiredService<IConfiguration>();
+        var admin = (await fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new LoginRequest(configuration["DevelopmentUser:Email"]!, configuration["DevelopmentUser:Password"]!)).ToUrl("/api/auth/login");
+            s.StatusCodeShouldBeOk();
+        })).ReadAsJson<LoginResponse>()!;
+
+        Task AdminAsync(string action) => fixture.Host.Scenario(s =>
+        {
+            s.Post.Url($"/api/admin/users/{creator.UserId}/{action}");
+            s.WithBearerToken(admin.AccessToken);
+            s.StatusCodeShouldBe(HttpStatusCode.NoContent);
+        });
+
+        await AdminAsync("lock");
+        await WithKeyAsync(key.Key, HttpMethod.Get, "/api/todos", null, HttpStatusCode.Unauthorized);
+
+        await AdminAsync("unlock");
+        await WithKeyAsync(key.Key, HttpMethod.Get, "/api/todos", null, HttpStatusCode.OK);
     }
 
     private async Task<Session> SwitchAsync(Session session, Guid organisationId)

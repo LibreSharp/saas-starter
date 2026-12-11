@@ -1,5 +1,6 @@
 using System.Net;
 using Alba;
+using ApiHost.Features.Account;
 using ApiHost.Features.Auth;
 using ApiHost.Identity;
 using ApiHost.Security;
@@ -299,6 +300,39 @@ public class RefreshTokenTests(AppFixture fixture)
 
         // The grace period is only for rotated tokens, not revoked ones.
         await RefreshAsAppAsync(tokens.RefreshToken, HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task a_just_replaced_token_cannot_restart_a_session_that_was_logged_out()
+    {
+        var first = await LoginAsAppAsync(await NewUserAsync());
+        var second = (await RefreshAsAppAsync(first.RefreshToken, HttpStatusCode.OK)).ReadAsJson<RefreshResponse>()!;
+
+        await fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new LogoutRequest(second.RefreshToken)).ToUrl("/api/auth/logout");
+            s.StatusCodeShouldBe(HttpStatusCode.NoContent);
+        });
+
+        await RefreshAsAppAsync(first.RefreshToken, HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task a_just_replaced_token_cannot_restart_a_session_after_a_password_change()
+    {
+        var email = await NewUserAsync();
+        var owner = await LoginAsAppAsync(email);
+        var stolen = await LoginAsAppAsync(email);
+        await RefreshAsAppAsync(stolen.RefreshToken, HttpStatusCode.OK);
+
+        await fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new ChangePasswordRequest(Password, "An0ther-P@ssword!")).ToUrl("/api/account/password");
+            s.WithBearerToken(owner.AccessToken);
+            s.StatusCodeShouldBeOk();
+        });
+
+        await RefreshAsAppAsync(stolen.RefreshToken, HttpStatusCode.Unauthorized);
     }
 
     [Fact]

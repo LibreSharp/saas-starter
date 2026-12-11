@@ -57,6 +57,11 @@ public static class RefreshEndpoint
             var now = clock.GetUtcNow();
             if (existing.RevokedAtUtc + grace > now && existing.ExpiresAtUtc > now)
             {
+                if (!await SessionGoesOnAsync(refreshTokenStore, existing, cancellationToken))
+                {
+                    return Unauthorized(httpContext);
+                }
+
                 replacing = null;
             }
             else
@@ -91,6 +96,11 @@ public static class RefreshEndpoint
 #endif
         return TypedResults.Ok(new RefreshResponse(tokens.AccessToken, tokens.RefreshToken, tokens.ExpiresAtUtc));
     }
+
+    // The grace period is only for a session that goes on. After logging out, a password change or
+    // reset, or an admin's End sessions, a token replaced moments before must not start it again.
+    private static async Task<bool> SessionGoesOnAsync(IRefreshTokenStore store, RefreshToken token, CancellationToken cancellationToken)
+        => (await store.ListActiveForUserAsync(token.UserId, cancellationToken)).Any(live => live.SessionKey() == token.SessionKey());
 
     // A browser whose session has ended loses its cookie too.
     private static UnauthorizedHttpResult Unauthorized(HttpContext httpContext)

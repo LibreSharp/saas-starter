@@ -188,9 +188,10 @@ public partial class StripePaymentProvider(IOptions<StripeOptions> options, Time
     {
         // A trial with payment details taken: the plan applies, and Stripe charges when it ends.
         "active" or "trialing" => SubscriptionStatuses.Active,
-        "past_due" or "unpaid" => SubscriptionStatuses.PastDue,
+        "past_due" => SubscriptionStatuses.PastDue,
         "canceled" or "incomplete_expired" => SubscriptionStatuses.Canceled,
-        // "incomplete" (the first payment hasn't gone through) and "paused": no plan yet.
+        // "incomplete" (the first payment hasn't gone through), "paused", and "unpaid" (Stripe
+        // gave up collecting but kept the subscription, if set to): no paid plan.
         _ => SubscriptionStatuses.None,
     };
 

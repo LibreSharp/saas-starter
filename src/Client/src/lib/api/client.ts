@@ -46,7 +46,10 @@ function refreshWithCookie(): Promise<'refreshed' | 'refused' | 'failed'> {
         credentials: 'same-origin',
         body: JSON.stringify(organisationId ? { organisationId } : {}),
       })
-      if (!response.ok) return 'refused' as const
+      // Only an answer about the token ends the session. Anything else that isn't OK (a 502 while
+      // the app is being deployed, say) can be tried again.
+      if ([400, 401, 403].includes(response.status)) return 'refused' as const
+      if (!response.ok) return 'failed' as const
       setTokens((await response.json()) as AuthTokens)
       return 'refreshed' as const
     } catch {
@@ -109,6 +112,10 @@ export function onOrganisationLost(listener: () => void): () => void {
   return () => organisationLostListeners.delete(listener)
 }
 
+// A copy of each request, taken before it's sent: a body can only be sent once, so the retry
+// after refreshing needs its own.
+const copies = new WeakMap<Request, Request>()
+
 api.use({
   onRequest({ request }) {
     request.headers.set(refreshCookieHeader, 'true')
@@ -118,6 +125,7 @@ api.use({
     const tokens = getTokens()
     if (tokens) {
       request.headers.set('Authorization', `Bearer ${tokens.accessToken}`)
+      copies.set(request, request.clone())
     }
     return request
   },
@@ -133,8 +141,8 @@ api.use({
         organisationLostListeners.forEach((listener) => listener())
         return response
       }
-      if (refreshed) {
-        const retryRequest = new Request(request)
+      const retryRequest = copies.get(request)
+      if (refreshed && retryRequest) {
         retryRequest.headers.set('X-Retried-After-Refresh', '1')
         const tokens = getTokens()
         if (tokens) {

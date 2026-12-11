@@ -73,6 +73,37 @@ describe('api client', () => {
     expect(seen.filter((h) => h === 'Bearer new-access')).toHaveLength(2)
   })
 
+  it('retries a request with a body, which can only be sent once', async () => {
+    const bodies: unknown[] = []
+    server.use(
+      http.post('*/api/todos', async ({ request }) => {
+        bodies.push(await request.json())
+        return request.headers.get('Authorization') === 'Bearer new-access'
+          ? HttpResponse.json({ id: '1', url: '/api/todos/1' }, { status: 201 })
+          : new HttpResponse(null, { status: 401 })
+      }),
+      http.post('*/api/auth/refresh', () => HttpResponse.json(newTokens)),
+    )
+    setTokens(oldTokens)
+
+    const { response } = await api.POST('/api/todos', { body: { title: 'Once' } })
+
+    expect(response.status).toBe(201)
+    expect(bodies).toEqual([{ title: 'Once' }, { title: 'Once' }])
+  })
+
+  it('stays signed in when refreshing hits a server error, as during a deploy', async () => {
+    server.use(
+      http.get('*/api/todos', () => new HttpResponse(null, { status: 401 })),
+      http.post('*/api/auth/refresh', () => new HttpResponse(null, { status: 503 })),
+    )
+    setTokens(oldTokens)
+
+    await api.GET('/api/todos')
+
+    expect(getTokens()).toEqual(oldTokens)
+  })
+
   it('signs out when the refresh token is refused', async () => {
     server.use(
       http.get('*/api/todos', () => new HttpResponse(null, { status: 401 })),

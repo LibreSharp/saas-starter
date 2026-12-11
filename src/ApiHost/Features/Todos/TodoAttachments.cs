@@ -104,6 +104,11 @@ public static partial class TodoAttachmentFiles
         return new PendingAttachment(todoId, id, $"{folder}/{id:N}{extension}", request.FileName.Trim(), request.ContentType);
     }
 
+    // Where the browser uploads to. Finishing moves the file to the attachment's own key, which the
+    // signed upload URL doesn't reach, so what was checked can't be replaced.
+    public static string UploadKeyOf(string key)
+        => key.Insert(key.LastIndexOf('/') + 1, "uploads/");
+
     // Why the Todo can't take a file of this size, or null if it can.
     public static string? Refusal(int attachments, long size, AttachmentOptions options)
         => attachments >= options.MaxPerTodo ? Texts.T("A todo can have at most {0} attachments.", options.MaxPerTodo)

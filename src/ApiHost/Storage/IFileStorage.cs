@@ -11,9 +11,10 @@ namespace ApiHost.Storage;
 //   1. The browser asks a feature's endpoint to upload. The endpoint picks the key and calls
 //      CreateUploadUrlAsync.
 //   2. The browser PUTs the file to that URL, with the returned headers.
-//   3. The browser tells the endpoint it's done. The endpoint checks the file with GetInfoAsync
-//      (size, content type) before using it, and deletes it if it doesn't qualify: S3 and Azure
-//      can't limit a signed upload's size, so this check is what enforces limits.
+//   3. The browser tells the endpoint it's done. The endpoint moves the file to a key of its own
+//      (MoveAsync), as the signed URL works until it expires, then checks it with GetInfoAsync and
+//      deletes it if it doesn't qualify: S3 and Azure can't limit a signed upload's size, so this
+//      check is what enforces limits.
 //
 // Keys are paths such as "organisations/{id}/logo.webp": segments of letters, digits, '.', '_'
 // and '-', separated by '/' (see FileKeys). Put the owner first (the organisation or user ID), so
@@ -40,6 +41,11 @@ public interface IFileStorage
 
     // The file's contents, or null if there's no file with that key. Dispose the stream.
     Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken);
+
+    // Moves a file to a new key, replacing any file there, and gives it this content type (where
+    // the store keeps one). Does nothing if there's no file at the source. For an upload: once
+    // moved, its signed upload URL can no longer change it.
+    Task MoveAsync(string sourceKey, string destinationKey, string contentType, CancellationToken cancellationToken);
 
     // The file's size and content type, or null if there's no file with that key.
     Task<StoredFile?> GetInfoAsync(string key, CancellationToken cancellationToken);

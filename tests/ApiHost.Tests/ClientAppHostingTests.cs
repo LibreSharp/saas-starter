@@ -26,6 +26,7 @@ public sealed class ClientAppHostingTests : IAsyncLifetime
         public Task<SignedUpload> CreateUploadUrlAsync(string key, string contentType, TimeSpan lifetime, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<string> CreateDownloadUrlAsync(string key, string fileName, TimeSpan lifetime, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task SaveAsync(string key, Stream content, string contentType, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task MoveAsync(string sourceKey, string destinationKey, string contentType, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<StoredFile?> GetInfoAsync(string key, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task DeleteAsync(string key, CancellationToken cancellationToken) => throw new NotSupportedException();

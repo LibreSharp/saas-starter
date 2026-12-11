@@ -26,6 +26,20 @@ public abstract class FileStorageContract
     protected static string NewKey(string name = "file.png") => $"tests/{Guid.NewGuid():N}/{name}";
 
     [Fact]
+    public async Task moves_a_file_and_ignores_a_missing_one()
+    {
+        var source = NewKey();
+        var destination = NewKey();
+        await Storage.SaveAsync(source, new MemoryStream(Png), "image/png", CancellationToken.None);
+
+        await Storage.MoveAsync(source, destination, "image/png", CancellationToken.None);
+        await Storage.MoveAsync(source, destination, "image/png", CancellationToken.None);
+
+        Assert.Null(await Storage.GetInfoAsync(source, CancellationToken.None));
+        Assert.Equal(new StoredFile(destination, Png.Length, "image/png"), await Storage.GetInfoAsync(destination, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task saves_a_file_and_reads_it_back()
     {
         var key = NewKey();

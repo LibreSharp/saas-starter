@@ -37,7 +37,7 @@ public sealed class AzureBlobFileStorage : IFileStorage
         var url = Blob(key).GenerateSasUri(BlobSasPermissions.Create | BlobSasPermissions.Write, expiresAt);
 
         // Azure needs the blob type on every upload. (Unlike S3, a SAS URL can't require a
-        // Content-Type, so check it afterwards with GetInfoAsync.)
+        // Content-Type, so MoveAsync sets it afterwards.)
         var headers = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["Content-Type"] = contentType,
@@ -64,6 +64,24 @@ public sealed class AzureBlobFileStorage : IFileStorage
     {
         await EnsureContainerAsync(cancellationToken);
         await Blob(key).UploadAsync(content, new BlobUploadOptions { HttpHeaders = new BlobHttpHeaders { ContentType = contentType } }, cancellationToken);
+    }
+
+    public async Task MoveAsync(string sourceKey, string destinationKey, string contentType, CancellationToken cancellationToken)
+    {
+        var destination = Blob(destinationKey);
+        try
+        {
+            var copy = await destination.StartCopyFromUriAsync(Blob(sourceKey).Uri, cancellationToken: cancellationToken);
+            await copy.WaitForCompletionAsync(cancellationToken);
+        }
+        catch (RequestFailedException exception) when (exception.Status == 404)
+        {
+            return;
+        }
+
+        // Whatever the browser said it uploaded.
+        await destination.SetHttpHeadersAsync(new BlobHttpHeaders { ContentType = contentType }, cancellationToken: cancellationToken);
+        await DeleteAsync(sourceKey, cancellationToken);
     }
 
     public async Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken)

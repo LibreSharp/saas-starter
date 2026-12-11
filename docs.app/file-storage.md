@@ -22,8 +22,9 @@ through the app:
    file's key, and returns `CreateUploadUrlAsync(key, contentType, lifetime)`: a URL and the
    headers to send.
 2. The browser `PUT`s the file to that URL with those headers.
-3. The browser tells your endpoint it's done. The endpoint checks the file with `GetInfoAsync`
-   (size, content type) before using it, and deletes it if it doesn't qualify. S3 and Azure can't
+3. The browser tells your endpoint it's done. The endpoint moves the file to a key of its own
+   with `MoveAsync` (the signed URL works until it expires, and mustn't reach the file you keep),
+   then checks it with `GetInfoAsync` and deletes it if it doesn't qualify. S3 and Azure can't
    limit a signed upload's size, so this check is what enforces your limits.
 
 Download a file with a URL from `CreateDownloadUrlAsync(key, fileName, lifetime)`. On every

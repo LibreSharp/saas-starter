@@ -104,6 +104,27 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
         }
     }
 
+    // The copy keeps the source's content type, which the signed upload had to send.
+    public async Task MoveAsync(string sourceKey, string destinationKey, string contentType, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _client.CopyObjectAsync(new CopyObjectRequest
+            {
+                SourceBucket = _bucket,
+                SourceKey = FileKeys.Validate(sourceKey),
+                DestinationBucket = _bucket,
+                DestinationKey = FileKeys.Validate(destinationKey),
+            }, cancellationToken);
+        }
+        catch (AmazonS3Exception exception) when (exception.StatusCode == HttpStatusCode.NotFound)
+        {
+            return;
+        }
+
+        await DeleteAsync(sourceKey, cancellationToken);
+    }
+
     public async Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken)
     {
         try

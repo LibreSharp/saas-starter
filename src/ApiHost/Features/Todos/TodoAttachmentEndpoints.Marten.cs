@@ -50,7 +50,7 @@ public static class TodoAttachmentEndpoints
         }
 
         var pending = TodoAttachmentFiles.NewUpload(Folder(todo, user), todo.Id, request);
-        var upload = await storage.CreateUploadUrlAsync(pending.Key, pending.ContentType, TodoAttachmentFiles.UploadLifetime, cancellationToken);
+        var upload = await storage.CreateUploadUrlAsync(TodoAttachmentFiles.UploadKeyOf(pending.Key), pending.ContentType, TodoAttachmentFiles.UploadLifetime, cancellationToken);
 
         // If the upload is never finished, this deletes whatever was uploaded.
         var messages = new OutgoingMessages();
@@ -93,6 +93,7 @@ public static class TodoAttachmentEndpoints
             return (TypedResults.Ok(existing), []);
         }
 
+        await storage.MoveAsync(TodoAttachmentFiles.UploadKeyOf(pending.Key), pending.Key, pending.ContentType, cancellationToken);
         var stored = await storage.GetInfoAsync(pending.Key, cancellationToken);
         if (stored is null)
         {
@@ -188,5 +189,8 @@ public static class DeleteAttachmentIfUnusedHandler
         {
             await storage.DeleteAsync(message.Key, cancellationToken);
         }
+
+        // Anything the upload URL wrote that was never finished, or wrote again afterwards.
+        await storage.DeleteAsync(TodoAttachmentFiles.UploadKeyOf(message.Key), cancellationToken);
     }
 }

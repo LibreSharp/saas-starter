@@ -64,6 +64,20 @@ public class TodoAttachmentTests(AppFixture fixture)
     }
 
     [Fact]
+    public async Task the_upload_link_cannot_change_the_file_once_it_is_attached()
+    {
+        var token = await GetTokenAsync();
+        var todoId = await CreateTodoAsync(token);
+        var started = await StartAsync(token, todoId, "small.pdf", size: 10);
+        await UploadAsync(started, new byte[10]);
+        var attachment = (await FinishExpectingAsync(token, todoId, started.UploadToken, HttpStatusCode.OK))!;
+
+        await UploadAsync(started, new byte[AppFixture.MaxAttachmentBytes + 1]);
+
+        Assert.Equal(10, (await fixture.Storage.GetInfoAsync(attachment.Key, CancellationToken.None))!.Size);
+    }
+
+    [Fact]
     public async Task a_file_over_the_limit_is_refused_before_and_after_uploading()
     {
         var token = await GetTokenAsync();

@@ -231,6 +231,9 @@ public sealed class FaultyFileStorage : IFileStorage
     public Task SaveAsync(string key, Stream content, string contentType, CancellationToken cancellationToken)
         => Fails(key) ? Unreachable(key) : _inner.SaveAsync(key, content, contentType, cancellationToken);
 
+    public Task MoveAsync(string sourceKey, string destinationKey, string contentType, CancellationToken cancellationToken)
+        => Fails(sourceKey) ? Unreachable(sourceKey) : _inner.MoveAsync(sourceKey, destinationKey, contentType, cancellationToken);
+
     public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken)
         => _inner.OpenReadAsync(key, cancellationToken);
 

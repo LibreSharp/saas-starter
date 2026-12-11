@@ -77,6 +77,20 @@ public sealed class LocalFileStorage : IFileStorage
         }
     }
 
+    // The content type comes from the key's extension, so there's none to set.
+    public Task MoveAsync(string sourceKey, string destinationKey, string contentType, CancellationToken cancellationToken)
+    {
+        var source = FullPath(sourceKey);
+        var destination = FullPath(destinationKey);
+        if (File.Exists(source))
+        {
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(destination)!);
+            File.Move(source, destination, overwrite: true);
+        }
+
+        return Task.CompletedTask;
+    }
+
     public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken)
     {
         var path = FullPath(key);

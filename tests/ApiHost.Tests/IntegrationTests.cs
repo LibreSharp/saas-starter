@@ -17,6 +17,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using Wolverine.Tracking;
 
 namespace ApiHost.Tests;
 
@@ -464,5 +465,26 @@ public class IntegrationTests(AppFixture fixture)
             s.Put.Json(new AllowAiAssistantsRequest(false)).ToUrl("/api/organisation/ai-assistants");
             s.StatusCodeShouldBe(HttpStatusCode.Unauthorized);
         });
-}
 
+    [Fact]
+    public async Task a_password_reset_ends_the_persons_keys()
+    {
+        var creator = await SignUpAsync();
+        var key = await CreateKeyAsync(creator);
+        var email = new JsonWebToken(creator.AccessToken).GetClaim("email").Value;
+
+        await fixture.Host.ExecuteAndWaitAsync(() => fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new ForgotPasswordRequest(email)).ToUrl("/api/auth/forgot-password");
+            s.StatusCodeShouldBe(HttpStatusCode.Accepted);
+        }));
+        var query = fixture.Emails.LinkQuery(email, "/reset-password");
+        await fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new ResetPasswordRequest(email, query["token"]!, "An0ther-P@ssword!")).ToUrl("/api/auth/reset-password");
+            s.StatusCodeShouldBe(HttpStatusCode.NoContent);
+        });
+
+        await WithKeyAsync(key.Key, HttpMethod.Get, "/api/todos", null, HttpStatusCode.Unauthorized);
+    }
+}

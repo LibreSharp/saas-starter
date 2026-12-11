@@ -41,6 +41,13 @@ public class ApiKeyStore(IDocumentSession session, IDocumentStore store) : IApiK
         await touch.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task DeleteCreatedByAsync(string userId, CancellationToken cancellationToken)
+    {
+        await using var delete = store.LightweightSession();
+        delete.DeleteWhere<ApiKey>(k => k.CreatedByUserId == userId);
+        await delete.SaveChangesAsync(cancellationToken);
+    }
+
     // Its own session too: the OrganisationDeleted handler deletes several features' data, and a
     // handler's session can only be saved once.
     public async Task DeleteOrganisationAsync(Guid organisationId, CancellationToken cancellationToken)

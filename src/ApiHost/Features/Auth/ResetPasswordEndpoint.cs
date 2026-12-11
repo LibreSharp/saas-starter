@@ -1,5 +1,8 @@
 using ApiHost.Identity;
 using ApiHost.Identity.Email;
+#if (Saas)
+using ApiHost.Integrations.ApiKeys;
+#endif
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -24,6 +27,9 @@ public class ResetPasswordRequestValidator : AbstractValidator<ResetPasswordRequ
 public static class ResetPasswordEndpoint
 {
     // Sets a new password using the token from the reset email, and signs out every session.
+#if (Saas)
+    // It also revokes the API keys the person created: a reset is how an account is taken back.
+#endif
     // Opening the emailed link proves the user owns the address, so it also confirms the email
     // (someone who lost the confirmation email can get in this way) and lifts a lockout from
     // failed logins.
@@ -33,6 +39,9 @@ public static class ResetPasswordEndpoint
         ResetPasswordRequest request,
         UserManager<ApplicationUser> userManager,
         IRefreshTokenStore refreshTokenStore,
+#if (Saas)
+        IApiKeyStore apiKeys,
+#endif
         IConfiguration configuration,
         HttpContext httpContext,
         CancellationToken cancellationToken)
@@ -61,6 +70,9 @@ public static class ResetPasswordEndpoint
         await userManager.ClearFailedLoginLockoutAsync(user);
 
         await refreshTokenStore.RevokeAllForUserAsync(user.Id, cancellationToken);
+#if (Saas)
+        await apiKeys.DeleteCreatedByAsync(user.Id, cancellationToken);
+#endif
         return (TypedResults.NoContent(), [new SendSecurityNotice(user.Id, SecurityChange.PasswordReset, ClientUrl.For(configuration, httpContext))]);
     }
 }

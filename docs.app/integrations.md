@@ -40,6 +40,8 @@ curl -H "Authorization: Bearer sk_..." https://your-domain/api/todos
 - **Keys only reach the paths they're for**, `ApiKeys:AllowedPaths` (`/api/todos` and `/mcp`).
   Account, organisation, billing and admin endpoints, and the realtime hub, need a user's login.
   Add your own API's paths there.
+- **A password reset ends them:** it revokes every key the person created, in every organisation,
+  as it's how an account is taken back. Changing the password in Settings doesn't.
 - **Rate limits:** each key gets `ApiKeys:RequestsPerMinute` (120) requests a minute, then 429.
 - **Rotating** makes a new key with the same name and scope; the old one keeps working for
   `ApiKeys:RotationGracePeriod` (a day), so programs can switch over.

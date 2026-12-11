@@ -17,5 +17,8 @@ public interface IApiKeyStore
     // Records when a key was last used, without touching anything else.
     Task TouchAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken);
 
+    // The keys a person created, in every organisation (after a password reset).
+    Task DeleteCreatedByAsync(string userId, CancellationToken cancellationToken);
+
     Task DeleteOrganisationAsync(Guid organisationId, CancellationToken cancellationToken);
 }

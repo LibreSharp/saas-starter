@@ -103,7 +103,12 @@ bodies are in the OpenAPI document (`/openapi/v1.json`), which the API reference
 | `POST /api/auth/refresh` | Anyone |  ([RefreshEndpoint.cs](../../src/ApiHost/Features/Auth/RefreshEndpoint.cs)) |
 | `POST /api/auth/register` | Anyone | Creates the account and emails a confirmation link; login is refused until it's opened (SignIn.RequireConfirmedEmail, see IdentityJwtSetup). With Accounts:AllowRegistration set to false, only invited people get accounts, and this answers 403. ([RegisterEndpoint.cs](../../src/ApiHost/Features/Auth/RegisterEndpoint.cs)) |
 | `POST /api/auth/resend-confirmation` | Anyone | Always answers 202, so it can't be used to find out who is registered. ([ConfirmEmailEndpoint.cs](../../src/ApiHost/Features/Auth/ConfirmEmailEndpoint.cs)) |
+<!--#if (Identity && !Saas) -->
 | `POST /api/auth/reset-password` | Anyone | Sets a new password using the token from the reset email, and signs out every session. Opening the emailed link proves the user owns the address, so it also confirms the email (someone who lost the confirmation email can get in this way) and lifts a lockout from failed logins. ([ResetPasswordEndpoint.cs](../../src/ApiHost/Features/Auth/ResetPasswordEndpoint.cs)) |
+<!--#endif -->
+<!--#if (Saas) -->
+| `POST /api/auth/reset-password` | Anyone | Sets a new password using the token from the reset email, and signs out every session. It also revokes the API keys the person created: a reset is how an account is taken back. Opening the emailed link proves the user owns the address, so it also confirms the email (someone who lost the confirmation email can get in this way) and lifts a lockout from failed logins. ([ResetPasswordEndpoint.cs](../../src/ApiHost/Features/Auth/ResetPasswordEndpoint.cs)) |
+<!--#endif -->
 | `POST /api/auth/two-factor` | Anyone | The second step of signing in with two-factor authentication on (Identity/TwoFactor.cs). A wrong code counts towards a lockout, like a wrong password. ([TwoFactorLoginEndpoint.cs](../../src/ApiHost/Features/Auth/TwoFactorLoginEndpoint.cs)) |
 
 <!--#endif -->

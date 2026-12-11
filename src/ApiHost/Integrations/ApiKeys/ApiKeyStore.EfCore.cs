@@ -39,6 +39,9 @@ public class ApiKeyStore(AppDbContext db) : IApiKeyStore
     public Task TouchAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken)
         => db.ApiKeys.Where(k => k.Id == id).ExecuteUpdateAsync(s => s.SetProperty(k => k.LastUsedAt, at), cancellationToken);
 
+    public Task DeleteCreatedByAsync(string userId, CancellationToken cancellationToken)
+        => db.ApiKeys.Where(k => k.CreatedByUserId == userId).ExecuteDeleteAsync(cancellationToken);
+
     public Task DeleteOrganisationAsync(Guid organisationId, CancellationToken cancellationToken)
         => db.ApiKeys.Where(k => k.OrganisationId == organisationId).ExecuteDeleteAsync(cancellationToken);
 }

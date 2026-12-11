@@ -11,9 +11,6 @@ async function loadPage() {
   return { ...(await import('./authTokens')), ...(await import('./client')) }
 }
 
-// Lets a BroadcastChannel message arrive.
-const nextTick = () => new Promise((resolve) => setTimeout(resolve, 20))
-
 describe('staying signed in across reloads and tabs (the refresh cookie)', () => {
   afterEach(() => localStorage.clear())
 
@@ -81,9 +78,7 @@ describe('staying signed in across reloads and tabs (the refresh cookie)', () =>
     const otherTab = new BroadcastChannel('auth')
 
     otherTab.postMessage('signed-out')
-    await nextTick()
-
-    expect(page.getTokens()).toBeNull()
+    await vi.waitFor(() => expect(page.getTokens()).toBeNull())
     otherTab.close()
   })
 
@@ -96,9 +91,7 @@ describe('staying signed in across reloads and tabs (the refresh cookie)', () =>
     page.setTokens(tokens)
     page.setTokens(renewed) // A refresh: still signed in, nothing to tell.
     page.setTokens(null)
-    await nextTick()
-
-    expect(heard).toEqual(['signed-in', 'signed-out'])
+    await vi.waitFor(() => expect(heard).toEqual(['signed-in', 'signed-out']))
     otherTab.close()
   })
 

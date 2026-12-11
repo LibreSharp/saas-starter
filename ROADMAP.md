@@ -251,9 +251,6 @@ Found while building an app on the template (each needed for real, not planned):
       registry (a name, its token file of shadcn/ui variables, whether it's dark, which is the
       default) would let an app add its own without editing them, with a contrast test over the
       token files.
-- [ ] **Flaky cross-tab sign-out test:** `sessionRestore.test.ts` ("signs out every tab when one
-      signs out") waits one tick for a `BroadcastChannel` message, which isn't always enough on
-      a busy machine. Wait for the result (`vi.waitFor`) instead.
 - [ ] **Per-person data across organisations, documented:** event streams are all tenanted (the
       events use conjoined tenancy), so data that belongs to a person in every organisation can't
       be an event stream; it has to be global documents, which `docs/architecture.md` doesn't say.

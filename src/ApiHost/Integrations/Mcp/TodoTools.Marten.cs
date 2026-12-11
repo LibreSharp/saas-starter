@@ -16,15 +16,31 @@ namespace ApiHost.Integrations.Mcp;
 [McpServerToolType]
 public class TodoTools(IHttpContextAccessor http, IDocumentStore store, OutboxedSessionFactory sessions, IMessageBus bus, Entitlements entitlements)
 {
-    [McpServerTool(Name = "list_todos", ReadOnly = true), Description("Lists the organisation's Todos, with their ids and whether each is complete.")]
-    public async Task<IReadOnlyList<TodoSummary>> ListTodos(CancellationToken cancellationToken)
+    [McpServerTool(Name = "list_todos", ReadOnly = true, UseStructuredContent = true), Description("Lists the organisation's Todos, newest first, with their ids and whether each is complete. 'total' counts all that match, which may be more than are listed.")]
+    public async Task<TodoList> ListTodos(
+        [Description("Only Todos whose title contains this.")] string? search = null,
+        [Description("true for only the completed ones, false for only the open ones.")] bool? isComplete = null,
+        [Description("The most to list (1 to 100).")] int limit = TodoList.DefaultLimit,
+        CancellationToken cancellationToken = default)
     {
         await using var session = store.QuerySession(Caller.OrganisationId.ToString());
-        var todos = await session.Query<Todo>().ToListAsync(cancellationToken);
-        return [.. todos.Select(TodoSummary.Of)];
+        IQueryable<Todo> query = session.Query<Todo>();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(t => t.Title.Contains(search, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (isComplete is { } complete)
+        {
+            query = query.Where(t => t.IsComplete == complete);
+        }
+
+        var total = await query.CountAsync(cancellationToken);
+        var todos = await query.OrderByDescending(t => t.Id).Take(Math.Clamp(limit, 1, TodoList.MaxLimit)).ToListAsync(cancellationToken);
+        return new TodoList([.. todos.Select(TodoSummary.Of)], total);
     }
 
-    [McpServerTool(Name = "add_todo"), Description("Adds a Todo to the organisation's list, and returns it.")]
+    [McpServerTool(Name = "add_todo", UseStructuredContent = true), Description("Adds a Todo to the organisation's list, and returns it.")]
     public async Task<TodoSummary> AddTodo([Description("What needs doing (up to 200 characters).")] string title, CancellationToken cancellationToken)
     {
         var caller = Caller;
@@ -44,7 +60,7 @@ public class TodoTools(IHttpContextAccessor http, IDocumentStore store, Outboxed
         return new TodoSummary(id, title, false);
     }
 
-    [McpServerTool(Name = "complete_todo", Idempotent = true), Description("Marks one of the organisation's Todos as complete.")]
+    [McpServerTool(Name = "complete_todo", Idempotent = true, UseStructuredContent = true), Description("Marks one of the organisation's Todos as complete.")]
     public async Task<TodoSummary> CompleteTodo([Description("The Todo's id, from list_todos.")] Guid id, CancellationToken cancellationToken)
     {
         var caller = Caller;

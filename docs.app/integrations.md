@@ -55,7 +55,9 @@ the same. `ApiKeyRestrictions` (middleware) keeps keys to their paths and scopes
 
 `/mcp` is a [Model Context Protocol](https://modelcontextprotocol.io/) server (the official C#
 SDK, Apache-2.0), so assistants such as Claude can use the organisation's Todos: `list_todos`,
-`add_todo` and `complete_todo` (in `Integrations/Mcp/TodoTools.cs`). It accepts an API key, or a
+`add_todo` and `complete_todo` (in `Integrations/Mcp/TodoTools.cs`). `list_todos` searches by
+title and by whether a Todo is complete, and answers with the newest 50 (100 at most) and the
+total. It accepts an API key, or a
 token from the app's own sign-in (below); a user's login isn't accepted. With an API key:
 
 ```json

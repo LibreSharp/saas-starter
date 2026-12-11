@@ -277,8 +277,8 @@ public class IntegrationTests(AppFixture fixture)
         var completed = ResultOf<TodoSummary>(await client.CallToolAsync("complete_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["id"] = added.Id }, cancellationToken: TestContext.Current.CancellationToken));
         Assert.True(completed.IsComplete);
 
-        var listed = ResultOf<List<TodoSummary>>(await client.CallToolAsync("list_todos", cancellationToken: TestContext.Current.CancellationToken));
-        Assert.True(Assert.Single(listed).IsComplete);
+        var listed = ResultOf<TodoList>(await client.CallToolAsync("list_todos", cancellationToken: TestContext.Current.CancellationToken));
+        Assert.True(Assert.Single(listed.Items).IsComplete);
 
         // The same Todo through the HTTP API, as the organisation's members see it.
         var todos = (await WithKeyAsync(key.Key, HttpMethod.Get, "/api/todos", null, HttpStatusCode.OK)).ReadAsJson<List<Todo>>()!;
@@ -288,23 +288,26 @@ public class IntegrationTests(AppFixture fixture)
     }
 
     [Fact]
-    public async Task a_read_key_can_list_but_not_change_and_the_refusal_is_logged()
+    public async Task a_long_list_is_cut_and_can_be_searched()
     {
         var owner = await SignUpAsync();
-        var key = await CreateKeyAsync(owner, ApiKeyScopes.Read);
-        await using (var client = await McpClientAsync($"Bearer {key.Key}"))
+        var key = await CreateKeyAsync(owner);
+        await using var client = await McpClientAsync($"Bearer {key.Key}");
+        foreach (var title in new[] { "Buy milk", "Buy 100% juice", "Call Sam" })
         {
-            ResultOf<List<TodoSummary>>(await client.CallToolAsync("list_todos", cancellationToken: TestContext.Current.CancellationToken));
-            Assert.Contains("only read", ErrorOf(await client.CallToolAsync("add_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["title"] = "Nope" }, cancellationToken: TestContext.Current.CancellationToken)), StringComparison.Ordinal);
+            ResultOf<TodoSummary>(await client.CallToolAsync("add_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["title"] = title }, cancellationToken: TestContext.Current.CancellationToken));
         }
 
-        var log = (await fixture.Host.Scenario(s =>
-        {
-            s.Get.Url("/api/organisation/ai-activity");
-            s.WithBearerToken(owner.AccessToken);
-            s.StatusCodeShouldBeOk();
-        })).ReadAsJson<McpToolCallList>()!;
-        Assert.False(log.Calls.Single(c => c.Tool == "add_todo").Succeeded);
+        async Task<TodoList> ListAsync(params (string Name, object Value)[] arguments)
+            => ResultOf<TodoList>(await client.CallToolAsync("list_todos", arguments.ToDictionary(a => a.Name, a => (object?)a.Value, StringComparer.Ordinal), cancellationToken: TestContext.Current.CancellationToken));
+
+        var newest = await ListAsync(("limit", 1));
+        Assert.Equal(("Call Sam", 3), (Assert.Single(newest.Items).Title, newest.Total));
+        Assert.Equal(2, (await ListAsync(("search", "buy"))).Total);
+        // Text, not a pattern.
+        Assert.Equal("Buy 100% juice", Assert.Single((await ListAsync(("search", "0% j"))).Items).Title);
+        Assert.Equal(0, (await ListAsync(("search", "%milk%"))).Total);
+        Assert.Equal(0, (await ListAsync(("isComplete", true))).Total);
     }
 
     [Fact]
@@ -397,8 +400,17 @@ public class IntegrationTests(AppFixture fixture)
 
         var read = await CreateKeyAsync(owner, ApiKeyScopes.Read);
         await using var client = await McpClientAsync($"Bearer {read.Key}");
-        Assert.Empty(ResultOf<List<TodoSummary>>(await client.CallToolAsync("list_todos", cancellationToken: TestContext.Current.CancellationToken)));
+        Assert.Empty(ResultOf<TodoList>(await client.CallToolAsync("list_todos", cancellationToken: TestContext.Current.CancellationToken)).Items);
         Assert.Contains("only read", ErrorOf(await client.CallToolAsync("add_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["title"] = "Nope" }, cancellationToken: TestContext.Current.CancellationToken)), StringComparison.Ordinal);
+
+        // The refusal is in the organisation's log too.
+        var log = (await fixture.Host.Scenario(s =>
+        {
+            s.Get.Url("/api/organisation/ai-activity");
+            s.WithBearerToken(owner.AccessToken);
+            s.StatusCodeShouldBeOk();
+        })).ReadAsJson<McpToolCallList>()!;
+        Assert.False(log.Calls.Single(c => c.Tool == "add_todo").Succeeded);
     }
 
     // An MCP client that isn't signed in is told where to find out how to sign in (RFC 9728).

@@ -2,7 +2,6 @@ using System.ComponentModel;
 using ApiHost.Billing;
 using ApiHost.Data.EfCore;
 using ApiHost.Features.Todos;
-using ApiHost.Identity;
 using Microsoft.EntityFrameworkCore;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
@@ -27,9 +26,9 @@ public class TodoTools(IHttpContextAccessor http, IDbContextOutboxFactory outbox
     [McpServerTool(Name = "add_todo"), Description("Adds a Todo to the organisation's list, and returns it.")]
     public async Task<TodoSummary> AddTodo([Description("What needs doing (up to 200 characters).")] string title, CancellationToken cancellationToken)
     {
-        var caller = Caller.MustWrite();
-        TodoToolRules.Validate(title);
-        await TodoToolRules.RequireRoomAsync(entitlements, caller.OrganisationId, cancellationToken);
+        var caller = Caller;
+        McpRules.Validate(new CreateTodoValidator(), new CreateTodo(title));
+        await McpRules.RequireRoomAsync(entitlements, caller.OrganisationId, PlanLimits.OpenTodos, 1, cancellationToken);
 
         // The endpoint's own code: it decides what to insert, and returns the realtime update for open tabs.
         var outbox = await OpenAsync(caller, cancellationToken);
@@ -47,10 +46,10 @@ public class TodoTools(IHttpContextAccessor http, IDbContextOutboxFactory outbox
     [McpServerTool(Name = "complete_todo", Idempotent = true), Description("Marks one of the organisation's Todos as complete.")]
     public async Task<TodoSummary> CompleteTodo([Description("The Todo's id, from list_todos.")] Guid id, CancellationToken cancellationToken)
     {
-        var caller = Caller.MustWrite();
+        var caller = Caller;
         var outbox = await OpenAsync(caller, cancellationToken);
         var todo = await outbox.DbContext.Todos.FindAsync([id], cancellationToken)
-            ?? throw new McpException($"There is no Todo with id {id}.");
+            ?? throw new McpException($"There is no Todo with id {id}. Use list_todos to find ids.");
 
         var (_, messages) = CompleteTodoEndpoint.Post(todo);
         foreach (var message in messages)
@@ -62,10 +61,10 @@ public class TodoTools(IHttpContextAccessor http, IDbContextOutboxFactory outbox
         return new TodoSummary(todo.Id, todo.Title, true);
     }
 
-    private TodoToolCaller Caller => TodoToolCaller.Of(http);
+    private McpCaller Caller => McpCaller.Of(http);
 
     // A DbContext for the key's organisation (it only sees that organisation's Todos), whose
     // messages go out through the outbox when it saves.
-    private ValueTask<IDbContextOutbox<AppDbContext>> OpenAsync(TodoToolCaller caller, CancellationToken cancellationToken)
+    private ValueTask<IDbContextOutbox<AppDbContext>> OpenAsync(McpCaller caller, CancellationToken cancellationToken)
         => outboxes.CreateForTenantAsync<AppDbContext>(caller.OrganisationId.ToString(), cancellationToken);
 }

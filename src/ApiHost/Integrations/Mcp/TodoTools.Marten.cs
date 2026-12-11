@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using ApiHost.Billing;
 using ApiHost.Features.Todos;
-using ApiHost.Identity;
 using ApiHost.Integrations.Webhooks;
 using Marten;
 using ModelContextProtocol;
@@ -28,15 +27,15 @@ public class TodoTools(IHttpContextAccessor http, IDocumentStore store, Outboxed
     [McpServerTool(Name = "add_todo"), Description("Adds a Todo to the organisation's list, and returns it.")]
     public async Task<TodoSummary> AddTodo([Description("What needs doing (up to 200 characters).")] string title, CancellationToken cancellationToken)
     {
-        var caller = Caller.MustWrite();
-        TodoToolRules.Validate(title);
-        await TodoToolRules.RequireRoomAsync(entitlements, caller.OrganisationId, cancellationToken);
+        var caller = Caller;
+        McpRules.Validate(new CreateTodoValidator(), new CreateTodo(title));
+        await McpRules.RequireRoomAsync(entitlements, caller.OrganisationId, PlanLimits.OpenTodos, 1, cancellationToken);
 
         // As CreateTodoEndpoint does: a new event stream, a realtime update for open tabs, and an
         // event for the organisation's webhooks.
         var id = Guid.CreateVersion7();
         await using var session = OpenSession(caller);
-        session.Events.StartStream<Todo>(id, new TodoCreated(title, caller.User.GetUserId()));
+        session.Events.StartStream<Todo>(id, new TodoCreated(title, caller.UserId));
         await PublishAsync([
             TodoNotifications.Changed(id, caller.OrganisationId.ToString()),
             WebhookEvents.Raise(caller.OrganisationId, WebhookEvents.TodoCreated, new TodoWebhookData(id, title, false)),
@@ -48,10 +47,10 @@ public class TodoTools(IHttpContextAccessor http, IDocumentStore store, Outboxed
     [McpServerTool(Name = "complete_todo", Idempotent = true), Description("Marks one of the organisation's Todos as complete.")]
     public async Task<TodoSummary> CompleteTodo([Description("The Todo's id, from list_todos.")] Guid id, CancellationToken cancellationToken)
     {
-        var caller = Caller.MustWrite();
+        var caller = Caller;
         await using var session = OpenSession(caller);
         var stream = await session.Events.FetchForWriting<Todo>(id, cancellationToken);
-        var todo = stream.Aggregate ?? throw new McpException($"There is no Todo with id {id}.");
+        var todo = stream.Aggregate ?? throw new McpException($"There is no Todo with id {id}. Use list_todos to find ids.");
 
         // The endpoint's own decision: no event if it's already complete.
         var (_, events, messages) = CompleteTodoEndpoint.Post(todo);
@@ -61,10 +60,10 @@ public class TodoTools(IHttpContextAccessor http, IDocumentStore store, Outboxed
         return new TodoSummary(todo.Id, todo.Title, true);
     }
 
-    private TodoToolCaller Caller => TodoToolCaller.Of(http);
+    private McpCaller Caller => McpCaller.Of(http);
 
     // A session for the key's organisation whose messages go out through the outbox when it saves.
-    private IDocumentSession OpenSession(TodoToolCaller caller)
+    private IDocumentSession OpenSession(McpCaller caller)
     {
         bus.TenantId = caller.OrganisationId.ToString();
         return sessions.OpenSession(bus);

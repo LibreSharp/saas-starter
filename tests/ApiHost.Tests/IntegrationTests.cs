@@ -288,6 +288,26 @@ public class IntegrationTests(AppFixture fixture)
     }
 
     [Fact]
+    public async Task a_read_key_can_list_but_not_change_and_the_refusal_is_logged()
+    {
+        var owner = await SignUpAsync();
+        var key = await CreateKeyAsync(owner, ApiKeyScopes.Read);
+        await using (var client = await McpClientAsync($"Bearer {key.Key}"))
+        {
+            ResultOf<List<TodoSummary>>(await client.CallToolAsync("list_todos", cancellationToken: TestContext.Current.CancellationToken));
+            Assert.Contains("only read", ErrorOf(await client.CallToolAsync("add_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["title"] = "Nope" }, cancellationToken: TestContext.Current.CancellationToken)), StringComparison.Ordinal);
+        }
+
+        var log = (await fixture.Host.Scenario(s =>
+        {
+            s.Get.Url("/api/organisation/ai-activity");
+            s.WithBearerToken(owner.AccessToken);
+            s.StatusCodeShouldBeOk();
+        })).ReadAsJson<McpToolCallList>()!;
+        Assert.False(log.Calls.Single(c => c.Tool == "add_todo").Succeeded);
+    }
+
+    [Fact]
     public async Task owners_see_every_tool_call_an_assistant_made_but_members_do_not()
     {
         var owner = await SignUpAsync();

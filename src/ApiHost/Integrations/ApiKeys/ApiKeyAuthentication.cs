@@ -120,7 +120,7 @@ public class ApiKeyRestrictions(RequestDelegate next, IOptions<ApiKeyOptions> op
                 return;
             }
 
-            // MCP requests are all POSTs: its tools check the scope themselves.
+            // MCP requests are all POSTs: the scope is checked per tool (McpRules.RequireWriteScope).
             var reads = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method);
             if (!reads && !user.CanWrite() && !path.StartsWithSegments(IntegrationsSetup.McpPath, StringComparison.OrdinalIgnoreCase))
             {

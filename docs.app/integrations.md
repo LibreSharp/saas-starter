@@ -75,10 +75,10 @@ comes back to the assistant as the tool's error), realtime updates and webhooks.
 stateless, so it works behind a load balancer.
 
 **Adding a tool:** add a method with `[McpServerTool]` and a `[Description]` (the assistant reads
-it to decide when to call the tool) to a class with `[McpServerToolType]`, and register the class
-in `IntegrationsSetup` (`.WithTools<T>()`). Call `Caller.MustWrite()` first if the tool changes
-anything. Open a session or DbContext for the key's organisation, as `TodoTools` does: the MCP SDK
-runs tools outside Wolverine's endpoint pipeline.
+it to decide when to call the tool) to a class with `[McpServerToolType]`; it's found like an
+endpoint. Mark a tool that only reads `ReadOnly = true`: any other tool is refused to keys and
+connections that can only read. Open a session or DbContext for `McpCaller`'s organisation, as
+`TodoTools` does: the MCP SDK runs tools outside Wolverine's endpoint pipeline.
 
 **What AI assistants did:** every tool call is recorded (`Integrations/Mcp/McpToolCall.cs`, a
 filter on the MCP server): the person, the key or connected app it came through, the tool, its

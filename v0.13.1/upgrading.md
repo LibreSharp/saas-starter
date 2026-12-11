@@ -53,12 +53,14 @@ git status
 ```
 
 `-3` merges each file the way `git merge` would, so your changes stay. Files you changed in the
-same places as the template are left with conflict markers to resolve. That works when your
-history still has the files as first generated: commit the app before changing it.
+same places as the template are left with conflict markers to resolve. To merge, git needs each
+file as the old version made it; the script brings those into your repository when you run it
+there.
 
-If `git apply` can't find a file's original (`repository lacks the necessary blob`), that file
-was changed before its first commit. Apply the rest with `git apply -3 --reject upgrade.patch`
-and copy that file's changes across by hand from the `.rej` file.
+If `git apply` still says `repository lacks the necessary blob`, download the script again (an
+older copy doesn't bring them) and remake the patch at your app's root. Failing that,
+`git apply --reject upgrade.patch` applies what it can and leaves the rest in `.rej` files to copy
+across by hand.
 
 ## 4. Check it
 

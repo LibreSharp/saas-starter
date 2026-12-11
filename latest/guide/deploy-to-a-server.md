@@ -85,6 +85,9 @@ docker compose up -d
 Open `https://your-domain`. The first request can take a few seconds while Caddy gets the
 certificate. `.env` holds secrets: keep it on the server only (it's in `.gitignore`).
 
+Everything in `.env` reaches the app, so any other setting can go there too, written as in the
+configuration table of the deployment page (`Legal__TermsUrl=/terms`).
+
 The app creates and updates its database tables when it starts.
 
 ## Everyday tasks

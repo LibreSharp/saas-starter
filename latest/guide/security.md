@@ -76,7 +76,9 @@ one.
   reset lifts a lockout from failed logins. Tune it in `src/ApiHost/Identity/IdentityJwtSetup.cs`.
 * **Rate limiting:** endpoints that check passwords, send email or create accounts allow a small
   number of attempts per client address per minute (`src/ApiHost/Identity/AuthRateLimiting.cs`,
-  and `Accounts:AuthAttemptsPerMinute`).
+  and `Accounts:AuthAttemptsPerMinute`). Each signed-in user also has a limit over every endpoint
+  (`Accounts:RequestsPerMinute`, 600), so one account can't flood the app.
+* **The realtime hub only takes connections from the app's own pages** (`Origin` is checked).
 * **Sessions end when they should:** changing or resetting a password, deleting the account, and
   an admin lock all revoke the user's refresh tokens.
 * &#x20;**Each organisation's data is kept apart** by multi-tenancy in the data layer, not by filters in each endpoint, so a forgotten filter can't leak another organisation's data; its records answer
@@ -119,9 +121,10 @@ one.
   after the password or Google/GitHub. The step between is a ticket, encrypted, valid for five
   minutes and tied to the user's security stamp; wrong codes count towards the lockout. Turning it
   off needs a current code. `Accounts:RequireTwoFactorForAdmins` keeps the Admin role out of the
-  tokens of admins without it.
+  tokens of admins without it, and `Accounts:RequireTwoFactor` lets any account without it do
+  nothing but set it up.
 * **Sessions** can be reviewed and signed out in Settings, one device at a time or all but the
-  current one.
+  current one, after the password and two-factor code again.
 * &#x20;**Organisations can require two-factor authentication** of their members, checked on every request.
 * **Security emails** tell people when their password, email, two-factor authentication,
   passkeys or linked Google/GitHub sign-ins change, a recovery code is used, the account is locked

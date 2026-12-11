@@ -76,6 +76,8 @@ Set these with environment variables (or any ASP.NET Core configuration source):
 | `Accounts__AdminEmails__0` | Your email: that account becomes an admin once its email is confirmed (more: `__1`, `__2`, ...) |
 | `Accounts__AllowRegistration` | `false` to allow only invited people to create accounts (default `true`) |
 | `Accounts__AuthAttemptsPerMinute` | Sign-in and account attempts allowed per client address per minute |
+| `Accounts__RequireTwoFactor` | `true` to make every account set up two-factor authentication (or use passkeys only) before doing anything else (default `false`, [more](./accounts.md#two-factor-authentication)) |
+| `Accounts__RequestsPerMinute` | Requests a signed-in user may make a minute, over every endpoint (default 600; 0 for no limit) |
 | `Accounts__RequireTwoFactorForAdmins` | `true` to let admins use the back office only with two-factor authentication (or passkeys only) on their account (default `false`, [more](./accounts.md#two-factor-authentication)) |
 | `Accounts__TwoFactorIssuer` | The name authenticator apps show next to the account (default: the app's name) |
 | `Accounts__PasswordBlockedWords__0` | Words new passwords mustn't be built from, besides the email and the app's name: your product and company names ([more](./accounts.md#passwords)) |
@@ -102,33 +104,24 @@ The demo user is never created outside Development. Without
 since new accounts must confirm their email, nobody can finish signing up: configure SMTP before
 people register.
 
-ASP.NET Core Data Protection keys, which protect the tokens in account emails, are stored in
-PostgreSQL, so email links keep working across restarts and on every instance of the app.
+ASP.NET Core Data Protection keys, which protect the tokens in account emails and signed file
+URLs, are stored in PostgreSQL, so links keep working across restarts and on every instance.
 :::
 
 ## Running more than one instance
 
 The app is built to run as **one instance**, which a small server handles comfortably.
-
-::: info With accounts
 Some parts already work across several instances, because they coordinate through PostgreSQL:
 Wolverine's outbox and scheduled messages, and the Data Protection keys.
-:::
-
-::: info Without accounts
-Wolverine's outbox and scheduled messages already work across several instances, because they
-coordinate through PostgreSQL.
-:::
 
 These parts don't yet:
 
 * **Live updates (SignalR):** a message only reaches browsers connected to the instance that sent
   it. Several instances need a SignalR backplane (for example Redis).
-* &#x20;**Rate limits** (sign-in, uploads, API keys): each instance counts separately, so the limits are multiplied by the number of instances. Shared limits need a shared store (for example Redis).
+* &#x20;**Rate limits** (sign-in, uploads, API keys, per user): each instance counts separately, so the limits are multiplied by the number of instances. Shared limits need a shared store (for example Redis).
 * &#x20;**Two-factor codes:** each instance remembers the codes used on it, so a code could be used once on each. Share the memory (a distributed cache) if that matters to you.
-* &#x20;**Rate limits** (sign-in, uploads): each instance counts separately, so the limits are multiplied by the number of instances. Shared limits need a shared store (for example Redis).
+* &#x20;**Rate limits** (sign-in, uploads, per user): each instance counts separately, so the limits are multiplied by the number of instances. Shared limits need a shared store (for example Redis).
 * &#x20;**Two-factor codes:** each instance remembers the codes used on it, so a code could be used once on each. Share the memory (a distributed cache) if that matters to you.
-* &#x20;**Data Protection keys,** which sign local storage's file URLs and upload tokens, are kept in each container: store them somewhere shared (`PersistKeysToDbContext`, a file share or a key vault) so a URL made by one instance works on another, and across restarts.
 * &#x20;**In-memory state** you add yourself (caches, counters) is per instance.
 
 Behind a CDN such as Cloudflare, one instance goes a long way, since the built client is served

@@ -25,7 +25,7 @@ deploy it, is part of what an assessor checks. Use it as a starting point for yo
 | **Yours** | It depends on your deployment, your organisation or the features you add; what to do is described. |
 | **N/A** | The app has no such feature (LDAP, GraphQL, WebRTC...). It applies once you add one. |
 
-Reviewed for v0.10.0 (November 2026), against ASVS 5.0.0.
+Reviewed for v0.10.0 (November 2026), and updated for v0.13.1 (December 2026), against ASVS 5.0.0.
 
 ## V1 Encoding and Sanitization
 
@@ -83,8 +83,8 @@ Reviewed for v0.10.0 (November 2026), against ASVS 5.0.0.
 |  2.3.2 | Business limits enforced as documented | Met | Upload limits are checked on the server. |
 | 2.3.3 | Transactions: all or nothing | Met | Each endpoint and handler commits its changes and the messages it sends in one transaction (Wolverine's outbox). |
 | 2.3.4 | Locking for limited resources | Partly | Marten's and EF Core's optimistic concurrency stop lost updates where it matters (event streams). Limits such as a plan's seats are checked before the change, so two requests at the same instant could both pass; lock or re-check in the transaction if a limit must never be exceeded. |
-|  2.4.1 | Anti-automation against excessive calls | Partly | Rate limits on sign-in, sign-up, email sending, invitations, picture uploads and API keys; plan limits on data. Other endpoints have none: add a limiter (`AddRateLimiter`) to any feature that's costly or could be used to fill your storage. |
-|  2.4.1 | Anti-automation against excessive calls | Partly | Rate limits on sign-in, sign-up, email sending and picture uploads. Other endpoints have none: add a limiter (`AddRateLimiter`) to any feature that's costly or could be used to fill your storage. |
+|  2.4.1 | Anti-automation against excessive calls | Met | Rate limits on sign-in, sign-up, email sending, invitations, picture uploads and API keys, and a limit per signed-in user over every endpoint (`Accounts:RequestsPerMinute`); plan limits on data. Anonymous requests to other endpoints aren't limited: do that at the proxy. |
+|  2.4.1 | Anti-automation against excessive calls | Met | Rate limits on sign-in, sign-up, email sending and picture uploads, and a limit per signed-in user over every endpoint (`Accounts:RequestsPerMinute`). Anonymous requests to other endpoints aren't limited: do that at the proxy. |
 |  2.4.1 | Anti-automation against excessive calls | Partly | Upload sizes and counts are limited, but there are no rate limits: add a limiter (`AddRateLimiter`) to any feature that's costly or could be used to fill your storage, and limit requests per address at the proxy. |
 
 ## V3 Web Frontend Security
@@ -131,8 +131,8 @@ Reviewed for v0.10.0 (November 2026), against ASVS 5.0.0.
 | 4.3.1 | GraphQL query limits | N/A | No GraphQL. |
 | 4.3.2 | GraphQL introspection off in production | N/A | No GraphQL. |
 | 4.4.1 | WebSockets over TLS | Met | SignalR uses the page's scheme: `wss` in production. |
-|  4.4.2 | Check `Origin` on the WebSocket handshake | Partly | The hub doesn't check `Origin`. A page from another site can't use it as someone, though: the hub only accepts an access token, which that page doesn't have (no cookie is involved). |
-|  4.4.2 | Check `Origin` on the WebSocket handshake | Partly | The hub doesn't check `Origin`. With no accounts, it only sends what any visitor can see. |
+|  4.4.2 | Check `Origin` on the WebSocket handshake | Met | The hub refuses a connection from another site's page: `Origin` must be the app's own address or `App:ClientUrl` (`Realtime/HubOriginCheck.cs`). |
+|  4.4.2 | Check `Origin` on the WebSocket handshake | Met | The hub refuses a connection from another site's page: `Origin` must be the app's own address or `App:ClientUrl` (`Realtime/HubOriginCheck.cs`). |
 |  4.4.3 | Dedicated WebSocket tokens follow session rules | Met | The hub uses the same short-lived access tokens, and closes connections when they expire. |
 |  4.4.3 | Dedicated WebSocket tokens follow session rules | N/A | No sessions. |
 |  4.4.4 | WebSocket tokens come from the HTTPS session | Met | The access token comes from signing in over HTTPS. |
@@ -178,7 +178,7 @@ Reviewed for v0.10.0 (November 2026), against ASVS 5.0.0.
 | 6.2.12 | New passwords checked against breached passwords | Partly | With `Accounts:RejectBreachedPasswords=true`, through Have I Been Pwned without sending the password. Off by default because it calls an outside service: turn it on in production. |
 | 6.3.1 | Defences against credential stuffing and brute force | Met | Rate limits per address, lockout per account, emails about new devices and lockouts. |
 | 6.3.2 | No default accounts | Met | The demo user exists in Development only; admins come from `Accounts:AdminEmails` once confirmed. |
-| 6.3.3 | Multi-factor authentication, or a combination of factors | Partly | Offered to everyone (authenticator apps and passkeys), and can be required of admins (`Accounts:RequireTwoFactorForAdmins`) and, with organisations, by an organisation of its members. Not required of every user: whether to require it is your decision, to document. |
+| 6.3.3 | Multi-factor authentication, or a combination of factors | Yours | Offered to everyone (authenticator apps and passkeys), and can be required of every user (`Accounts:RequireTwoFactor`), of admins (`Accounts:RequireTwoFactorForAdmins`) and, with organisations, by an organisation of its members. Off by default: turn on what your app needs. |
 | 6.3.4 | No undocumented ways to sign in | Met | The ways in [accounts](./accounts.md) are all there is; API keys (with organisations) are separate credentials for programs. |
 | 6.4.1 | Initial passwords and activation codes random, short-lived | Met | Invitations and confirmations are links with signed, single-use tokens that expire (a week for invitations); there are no initial passwords. |
 | 6.4.2 | No password hints or secret questions | Met | None. |
@@ -216,7 +216,7 @@ Reviewed for v0.10.0 (November 2026), against ASVS 5.0.0.
 | 7.4.4 | Sign out visible on every signed-in page | Met | In the sidebar's account menu (the top bar's, on narrow screens). |
 | 7.4.5 | Admins can end a user's sessions | Met | The back office's "End sessions". |
 | 7.5.1 | Re-authentication before changing what recovers the account | Met | Changing the email needs the password and, with two-factor on, a code. Turning two-factor off needs a code. |
-| 7.5.2 | Users can view and end their sessions | Partly | Settings lists sessions and ends any or all. It doesn't ask for the password again first. |
+| 7.5.2 | Users can view and end their sessions | Partly | Settings lists sessions and ends any or all, after asking for the password and, with two-factor on, a code. Accounts that have neither (Google, GitHub or passkeys only) aren't asked. |
 | 7.6.1 | Federated session lifetimes behave as documented | Met | See 7.1.3. |
 | 7.6.2 | A session needs the user's action | Met | Sessions start only from a sign-in the user makes. |
 
@@ -287,7 +287,7 @@ visitor shares the same data. These chapters apply once you add sign-in; the tem
 | # | Requirement | Status | How |
 |---|---|---|---|
 |  11.1.1 | Key management policy | Yours | The app's keys: `Jwt:SigningKey` (rotate it as [described](./how-to/rotate-the-signing-key.md)), ASP.NET Core Data Protection's keys (in PostgreSQL, rotated every 90 days by the framework), and your providers' secrets. Write down who holds them and how they're replaced. |
-|  11.1.1 | Key management policy | Yours | The app's keys: ASP.NET Core Data Protection's (rotated every 90 days by the framework; kept in the container, so a restart makes new ones and only short-lived signed URLs are lost), and your providers' secrets. Write down who holds them and how they're replaced. |
+|  11.1.1 | Key management policy | Yours | The app's keys: ASP.NET Core Data Protection's (in PostgreSQL, rotated every 90 days by the framework), and your providers' secrets. Write down who holds them and how they're replaced. |
 | 11.1.2 | Cryptographic inventory | Met | Below. |
 | 11.2.1 | Industry-validated implementations | Met | .NET's `System.Security.Cryptography` (the operating system's libraries) and ASP.NET Core Data Protection. No custom cryptography. |
 |  11.2.2 | Crypto agility | Met | Data Protection rotates keys and algorithms; password hashes are upgraded by Identity on sign-in; the JWT key can be rotated. |

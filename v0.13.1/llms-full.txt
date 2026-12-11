@@ -2139,7 +2139,7 @@ Settings won't remove the last way a user can sign in.
 
 ### Confirming it's you
 
-Changing the email address and deleting the account ask again who it is, so someone using a
+Changing the email address, ending sessions and deleting the account ask again who it is, so someone using a
 browser left signed in, or a stolen access token, can't take the account over or delete it:
 whoever controls the email can reset the password. They need the password (if the account has
 one) and, with two-factor on, a code or recovery code (`TwoFactor.ConfirmItsYouAsync`). Wrong ones
@@ -2166,7 +2166,9 @@ browser and system but not where, as the IP address isn't kept.
 **Settings → Sessions** lists where the user is signed in: one entry per sign-in on a device, with
 its browser and system ("Chrome on Windows", from the User-Agent), when it started and when it was
 last active, and "This device" on the current one. They can sign out one session, or every session
-but this one (`Features/Account/SessionEndpoints.cs`).
+but this one (`Features/Account/SessionEndpoints.cs`), after
+[confirming it's them](#confirming-its-you): `POST /api/account/sessions/{id}/sign-out` and
+`POST /api/account/sessions/sign-out-others` take `password` and `twoFactorCode`.
 
 * **A session is a chain of refresh tokens.** Each token replaced by a refresh keeps the session's
   ID (`RefreshToken.SessionId`), when it started, and the User-Agent; the access token carries the
@@ -2470,6 +2472,11 @@ digits every 30 seconds), used without cookies (`Identity/TwoFactor.cs`).
   the user (with EF Core, in `AspNetUserTokens`; with Marten, on the user document). They're
   secrets, so "Download your data" says only whether two-factor is on.
 
+**Requiring it of everyone:** with `Accounts:RequireTwoFactor=true`, an account without it
+(two-factor authentication on, or passkeys only) can sign in, but only to set it up: the app sends
+it to Settings → Security, and the API answers 403 to everything except the account's own endpoints
+(`Identity/RequiredTwoFactor.cs`). API keys and connected apps made earlier keep working.
+
 **Requiring it for admins:** with `Accounts:RequireTwoFactorForAdmins=true`, the Admin role only
 counts for admins whose account is protected: two-factor authentication is on, or they sign in only
 with passkeys. Other admins' tokens leave the role out, so the API refuses their back office
@@ -2697,6 +2704,10 @@ endpoint for `https://your-domain/api/billing/webhooks/stripe` with these events
 `customer.subscription.deleted`, `invoice.paid` and `invoice.payment_failed`.
 `Billing__Stripe__AutomaticTax=true` has Stripe Tax add sales tax and VAT.
 
+Two checkouts can both be paid (two owners at once, or two tabs). The organisation keeps its first
+subscription and the app cancels the second, as it does one paid for after the organisation was
+deleted. Either is logged as a warning: refund the payment in Stripe.
+
 ## The back office
 
 Admins (see [accounts](./accounts.md#roles-and-the-back-office)) support customers from `/admin`:
@@ -2790,6 +2801,8 @@ curl -H "Authorization: Bearer sk_..." https://your-domain/api/todos
 * **Keys only reach the paths they're for**, `ApiKeys:AllowedPaths` (`/api/todos` and `/mcp`).
   Account, organisation, billing and admin endpoints, and the realtime hub, need a user's login.
   Add your own API's paths there.
+* **A password reset ends them:** it revokes every key the person created, in every organisation,
+  as it's how an account is taken back. Changing the password in Settings doesn't.
 * **Rate limits:** each key gets `ApiKeys:RequestsPerMinute` (120) requests a minute, then 429.
 * **Rotating** makes a new key with the same name and scope; the old one keeps working for
   `ApiKeys:RotationGracePeriod` (a day), so programs can switch over.
@@ -2985,8 +2998,9 @@ through the app:
    file's key, and returns `CreateUploadUrlAsync(key, contentType, lifetime)`: a URL and the
    headers to send.
 2. The browser `PUT`s the file to that URL with those headers.
-3. The browser tells your endpoint it's done. The endpoint checks the file with `GetInfoAsync`
-   (size, content type) before using it, and deletes it if it doesn't qualify. S3 and Azure can't
+3. The browser tells your endpoint it's done. The endpoint moves the file to a key of its own
+   with `MoveAsync` (the signed URL works until it expires, and mustn't reach the file you keep),
+   then checks it with `GetInfoAsync` and deletes it if it doesn't qualify. S3 and Azure can't
    limit a signed upload's size, so this check is what enforces your limits.
 
 Download a file with a URL from `CreateDownloadUrlAsync(key, fileName, lifetime)`. On every
@@ -3425,7 +3439,9 @@ one.
   reset lifts a lockout from failed logins. Tune it in `src/ApiHost/Identity/IdentityJwtSetup.cs`.
 * **Rate limiting:** endpoints that check passwords, send email or create accounts allow a small
   number of attempts per client address per minute (`src/ApiHost/Identity/AuthRateLimiting.cs`,
-  and `Accounts:AuthAttemptsPerMinute`).
+  and `Accounts:AuthAttemptsPerMinute`). Each signed-in user also has a limit over every endpoint
+  (`Accounts:RequestsPerMinute`, 600), so one account can't flood the app.
+* **The realtime hub only takes connections from the app's own pages** (`Origin` is checked).
 * **Sessions end when they should:** changing or resetting a password, deleting the account, and
   an admin lock all revoke the user's refresh tokens.
 * &#x20;**Each organisation's data is kept apart** by multi-tenancy in the data layer, not by filters in each endpoint, so a forgotten filter can't leak another organisation's data; its records answer
@@ -3468,9 +3484,10 @@ one.
   after the password or Google/GitHub. The step between is a ticket, encrypted, valid for five
   minutes and tied to the user's security stamp; wrong codes count towards the lockout. Turning it
   off needs a current code. `Accounts:RequireTwoFactorForAdmins` keeps the Admin role out of the
-  tokens of admins without it.
+  tokens of admins without it, and `Accounts:RequireTwoFactor` lets any account without it do
+  nothing but set it up.
 * **Sessions** can be reviewed and signed out in Settings, one device at a time or all but the
-  current one.
+  current one, after the password and two-factor code again.
 * &#x20;**Organisations can require two-factor authentication** of their members, checked on every request.
 * **Security emails** tell people when their password, email, two-factor authentication,
   passkeys or linked Google/GitHub sign-ins change, a recovery code is used, the account is locked
@@ -3881,6 +3898,8 @@ Set these with environment variables (or any ASP.NET Core configuration source):
 | `Accounts__AdminEmails__0` | Your email: that account becomes an admin once its email is confirmed (more: `__1`, `__2`, ...) |
 | `Accounts__AllowRegistration` | `false` to allow only invited people to create accounts (default `true`) |
 | `Accounts__AuthAttemptsPerMinute` | Sign-in and account attempts allowed per client address per minute |
+| `Accounts__RequireTwoFactor` | `true` to make every account set up two-factor authentication (or use passkeys only) before doing anything else (default `false`, [more](./accounts.md#two-factor-authentication)) |
+| `Accounts__RequestsPerMinute` | Requests a signed-in user may make a minute, over every endpoint (default 600; 0 for no limit) |
 | `Accounts__RequireTwoFactorForAdmins` | `true` to let admins use the back office only with two-factor authentication (or passkeys only) on their account (default `false`, [more](./accounts.md#two-factor-authentication)) |
 | `Accounts__TwoFactorIssuer` | The name authenticator apps show next to the account (default: the app's name) |
 | `Accounts__PasswordBlockedWords__0` | Words new passwords mustn't be built from, besides the email and the app's name: your product and company names ([more](./accounts.md#passwords)) |
@@ -3907,33 +3926,24 @@ The demo user is never created outside Development. Without
 since new accounts must confirm their email, nobody can finish signing up: configure SMTP before
 people register.
 
-ASP.NET Core Data Protection keys, which protect the tokens in account emails, are stored in
-PostgreSQL, so email links keep working across restarts and on every instance of the app.
+ASP.NET Core Data Protection keys, which protect the tokens in account emails and signed file
+URLs, are stored in PostgreSQL, so links keep working across restarts and on every instance.
 :::
 
 ## Running more than one instance
 
 The app is built to run as **one instance**, which a small server handles comfortably.
-
-::: info With accounts
 Some parts already work across several instances, because they coordinate through PostgreSQL:
 Wolverine's outbox and scheduled messages, and the Data Protection keys.
-:::
-
-::: info Without accounts
-Wolverine's outbox and scheduled messages already work across several instances, because they
-coordinate through PostgreSQL.
-:::
 
 These parts don't yet:
 
 * **Live updates (SignalR):** a message only reaches browsers connected to the instance that sent
   it. Several instances need a SignalR backplane (for example Redis).
-* &#x20;**Rate limits** (sign-in, uploads, API keys): each instance counts separately, so the limits are multiplied by the number of instances. Shared limits need a shared store (for example Redis).
+* &#x20;**Rate limits** (sign-in, uploads, API keys, per user): each instance counts separately, so the limits are multiplied by the number of instances. Shared limits need a shared store (for example Redis).
 * &#x20;**Two-factor codes:** each instance remembers the codes used on it, so a code could be used once on each. Share the memory (a distributed cache) if that matters to you.
-* &#x20;**Rate limits** (sign-in, uploads): each instance counts separately, so the limits are multiplied by the number of instances. Shared limits need a shared store (for example Redis).
+* &#x20;**Rate limits** (sign-in, uploads, per user): each instance counts separately, so the limits are multiplied by the number of instances. Shared limits need a shared store (for example Redis).
 * &#x20;**Two-factor codes:** each instance remembers the codes used on it, so a code could be used once on each. Share the memory (a distributed cache) if that matters to you.
-* &#x20;**Data Protection keys,** which sign local storage's file URLs and upload tokens, are kept in each container: store them somewhere shared (`PersistKeysToDbContext`, a file share or a key vault) so a URL made by one instance works on another, and across restarts.
 * &#x20;**In-memory state** you add yourself (caches, counters) is per instance.
 
 Behind a CDN such as Cloudflare, one instance goes a long way, since the built client is served
@@ -5118,6 +5128,8 @@ lists the ones to set in production.
 | `Accounts:AuthAttemptsPerMinute` | `int` | `10` | Sign-in and account attempts (log in, register, password reset, two-factor codes and the like) allowed per client address per minute; more get 429 Too Many Requests. |
 | `Accounts:PasswordBlockedWords:0` | `IList<string>` |  | Words new passwords mustn't be built from, besides the user's email and the app's name: your product, company and brand names, for example (Identity/CommonPasswords.cs). ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Identity/AccountOptions.cs)) |
 | `Accounts:RejectBreachedPasswords` | `bool` | `false` | When true, new passwords that are known from data breaches are refused, checked with Have I Been Pwned without sending the password (Identity/BreachedPasswords.cs). Off by default, as it calls an outside service. ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Identity/AccountOptions.cs)) |
+| `Accounts:RequestsPerMinute` | `int` | `600` | How many requests a signed-in user may make a minute, over every endpoint, before 429 Too Many Requests; 0 for no limit (Identity/AuthRateLimiting.cs). ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Identity/AccountOptions.cs)) |
+| `Accounts:RequireTwoFactor` | `bool` | `false` | When true, every account must be protected by two-factor authentication (or sign in only with passkeys): others can sign in, but only to set it up (Identity/RequiredTwoFactor.cs). ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Identity/AccountOptions.cs)) |
 | `Accounts:RequireTwoFactorForAdmins` | `bool` | `false` | When true, the Admin role only works for accounts protected by two-factor authentication (or that sign in only with passkeys): other admins' tokens leave the role out, so the back office refuses them until they set it up in Settings (Identity/TwoFactor.cs). ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Identity/AccountOptions.cs)) |
 | `Accounts:TwoFactorIssuer` | `string` | `ApiHost` | The name an authenticator app shows next to the account (two-factor authentication). ([AccountOptions.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Identity/AccountOptions.cs)) |
 :::
@@ -5366,7 +5378,7 @@ bodies are in the OpenAPI document (`/openapi/v1.json`), which the API reference
 | `GET /api/account/preferences` | Signed in |  ([PreferenceEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Features/Account/PreferenceEndpoints.cs)) |
 | `PUT /api/account/product-news` | Signed in | Product news on or off (Settings → Preferences), with when they chose, as a record of their consent. ([PreferenceEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Features/Account/PreferenceEndpoints.cs)) |
 | `PUT /api/account/profile` | Signed in |  ([UpdateProfileEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Features/Account/UpdateProfileEndpoint.cs)) |
-| `DELETE /api/account/sessions/{id}` | Signed in |  ([SessionEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Features/Account/SessionEndpoints.cs)) |
+| `POST /api/account/sessions/{id}/sign-out` | Signed in |  ([SessionEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Features/Account/SessionEndpoints.cs)) |
 | `POST /api/account/sessions/sign-out-others` | Signed in | "Sign out everywhere else": every session but this one. ([SessionEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Features/Account/SessionEndpoints.cs)) |
 | `GET /api/account/sessions` | Signed in |  ([SessionEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Features/Account/SessionEndpoints.cs)) |
 | `PUT /api/account/terms` | Signed in | Records that they accepted the current terms and privacy policy (Legal/LegalOptions.cs): people who signed up with Google or GitHub, were invited, or accepted an older version are asked after signing in. ([PreferenceEndpoints.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Features/Account/PreferenceEndpoints.cs)) |
@@ -5430,7 +5442,8 @@ bodies are in the OpenAPI document (`/openapi/v1.json`), which the API reference
 | `POST /api/auth/refresh` | Anyone |  ([RefreshEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Features/Auth/RefreshEndpoint.cs)) |
 | `POST /api/auth/register` | Anyone | Creates the account and emails a confirmation link; login is refused until it's opened (SignIn.RequireConfirmedEmail, see IdentityJwtSetup). With Accounts:AllowRegistration set to false, only invited people get accounts, and this answers 403. ([RegisterEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Features/Auth/RegisterEndpoint.cs)) |
 | `POST /api/auth/resend-confirmation` | Anyone | Always answers 202, so it can't be used to find out who is registered. ([ConfirmEmailEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Features/Auth/ConfirmEmailEndpoint.cs)) |
-| `POST /api/auth/reset-password` | Anyone | Sets a new password using the token from the reset email, and signs out every session. Opening the emailed link proves the user owns the address, so it also confirms the email (someone who lost the confirmation email can get in this way) and lifts a lockout from failed logins. ([ResetPasswordEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Features/Auth/ResetPasswordEndpoint.cs)) |
+|  `POST /api/auth/reset-password` | Anyone | Sets a new password using the token from the reset email, and signs out every session. Opening the emailed link proves the user owns the address, so it also confirms the email (someone who lost the confirmation email can get in this way) and lifts a lockout from failed logins. ([ResetPasswordEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Features/Auth/ResetPasswordEndpoint.cs)) |
+|  `POST /api/auth/reset-password` | Anyone | Sets a new password using the token from the reset email, and signs out every session. It also revokes the API keys the person created: a reset is how an account is taken back. Opening the emailed link proves the user owns the address, so it also confirms the email (someone who lost the confirmation email can get in this way) and lifts a lockout from failed logins. ([ResetPasswordEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Features/Auth/ResetPasswordEndpoint.cs)) |
 | `POST /api/auth/two-factor` | Anyone | The second step of signing in with two-factor authentication on (Identity/TwoFactor.cs). A wrong code counts towards a lockout, like a wrong password. ([TwoFactorLoginEndpoint.cs](https://github.com/LibreSharp/saas-starter/blob/v0.13.1/src/ApiHost/Features/Auth/TwoFactorLoginEndpoint.cs)) |
 :::
 
@@ -5731,6 +5744,9 @@ docker compose up -d
 Open `https://your-domain`. The first request can take a few seconds while Caddy gets the
 certificate. `.env` holds secrets: keep it on the server only (it's in `.gitignore`).
 
+Everything in `.env` reaches the app, so any other setting can go there too, written as in the
+configuration table of the deployment page (`Legal__TermsUrl=/terms`).
+
 The app creates and updates its database tables when it starts.
 
 ## Everyday tasks
@@ -5853,12 +5869,14 @@ git status
 ```
 
 `-3` merges each file the way `git merge` would, so your changes stay. Files you changed in the
-same places as the template are left with conflict markers to resolve. That works when your
-history still has the files as first generated: commit the app before changing it.
+same places as the template are left with conflict markers to resolve. To merge, git needs each
+file as the old version made it; the script brings those into your repository when you run it
+there.
 
-If `git apply` can't find a file's original (`repository lacks the necessary blob`), that file
-was changed before its first commit. Apply the rest with `git apply -3 --reject upgrade.patch`
-and copy that file's changes across by hand from the `.rej` file.
+If `git apply` still says `repository lacks the necessary blob`, download the script again (an
+older copy doesn't bring them) and remake the patch at your app's root. Failing that,
+`git apply --reject upgrade.patch` applies what it can and leaves the rest in `.rej` files to copy
+across by hand.
 
 ## 4. Check it
 
@@ -5976,8 +5994,9 @@ url: /saas-starter/v0.13.1/upgrading/v0.13.1.md
 ---
 # Upgrading to v0.13.1
 
-v0.13.1 fixes security and billing problems, and moves to PostgreSQL 19. There are no migrations of
-the app's own and no new settings.
+v0.13.1 fixes security, billing and other bugs, and moves to PostgreSQL 19. The
+[release notes](https://github.com/LibreSharp/saas-starter/releases/tag/v0.13.1) list what behaves
+differently.
 
 Start from v0.13.0.
 
@@ -5996,12 +6015,29 @@ across with a backup.
 
 ## 2. Apply the patch
 
-At your app's root:
+Download the script again, as this version of it also works after an earlier upgrade. Then, at
+your app's root:
 
 ```bash
+curl -fsSLO https://www.libresharp.org/saas-starter/latest/upgrade-patch.sh
 ./upgrade-patch.sh 0.13.1
 git apply -3 upgrade.patch
 ```
+
+## 3. Database migrations
+
+Only apps on **EF Core without accounts** have one, for the table that now holds the Data
+Protection keys (`AddDataProtectionKeys`). It runs at startup like the others. If you added
+migrations of your own, the model snapshot conflicts: keep both sides' entities and the newer
+`LastMigrationId` line, which is yours ([how](./index.md)), then check it with
+`dotnet ef migrations has-pending-model-changes --project src/MyApp`. Marten apps need nothing.
+
+## 4. If you have clients of your own
+
+| Before | Now |
+|---|---|
+| `DELETE /api/account/sessions/{id}` | `POST /api/account/sessions/{id}/sign-out` with `password` and `twoFactorCode` |
+| `POST /api/account/sessions/sign-out-others` with no body | The same body |
 
 ## Code that changed
 
@@ -6014,6 +6050,13 @@ You only need to act if you changed these, or call them:
 | `LogoutEndpoint` | Revokes every token of the session |
 | `WebhookSender` | Also takes `IOptions<WebhookOptions>` |
 | `ApiKeyAuthenticationHandler` | Also takes `UserManager<ApplicationUser>` |
+| `IFileStorage` (your own implementations) | Has `MoveAsync(source, destination, contentType, ct)` |
+| `IBillingStore` | Has `RememberDeletedAsync` and `WasDeletedAsync` |
+| `IApiKeyStore` | Has `DeleteCreatedByAsync` |
+| `JwtTokenService.CreateAccessToken` | Takes whether two-factor still has to be set up |
+| API key rate limit | Moved from `IntegrationsSetup` to `AuthRateLimiting`, with the per-user limit |
+| Data Protection keys | Set up in `Data/`, not `Identity/`; the Marten repository is `Data/Marten/MartenDataProtectionKeys.cs` |
+| `SettingsPage.tsx` | `Field` and `ConfirmItsYou` are in `features/account/ConfirmItsYou.tsx` |
 
 The browser client and the API must share a host for Google and GitHub sign-in, as they already
 must for the refresh cookie.
@@ -6211,6 +6254,12 @@ link and no feed. See [Add how-to pages and a blog](../guide/how-to/add-content-
 
 If you added routes or pages of your own to `routes.ts` and `pages.ts`, those files conflict:
 keep yours and the template's four lines.
+
+## If you wrote your own terms or privacy pages
+
+This version adds starter pages at `/terms` and `/privacy`. If your app already had them, the
+patch conflicts on the files, and `routes.ts` and `pages.ts` can merge **without** a conflict into
+two routes for each address, which only fails at build. Look through both files and keep one.
 
 ## Packages
 
@@ -6428,7 +6477,7 @@ url: /saas-starter/v0.13.1/releases/v0.13.1.md
 ---
 # v0.13.1
 
-Security and billing fixes, and PostgreSQL 19. Upgrading is recommended.
+Security, billing and bug fixes, and PostgreSQL 19. Upgrading is recommended.
 
 ## Changes to know about
 
@@ -6436,11 +6485,25 @@ Security and billing fixes, and PostgreSQL 19. Upgrading is recommended.
   made by version 18: the container stops at startup and says so, with your data untouched. Back
   the database up **before** upgrading and restore it into the new version, as `deploy/README.md`
   ("A new PostgreSQL major version") describes. The same applies to your development database.
+* **Ending a session asks who you are,** like deleting the account: the password and, with
+  two-factor on, a code. `DELETE /api/account/sessions/{id}` is now
+  `POST /api/account/sessions/{id}/sign-out`, and it and `sign-out-others` take `password` and
+  `twoFactorCode`.
+* **A password reset revokes the person's API keys.** Anything using them needs a new key.
+* **Each signed-in user may make 600 requests a minute** (`Accounts:RequestsPerMinute`; 0 for no
+  limit).
+* **Everything in `deploy/.env` now reaches the app,** not only the variables the compose file
+  names. Check yours for lines you didn't mean to apply.
 * **Google and GitHub sign-in** returns to `/external-login#signedIn=true`, with the refresh token
   already in its cookie. If you changed `ExternalLoginPage`, or have a client of your own that read
   `#refreshToken=`, update it.
 * **Logging out ends the whole session,** including a second refresh token it held after two
   refreshes at once.
+
+## New
+
+* `Accounts:RequireTwoFactor` makes every account set up two-factor authentication before it can
+  do anything else.
 
 ## Security fixes
 
@@ -6452,13 +6515,33 @@ Security and billing fixes, and PostgreSQL 19. Upgrading is recommended.
 * The ticket for linking Google or GitHub worked in any browser, so a link could connect a
   visitor's provider account to someone else's account.
 * A webhook receiver's whole answer was read into memory, however large.
+* An incoming webhook sent without a length could be larger than the limit.
+* The signed upload link of an attachment worked on the attached file until it expired, so the
+  file could be replaced after it was checked. With Azure Blob Storage the stored content type was
+  whatever the upload said.
+* The realtime hub accepted connections from other sites' pages.
 
-## Billing fix
+## Billing fixes
 
 * A subscription Stripe marked `unpaid` kept its paid plan. It's now on the free plan. An
   organisation already in that state changes with its next event from Stripe.
+* A payment event that failed to save for a moment (a database restart, two events at once) is
+  tried again instead of being lost.
+* A second subscription for an organisation, or one paid for after it was deleted, is cancelled
+  and logged, so that you can refund it.
 
-No database migrations and no new settings.
+## Other fixes
+
+* A request repeated after refreshing an expired session was sent without its body.
+* A server error while refreshing signed the user out.
+* Inviting someone again with different roles kept the old ones.
+* Settings such as `Legal__TermsUrl` in `deploy/.env` never reached the app.
+* A second upgrade with `upgrade-patch.sh` could stop on a file merged by hand in the first.
+* Apps without accounts lost their signed file links on every restart: the keys behind them are
+  now in the database.
+
+Apps on EF Core **without accounts** get one new migration (`AddDataProtectionKeys`), applied at
+startup. Other apps have none.
 
 ---
 
@@ -7793,7 +7876,7 @@ deploy it, is part of what an assessor checks. Use it as a starting point for yo
 | **Yours** | It depends on your deployment, your organisation or the features you add; what to do is described. |
 | **N/A** | The app has no such feature (LDAP, GraphQL, WebRTC...). It applies once you add one. |
 
-Reviewed for v0.10.0 (November 2026), against ASVS 5.0.0.
+Reviewed for v0.10.0 (November 2026), and updated for v0.13.1 (December 2026), against ASVS 5.0.0.
 
 ## V1 Encoding and Sanitization
 
@@ -7851,8 +7934,8 @@ Reviewed for v0.10.0 (November 2026), against ASVS 5.0.0.
 |  2.3.2 | Business limits enforced as documented | Met | Upload limits are checked on the server. |
 | 2.3.3 | Transactions: all or nothing | Met | Each endpoint and handler commits its changes and the messages it sends in one transaction (Wolverine's outbox). |
 | 2.3.4 | Locking for limited resources | Partly | Marten's and EF Core's optimistic concurrency stop lost updates where it matters (event streams). Limits such as a plan's seats are checked before the change, so two requests at the same instant could both pass; lock or re-check in the transaction if a limit must never be exceeded. |
-|  2.4.1 | Anti-automation against excessive calls | Partly | Rate limits on sign-in, sign-up, email sending, invitations, picture uploads and API keys; plan limits on data. Other endpoints have none: add a limiter (`AddRateLimiter`) to any feature that's costly or could be used to fill your storage. |
-|  2.4.1 | Anti-automation against excessive calls | Partly | Rate limits on sign-in, sign-up, email sending and picture uploads. Other endpoints have none: add a limiter (`AddRateLimiter`) to any feature that's costly or could be used to fill your storage. |
+|  2.4.1 | Anti-automation against excessive calls | Met | Rate limits on sign-in, sign-up, email sending, invitations, picture uploads and API keys, and a limit per signed-in user over every endpoint (`Accounts:RequestsPerMinute`); plan limits on data. Anonymous requests to other endpoints aren't limited: do that at the proxy. |
+|  2.4.1 | Anti-automation against excessive calls | Met | Rate limits on sign-in, sign-up, email sending and picture uploads, and a limit per signed-in user over every endpoint (`Accounts:RequestsPerMinute`). Anonymous requests to other endpoints aren't limited: do that at the proxy. |
 |  2.4.1 | Anti-automation against excessive calls | Partly | Upload sizes and counts are limited, but there are no rate limits: add a limiter (`AddRateLimiter`) to any feature that's costly or could be used to fill your storage, and limit requests per address at the proxy. |
 
 ## V3 Web Frontend Security
@@ -7899,8 +7982,8 @@ Reviewed for v0.10.0 (November 2026), against ASVS 5.0.0.
 | 4.3.1 | GraphQL query limits | N/A | No GraphQL. |
 | 4.3.2 | GraphQL introspection off in production | N/A | No GraphQL. |
 | 4.4.1 | WebSockets over TLS | Met | SignalR uses the page's scheme: `wss` in production. |
-|  4.4.2 | Check `Origin` on the WebSocket handshake | Partly | The hub doesn't check `Origin`. A page from another site can't use it as someone, though: the hub only accepts an access token, which that page doesn't have (no cookie is involved). |
-|  4.4.2 | Check `Origin` on the WebSocket handshake | Partly | The hub doesn't check `Origin`. With no accounts, it only sends what any visitor can see. |
+|  4.4.2 | Check `Origin` on the WebSocket handshake | Met | The hub refuses a connection from another site's page: `Origin` must be the app's own address or `App:ClientUrl` (`Realtime/HubOriginCheck.cs`). |
+|  4.4.2 | Check `Origin` on the WebSocket handshake | Met | The hub refuses a connection from another site's page: `Origin` must be the app's own address or `App:ClientUrl` (`Realtime/HubOriginCheck.cs`). |
 |  4.4.3 | Dedicated WebSocket tokens follow session rules | Met | The hub uses the same short-lived access tokens, and closes connections when they expire. |
 |  4.4.3 | Dedicated WebSocket tokens follow session rules | N/A | No sessions. |
 |  4.4.4 | WebSocket tokens come from the HTTPS session | Met | The access token comes from signing in over HTTPS. |
@@ -7946,7 +8029,7 @@ Reviewed for v0.10.0 (November 2026), against ASVS 5.0.0.
 | 6.2.12 | New passwords checked against breached passwords | Partly | With `Accounts:RejectBreachedPasswords=true`, through Have I Been Pwned without sending the password. Off by default because it calls an outside service: turn it on in production. |
 | 6.3.1 | Defences against credential stuffing and brute force | Met | Rate limits per address, lockout per account, emails about new devices and lockouts. |
 | 6.3.2 | No default accounts | Met | The demo user exists in Development only; admins come from `Accounts:AdminEmails` once confirmed. |
-| 6.3.3 | Multi-factor authentication, or a combination of factors | Partly | Offered to everyone (authenticator apps and passkeys), and can be required of admins (`Accounts:RequireTwoFactorForAdmins`) and, with organisations, by an organisation of its members. Not required of every user: whether to require it is your decision, to document. |
+| 6.3.3 | Multi-factor authentication, or a combination of factors | Yours | Offered to everyone (authenticator apps and passkeys), and can be required of every user (`Accounts:RequireTwoFactor`), of admins (`Accounts:RequireTwoFactorForAdmins`) and, with organisations, by an organisation of its members. Off by default: turn on what your app needs. |
 | 6.3.4 | No undocumented ways to sign in | Met | The ways in [accounts](./accounts.md) are all there is; API keys (with organisations) are separate credentials for programs. |
 | 6.4.1 | Initial passwords and activation codes random, short-lived | Met | Invitations and confirmations are links with signed, single-use tokens that expire (a week for invitations); there are no initial passwords. |
 | 6.4.2 | No password hints or secret questions | Met | None. |
@@ -7984,7 +8067,7 @@ Reviewed for v0.10.0 (November 2026), against ASVS 5.0.0.
 | 7.4.4 | Sign out visible on every signed-in page | Met | In the sidebar's account menu (the top bar's, on narrow screens). |
 | 7.4.5 | Admins can end a user's sessions | Met | The back office's "End sessions". |
 | 7.5.1 | Re-authentication before changing what recovers the account | Met | Changing the email needs the password and, with two-factor on, a code. Turning two-factor off needs a code. |
-| 7.5.2 | Users can view and end their sessions | Partly | Settings lists sessions and ends any or all. It doesn't ask for the password again first. |
+| 7.5.2 | Users can view and end their sessions | Partly | Settings lists sessions and ends any or all, after asking for the password and, with two-factor on, a code. Accounts that have neither (Google, GitHub or passkeys only) aren't asked. |
 | 7.6.1 | Federated session lifetimes behave as documented | Met | See 7.1.3. |
 | 7.6.2 | A session needs the user's action | Met | Sessions start only from a sign-in the user makes. |
 
@@ -8055,7 +8138,7 @@ visitor shares the same data. These chapters apply once you add sign-in; the tem
 | # | Requirement | Status | How |
 |---|---|---|---|
 |  11.1.1 | Key management policy | Yours | The app's keys: `Jwt:SigningKey` (rotate it as [described](./how-to/rotate-the-signing-key.md)), ASP.NET Core Data Protection's keys (in PostgreSQL, rotated every 90 days by the framework), and your providers' secrets. Write down who holds them and how they're replaced. |
-|  11.1.1 | Key management policy | Yours | The app's keys: ASP.NET Core Data Protection's (rotated every 90 days by the framework; kept in the container, so a restart makes new ones and only short-lived signed URLs are lost), and your providers' secrets. Write down who holds them and how they're replaced. |
+|  11.1.1 | Key management policy | Yours | The app's keys: ASP.NET Core Data Protection's (in PostgreSQL, rotated every 90 days by the framework), and your providers' secrets. Write down who holds them and how they're replaced. |
 | 11.1.2 | Cryptographic inventory | Met | Below. |
 | 11.2.1 | Industry-validated implementations | Met | .NET's `System.Security.Cryptography` (the operating system's libraries) and ASP.NET Core Data Protection. No custom cryptography. |
 |  11.2.2 | Crypto agility | Met | Data Protection rotates keys and algorithms; password hashes are upgraded by Identity on sign-in; the JWT key can be rotated. |

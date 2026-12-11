@@ -70,10 +70,9 @@ connects, so these are settled before 1.0.
       errors it can act on, and the same limits, plan checks and organisation scoping as the
       HTTP endpoints, since a tool is only another way in. Resources (a note by address)
       and prompts (ready-made requests) beside the tools.
-- [ ] **Hairy Notes' tools** as the test: the app's own MCP tools, written on the template
-      as an app would, so that whatever the template is missing shows up before 1.0. Fill
-      in here which ones: for example search notes, read a note, add a note, tag it, and
-      the daily summary.
+- [ ] **A real app's tools** as the test: its own MCP tools, written on the template as an app
+      would, so that whatever the template is missing shows up before 1.0. For example search,
+      read, add and tag its records, and a daily summary.
 - [ ] **What counts as the contract:** the path, the tool and argument names, the scopes and
       the shape of results, added to "what counts as breaking" in `versioning.md`, and a
       test that fails when a tool's name or arguments change.
@@ -99,11 +98,9 @@ without being rewritten. No new features; fixes, and the one design change below
       operation that touches several commits in pieces, and many handlers need
       `AlwaysUseServiceLocationFor`. It changes the store interfaces apps copy, so it comes
       before 1.0.
-- [ ] **A real app in production on the template,** upgraded from v0.9.0 through v0.11.0 (or
-      later) with `upgrade-patch.sh` and the guides. The principle that items come from real use
-      applies to 1.0 too: it's the evidence that the upgrade path works outside this repository.
-      Started: `upgrade-patch.sh` has upgraded Hairy Notes (the test app) and it worked; what's
-      left is the app in production, and an upgrade across v0.11.0.
+- [ ] **A real app in production on the template,** kept up to date with `upgrade-patch.sh` and
+      the guides. The principle that items come from real use applies to 1.0 too. Upgrading an app
+      this way has been tested and works; what's left is an app in production.
 - [x] **What "stable" means, written down** (`website/pages/upgrading/versioning.md`): semantic versioning for the
       template; what counts as a breaking change (setting names, endpoints and their bodies,
       message names, the folders and types the docs tell apps to use, database migrations); and
@@ -117,27 +114,20 @@ apps". They don't change what apps already have, so they can come in 1.x as real
 
 ### Upgrading an app
 
-Found while upgrading Hairy Notes, the template's test app.
-
-- [ ] **Publish v0.11.0, or stop sending people to it:** it isn't on nuget.org (its release workflow
-      failed), so `upgrade-patch.sh 0.11.0`, the first command of the v0.11.0 guide, fails. Hairy
-      Notes upgraded from 0.10.1 straight to 0.12.0 instead. Say so in the upgrading pages, and
-      have the upgrade check look for the previous version on nuget.org.
-- [ ] **`upgrade-patch.sh` should give `git apply -3` the originals:** on an app's second upgrade, a
-      file merged by hand in the first has no original blob in its history, and one such file stops
-      the whole patch (Hairy Notes: `PageMeta.tsx` and `root.tsx`). One line fixes it, tested in
-      Hairy Notes: after committing the old version, run `git fetch -q --no-tags "$work/repo" HEAD`
-      in the app. Make `check-upgrade.sh` upgrade twice to cover it. A direct jump from 0.10.1 to
-      0.13.0 in a fresh clone fails the same way (four files) and works with the line added, giving
-      the same code as going through 0.12.0.
+- [ ] **`upgrade-patch.sh` should give `git apply -3` the originals:** on an app's second upgrade,
+      a file merged by hand in the first has no original blob in its history, and one such file
+      stops the whole patch. One line fixes it: after committing the old version, run `git fetch
+      -q --no-tags "$work/repo" HEAD` in the app. Make `check-upgrade.sh` upgrade twice to cover
+      it. A direct jump from 0.10.1 to 0.13.0 in a fresh clone fails the same way (four files) and
+      works with the line added, giving the same code as going through 0.12.0.
 - [ ] **The upgrading guide's fallback can't run:** `git apply -3 --reject` stops with "options
-      '--reject' and '--3way' cannot be used together" (git 2.56). Hairy Notes needed it above.
-- [ ] **Content page tests that don't need the example pages:** the v0.11.0 guide says to replace or
-      delete them, but `ContentPages.test.tsx` and `tests/e2e/specs/seo.spec.ts` expect
-      `blog/hello` and `how-to/getting-started`, so both then fail. Hairy Notes gave the unit test
-      two pages of its own with `vi.mock('../../lib/content')`.
+      '--reject' and '--3way' cannot be used together" (git 2.56).
+- [ ] **Content page tests that don't need the example pages:** the v0.11.0 guide says to replace
+      or delete them, but `ContentPages.test.tsx` and `tests/e2e/specs/seo.spec.ts` expect
+      `blog/hello` and `how-to/getting-started`, so both then fail. Give the unit test pages of
+      its own with `vi.mock('../../lib/content')`.
 - [ ] **Starter legal pages in the upgrade guide:** an app that had written its own `/terms` and
-      `/privacy` (Hairy Notes) gets add/add conflicts, and `routes.ts` and `pages.ts` merge without
+      `/privacy` gets add/add conflicts, and `routes.ts` and `pages.ts` merge without
       a conflict into duplicate routes, which only fails at build. Tell upgraders to look for it.
 
 ### Later building blocks
@@ -227,92 +217,86 @@ Needed by three to five of the apps:
 - [ ] **A public API reference in production** (opt-in, with Scalar), for apps whose customers use
       API keys.
 
-Found while building Hairy Notes, the template's test app (each needed for real, not planned):
+Found while building an app on the template (each needed for real, not planned):
 
 - [ ] **An `OrganisationCreated` message,** published with the creation through the outbox as
       `OrganisationDeleted` is, saying whether it's the account's own organisation (made at first
-      sign-in by `OrganisationAccess.ChooseAsync`) or one they created. Features can't set up their
-      own data for a new organisation today. Hairy Notes needed it to mark the account's own
-      organisation as its Personal workspace; it added the message to `OrganisationStore` by hand.
+      sign-in by `OrganisationAccess.ChooseAsync`) or one they created. Features can't set up
+      their own data for a new organisation today. An app that marks the account's own
+      organisation as a personal workspace has to add the message to `OrganisationStore` by hand.
       Document the pattern with it: an app's own details of an organisation go in a document keyed
       by the organisation's id, not as properties on `Organisation`, so upgrades don't touch them.
 - [ ] **One home page for signed-in users:** `/todos` is written into the route guard, the
       invitation, join and external sign-in pages, leaving or deleting an organisation, the home
       page's button and their tests. An app whose main page isn't the Todos changes nine places,
       and the end-to-end tests that expect to land on the Todos. A constant (`lib/home.ts`) would
-      make it one. Hairy Notes starts on its boards; it missed the join page and the
-      organisation page at first, which only the full end-to-end suite caught.
+      make it one. The join and organisation pages are easy to miss, and only the full end-to-end
+      suite catches them.
 - [ ] **Ordering with fractional indexes:** a `Ranks` helper in C# and TypeScript that give the
       same keys (the CC0 `fractional-indexing` algorithm), and a worked example of drag and drop
       reordering (one write per move, ranks compared ordinally, never by culture or database
       collation). Kanban boards, ordered galleries ("Several pictures per record"), checklists and
-      priorities all need it. Hairy Notes ported the algorithm to C# for its lists, cards and
-      checklist items (`Features/Boards/Ranks.cs`, with the reference tests).
+      priorities all need it.
 - [ ] **Answering with an event-sourced record's new state:** the Todos example only answers 204.
       An endpoint that returns the aggregate after appending events (so TanStack Query can update
       its cache without a refetch) mustn't apply the events to the aggregate `FetchForWriting`
       loaded: the inline snapshot applies them again on save, and lists inside it get duplicates.
       Show the safe way (Wolverine's `UpdatedAggregate`, or a copy) in the example and
-      `docs/architecture.md`. Hairy Notes hit the duplicates with card checklists.
+      `docs/architecture.md`.
 - [ ] **Attachments for any record:** the signed-URL upload flow is reusable in parts
       (`TodoAttachmentFiles`, `AttachmentOptions`), but the upload tokens, the pending upload,
       the clean-up message and its handler, the limit's name (`MaxPerTodo`) and its message ("A
       todo can have at most...") are all the Todo's. A second record with files copies about 150
       lines. An `Attachments` building block keyed by an owner (a record type and id, with a hook
-      to load and change its list) would make it one registration. Hairy Notes copied it for cards.
+      to load and change its list) would make it one registration.
 - [ ] **Required properties in the OpenAPI document:** every property of a class (`Todo`) is
       optional in the generated TypeScript, so the client writes `todo.id!` everywhere. Mark
       non-nullable properties as required (a schema transformer, or `required` members) so the
-      types say what the API always sends. Hairy Notes wraps each type in `Required<...>`.
+      types say what the API always sends.
       Numbers have the same problem: every `int` and `double` comes out as `string | number`
       (the API reads numbers from strings, so the document allows both), and the client can't do
-      sums with them. Hairy Notes wrote its game types by hand.
+      sums with them.
 - [ ] **Retrying optimistic concurrency clashes:** a worked example of a background handler that
       changes a versioned document (or appends to a stream) and is retried when another message
       changed it first, with the retry policy in one place. The catch is that Marten reports
       several clashes in one save as an `AggregateException`, so
       `OnException<ConcurrencyException>()` alone misses them and the message goes to the
-      dead-letter queue. Hairy Notes hit this scoring two additions at once (one player's profile
-      and daily tally); it matches the inner exceptions in `ScoringHandler.Configure`.
+      dead-letter queue. Match the inner exceptions too.
 - [ ] **Themes beyond light and dark:** the theme is `system | light | dark` in four places
       (`lib/theme.ts` with its inline script, `ThemeSelect`, and the API's `Themes.All`). A theme
       registry (a name, its token file of shadcn/ui variables, whether it's dark, which is the
       default) would let an app add its own without editing them, with a contrast test over the
-      token files. Hairy Notes added its Toxic theme as the default by editing all four
-      (`themes/toxic.css`, with `themes/themes.test.ts` checking WCAG AA).
+      token files.
 - [ ] **Flaky cross-tab sign-out test:** `sessionRestore.test.ts` ("signs out every tab when one
       signs out") waits one tick for a `BroadcastChannel` message, which isn't always enough on
-      a busy machine. Wait for the result (`vi.waitFor`) instead. It failed twice in Hairy Notes'
-      client suite; fixed there.
+      a busy machine. Wait for the result (`vi.waitFor`) instead.
 - [ ] **Per-person data across organisations, documented:** event streams are all tenanted (the
       events use conjoined tenancy), so data that belongs to a person in every organisation can't
       be an event stream; it has to be global documents, which `docs/architecture.md` doesn't say.
-      Explain the choice there, with how to keep a ledger of documents instead. Hairy Notes found
-      it planning per-player XP and combos, and keeps them in global documents.
+      Explain the choice there, with how to keep a ledger of documents instead.
 - [ ] **Several apps on one server:** `deploy/` gives each app its own PostgreSQL and its own
       Caddy, and each Caddy wants ports 80 and 443, so a second app can't share the VPS. Add a
-      documented option: one shared Caddy (or Traefik) routing by hostname to each app's
-      container over a shared Docker network, apps joining it with a small compose override,
-      and either one PostgreSQL with a database and login per app or one per app. Keep the apps
-      isolated: a Docker network per app (the shared Caddy joins each, so apps can't reach one
-      another), a PostgreSQL per app, memory and CPU limits, `cap_drop: ALL`, `no-new-privileges`
-      and a read-only root filesystem, and no Docker socket mounted. Cover backing up every
-      database and the per-app `.env`, and a memory budget per app. Hairy Notes' owner plans
-      many apps on the template, wants good isolation between them, and wants them on cheap
-      hosting.
-- [ ] **A deploy workflow in generated apps:** the generated CI tests the app but never ships
-      it, and `deploy/README.md` only describes building and copying the image by hand. Add an
+      documented option: one shared Caddy (or Traefik) routing by hostname to each app's container
+      over a shared Docker network, apps joining it with a small compose override, and either one
+      PostgreSQL with a database and login per app or one per app. Keep the apps isolated: a
+      Docker network per app (the shared Caddy joins each, so apps can't reach one another), a
+      PostgreSQL per app, memory and CPU limits, `cap_drop: ALL`, `no-new-privileges` and a
+      read-only root filesystem, and no Docker socket mounted. Cover backing up every database and
+      the per-app `.env`, and a memory budget per app. This is for running many apps on the
+      template, well isolated, on cheap hosting.
+- [ ] **A deploy workflow in generated apps:** the generated CI tests the app but never ships it,
+      and `deploy/README.md` only describes building and copying the image by hand. Add an
       optional GitHub Actions workflow (on a version tag, or a manual run) that runs
-      `PublishContainer`, pushes the image to ghcr.io, then connects over SSH with a
-      restricted key and runs `docker compose pull app && docker compose up -d app`. Include a
-      rollback by tag and a note on what a restart does to open SignalR connections. Hairy Notes'
-      owner wants each of many apps to deploy by itself from its own CI.
+      `PublishContainer`, pushes the image to ghcr.io, then connects over SSH with a restricted
+      key and runs `docker compose pull app && docker compose up -d app`. Include a rollback by
+      tag and a note on what a restart does to open SignalR connections. Each app then deploys
+      itself from its own CI.
 - [ ] **A fuller sales page:** `HomePage` is a promise, three benefits and one button. Give it the
       shape a product page needs, with the words left for the app to write: a promise and who it's
       for, the idea in a few lines, how it works in three steps, the features, an About section, a
       closing call to action, and the pricing page linked. Also stop saying "Start your free
       trial" whenever `/pricing` exists: say it only when `trialDays` is above zero (an app with a
-      free plan says "Get started"; Hairy Notes, always free for people, needed its own wording).
+      free plan says "Get started").
 
 Not for the template, though several of the apps share them:
 

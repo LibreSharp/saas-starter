@@ -74,11 +74,21 @@ public class WebhookSender(IHttpClientFactory clients, SecretProtection protecti
     // refused too.
     public static void AddClient(IServiceCollection services)
         => services.AddHttpClient(ClientName, (provider, client) => client.Timeout = provider.GetRequiredService<IOptions<WebhookOptions>>().Value.Timeout)
-            .ConfigurePrimaryHttpMessageHandler(provider => new SocketsHttpHandler
-            {
-                AllowAutoRedirect = false,
-                ConnectCallback = provider.GetRequiredService<IOptions<WebhookOptions>>().Value.AllowPrivateNetworks ? null : ConnectToPublicAddressAsync,
-            });
+            .ConfigurePrimaryHttpMessageHandler(provider => PrivateNetworks.PublicOnlyHandler(provider.GetRequiredService<IOptions<WebhookOptions>>().Value.AllowPrivateNetworks));
+}
+
+public static class PrivateNetworks
+{
+    // For requests to an address someone else chose (webhooks, client metadata documents): no
+    // redirects or cookies, and connections only to public addresses. No proxy either, which would
+    // do the connecting itself, past the check.
+    public static SocketsHttpHandler PublicOnlyHandler(bool allowPrivate = false) => new()
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false,
+        UseProxy = allowPrivate,
+        ConnectCallback = allowPrivate ? null : ConnectToPublicAddressAsync,
+    };
 
     private static async ValueTask<Stream> ConnectToPublicAddressAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken)
     {
@@ -97,10 +107,7 @@ public class WebhookSender(IHttpClientFactory clients, SecretProtection protecti
             throw;
         }
     }
-}
 
-public static class PrivateNetworks
-{
     // False for loopback, private, link-local (including cloud metadata at 169.254.169.254),
     // carrier-grade NAT, benchmarking, documentation, multicast and unspecified addresses. IPv6
     // addresses that carry an IPv4 address (IPv4-mapped, NAT64 and 6to4) are judged by that IPv4

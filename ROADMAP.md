@@ -59,7 +59,7 @@ The road to 1.0. The big, breaking changes ship in 0.x releases first, each with
 guide, so any problems they cause can still be fixed with another 0.x release. 1.0 then changes
 almost nothing: it's the promise, made once those releases have shown that the upgrade path works.
 
-### The MCP server, second part (a later 0.x release, before v1.0.0)
+### v0.14.0: the MCP server, second part
 
 What v0.12.0 and v0.13.0 left open. The endpoint's shape is a promise to every client that
 connects, so these are settled before 1.0.
@@ -81,7 +81,7 @@ connects, so these are settled before 1.0.
 - [ ] **A try with a real assistant** (Claude's custom connector, ChatGPT) against a deployed
       app, which can't be done from the tests.
 
-### v0.14.0: the Critter Stack's next majors
+### v0.15.0: the Critter Stack's next majors
 
 - [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track") once they're released. No firm
       date; release candidates as of 8 December (Wolverine 7.0.0-rc.9,

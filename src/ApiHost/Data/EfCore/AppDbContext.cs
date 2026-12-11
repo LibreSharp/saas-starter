@@ -281,7 +281,7 @@ public class AppDbContext : DbContext, IDataProtectionKeyContext
             call.Property(c => c.UserId).HasMaxLength(450);
             call.Property(c => c.Via).HasMaxLength(10);
             call.Property(c => c.CredentialName).HasMaxLength(200);
-            call.Property(c => c.Tool).HasMaxLength(200);
+            call.Property(c => c.Tool).HasMaxLength(McpToolCall.MaxToolLength);
             call.Property(c => c.Arguments).HasMaxLength(McpToolCall.MaxArgumentsLength);
             call.Property(c => c.Error).HasMaxLength(McpToolCall.MaxErrorLength);
         });

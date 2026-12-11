@@ -330,6 +330,16 @@ public class IntegrationTests(AppFixture fixture)
             s.StatusCodeShouldBeOk();
         })).ReadAsJson<McpToolCallList>()!;
         Assert.Equal(["plan_my_day", address, "add_todo"], log.Calls.Select(c => c.Tool), StringComparer.Ordinal);
+
+        // Whatever is asked for is logged, however long.
+        await Assert.ThrowsAnyAsync<McpException>(async () => await client.ReadResourceAsync("todo://" + new string('x', 400), cancellationToken: TestContext.Current.CancellationToken));
+        var latest = (await fixture.Host.Scenario(s =>
+        {
+            s.Get.Url("/api/organisation/ai-activity");
+            s.WithBearerToken(owner.AccessToken);
+            s.StatusCodeShouldBeOk();
+        })).ReadAsJson<McpToolCallList>()!.Calls[0];
+        Assert.Equal((McpToolCall.MaxToolLength, false), (latest.Tool.Length, latest.Succeeded));
     }
 
     [Fact]

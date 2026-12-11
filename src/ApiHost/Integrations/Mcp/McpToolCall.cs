@@ -45,6 +45,7 @@ public class McpToolCall
 
     public int DurationMs { get; set; }
 
+    public const int MaxToolLength = 200;
     public const int MaxArgumentsLength = 2000;
     public const int MaxErrorLength = 500;
 }
@@ -139,7 +140,8 @@ public static class McpToolCallLogging
                 Via = user.Identity?.AuthenticationType == OAuthAuthenticationHandler.SchemeName ? McpCallers.App : McpCallers.ApiKey,
                 CredentialId = credentialId,
                 CredentialName = user.FindFirstValue(ApiKeyClaims.Name) ?? string.Empty,
-                Tool = name,
+                // The caller chooses it: any address can be asked for.
+                Tool = Cut(name, McpToolCall.MaxToolLength),
                 Arguments = Cut(arguments is null ? "{}" : JsonSerializer.Serialize(arguments), McpToolCall.MaxArgumentsLength),
                 Succeeded = succeeded,
                 Error = error is null ? null : Cut(error, McpToolCall.MaxErrorLength),

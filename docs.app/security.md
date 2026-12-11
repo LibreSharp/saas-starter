@@ -67,6 +67,7 @@ one.
 - **Rate limiting:** endpoints that check passwords, send email or create accounts allow a small
   number of attempts per client address per minute (`src/ApiHost/Identity/AuthRateLimiting.cs`,
   and `Accounts:AuthAttemptsPerMinute`).
+- **The realtime hub only takes connections from the app's own pages** (`Origin` is checked).
 - **Sessions end when they should:** changing or resetting a password, deleting the account, and
   an admin lock all revoke the user's refresh tokens.
 <!--#if (Saas) -->

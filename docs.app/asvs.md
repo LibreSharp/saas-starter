@@ -176,9 +176,9 @@ Reviewed for v0.10.0 (November 2026), against ASVS 5.0.0.
 | 4.3.2 | GraphQL introspection off in production | N/A | No GraphQL. |
 | 4.4.1 | WebSockets over TLS | Met | SignalR uses the page's scheme: `wss` in production. |
 <!--#if (Identity) -->
-| 4.4.2 | Check `Origin` on the WebSocket handshake | Partly | The hub doesn't check `Origin`. A page from another site can't use it as someone, though: the hub only accepts an access token, which that page doesn't have (no cookie is involved). |
+| 4.4.2 | Check `Origin` on the WebSocket handshake | Met | The hub refuses a connection from another site's page: `Origin` must be the app's own address or `App:ClientUrl` (`Realtime/HubOriginCheck.cs`). |
 <!--#else -->
-| 4.4.2 | Check `Origin` on the WebSocket handshake | Partly | The hub doesn't check `Origin`. With no accounts, it only sends what any visitor can see. |
+| 4.4.2 | Check `Origin` on the WebSocket handshake | Met | The hub refuses a connection from another site's page: `Origin` must be the app's own address or `App:ClientUrl` (`Realtime/HubOriginCheck.cs`). |
 <!--#endif -->
 <!--#if (Identity) -->
 | 4.4.3 | Dedicated WebSocket tokens follow session rules | Met | The hub uses the same short-lived access tokens, and closes connections when they expire. |

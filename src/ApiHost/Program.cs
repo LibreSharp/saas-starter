@@ -166,6 +166,9 @@ app.UseSecurityHeaders();
 // Failed sign-ins, refused requests and rate limits in the logs (Security/SecurityEvents.cs).
 app.UseSecurityEventLogging();
 
+// Another site's page can't connect to the hub (Realtime/HubOriginCheck.cs).
+app.UseHubOriginCheck();
+
 #if (Identity)
 app.UseAuthentication();
 #if (Saas)

@@ -33,14 +33,20 @@ public class AppDbContext : DbContext, IDataProtectionKeyContext
     {
     }
 
-    public DbSet<Todo> Todos => Set<Todo>();
-
-    // ASP.NET Core Data Protection keys (they protect password reset links, signed file URLs and
-    // the like), shared by every instance of the app and kept across restarts.
+#if (!Identity)
+    // ASP.NET Core Data Protection keys (they protect signed file URLs and upload tokens), shared
+    // by every instance of the app and kept across restarts. See EfCorePersistence.
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
+#endif
+    public DbSet<Todo> Todos => Set<Todo>();
 
 #if (Identity)
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    // ASP.NET Core Data Protection keys (they protect password reset tokens), shared by every
+    // instance of the app and kept across restarts. See EfCorePersistence.
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     // The back office's audit log (Features/Admin/AuditLog.cs).
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();

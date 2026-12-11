@@ -1327,7 +1327,7 @@ The feature works. Some things a real feature often adds:
 * &#x20;**The data export:** include contacts in an organisation's data download, like `Features/Todos/TodosOrganisationData.cs`.
 * &#x20;**The data export:** include contacts in a user's data download, like `Features/Todos/TodosPersonalData.cs`.
 * &#x20;**Event sourcing:** the Todos keep every change as an event, with Marten's event store. Use it when the history matters, such as for an audit trail or undo.
-* &#x20;**Event sourcing:** for a history of every change, see how the Todos are built with Marten in the [online documentation](https://libresharp.github.io/saas-starter/latest/guide/architecture).
+* &#x20;**Event sourcing:** for a history of every change, see how the Todos are built with Marten in the [online documentation](https://www.libresharp.org/saas-starter/latest/guide/architecture).
 * **Editing a contact:** a `PUT /api/contacts/{id}` endpoint, with its own validator.
 
 The [how-to for adding a feature](./how-to/add-a-feature.md) goes through these steps for next time,

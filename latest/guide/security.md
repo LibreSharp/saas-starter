@@ -109,8 +109,9 @@ one.
 * **External sign-in** only trusts email addresses the provider has verified. If someone had
   registered that email without confirming it, their password is removed before the account is
   linked, so they can't get in afterwards (account pre-hijacking). Linking a provider from Settings
-  uses a short-lived encrypted ticket, and the tokens handed back to the browser are passed in the
-  URL fragment (never sent to a server) and exchanged immediately.
+  uses a short-lived encrypted ticket that only works in the browser that asked for it. After a
+  sign-in, the refresh token goes straight into its HttpOnly cookie and is never in a URL, so a
+  link can't sign anyone in to someone else's account.
 * **Passkeys** use ASP.NET Core Identity's WebAuthn support, which checks the challenge, the site's
   origin, the signature and the passkey's counter. The ceremony state the browser holds is
   encrypted, expires after a few minutes, and is tied to the user when adding a passkey.

@@ -76,7 +76,7 @@ start to finish, and when the template improves, a script makes a patch to
 
 ## Compared with free templates
 
-The [LibreSharp template comparison](https://libresharp.github.io/templates/) puts this template
+The [LibreSharp template comparison](https://www.libresharp.org/templates/) puts this template
 next to the other free .NET templates (fullstackhero, PlatformPlatform, ABP's free edition, the
 Clean Architecture templates and others), feature by feature, with the paid packages each one
 depends on.

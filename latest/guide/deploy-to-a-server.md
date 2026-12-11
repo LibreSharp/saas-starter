@@ -106,6 +106,31 @@ database needs backing up here.
 Copy backups off the server, for example on a schedule with `cron` and `rsync` or your
 provider's object storage. A backup that only lives on the same server isn't a backup.
 
+## A new PostgreSQL major version
+
+A newer major version (18 to 19, say) can't open the older one's data: its container stops at
+startup and says so. The data is untouched, but move it across with a backup. **Before** changing
+the image in `docker-compose.yml`:
+
+```bash
+docker compose stop app caddy
+docker compose exec -T postgres pg_dump -U apihost apihost | gzip > before-upgrade.sql.gz
+gunzip -t before-upgrade.sql.gz && ls -lh before-upgrade.sql.gz   # check it, and copy it off the server
+docker compose down
+```
+
+Then put the new `docker-compose.yml` in place, replace the database volume (this deletes the old
+data, so only with a good backup), and restore:
+
+```bash
+docker volume rm apihost_postgres-data   # named after the folder: see `docker volume ls`
+docker compose up -d --wait postgres
+gunzip -c before-upgrade.sql.gz | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U apihost apihost
+docker compose up -d
+```
+
+In development, if the old data doesn't matter, remove the volume and start again.
+
 ## Health and monitoring
 
 * Caddy only sends traffic to the app while `/health/ready` answers (the app is up and can reach

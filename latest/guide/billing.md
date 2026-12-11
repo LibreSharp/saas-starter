@@ -101,8 +101,9 @@ are set, the app offers no paid plans: just the trial and the free plan.
   and version, status, billing period and invoices. It runs from a durable queue, so a failure
   is retried, and then parked with Wolverine's failed messages. Answering "which plan is this
   organisation on?" never calls Stripe.
-* **A failed payment** (`PastDue`) keeps the plan while Stripe retries. When Stripe gives up, or
-  the customer cancels, the subscription ends and the organisation is on the free plan.
+* **A failed payment** (`PastDue`) keeps the plan while Stripe retries. When Stripe gives up (it
+  cancels the subscription, or marks it unpaid, as set in its dashboard), or the customer cancels,
+  the organisation is on the free plan.
 * **Deleting an organisation** cancels its subscription.
 * **Another provider** (such as Paddle or Lemon Squeezy, which handle sales tax and VAT as the
   seller) implements `IPaymentProvider` (`Billing/Payments/`) and is registered in `BillingSetup`

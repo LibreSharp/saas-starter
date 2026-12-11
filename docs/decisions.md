@@ -52,11 +52,21 @@ change can start from the reasons rather than rediscovering them.
   is confirmed.
 - **External sign-in trusts verified emails only,** checks GitHub's email list itself (its handler
   doesn't check verification), and removes an unconfirmed account's password before linking
-  (pre-hijacking). Tokens reach the single-page app in the URL fragment as a refresh token,
-  exchanged at once, so rotation makes it single-use.
+  (pre-hijacking). The callback sets the refresh cookie itself, so no token is ever in a URL.
 - **Passkeys without SignInManager's cookie.** Identity's `IPasskeyHandler` returns the ceremony
   state as a string; the API encrypts it (Data Protection, time-limited, bound to the user when
   registering) for the client to send back.
+
+## AI assistants
+
+- **The app's own small OAuth authorization server, modelled on OpenIddict** (December 2026). The
+  app already has Identity, rotating refresh tokens, sessions and API keys, so little is missing.
+  The C# MCP SDK covers only the resource server's half, and OpenIddict has no dynamic client
+  registration, which assistants' connectors use. The same names (applications, authorizations,
+  tokens, scopes) and endpoints (`/connect/...`) mean moving to OpenIddict later, for other grants,
+  changes the implementation and not what clients see.
+- **Opaque tokens, stored as hashes,** like API keys, so a revoke takes effect at once and the
+  same organisation, plan, scope and rate-limit checks apply.
 
 ## Hosting and search engines
 
@@ -87,3 +97,10 @@ change can start from the reasons rather than rediscovering them.
   loses access at once rather than when the token expires. Conjoined tenancy (a tenant id
   column), not a database per organisation, keeps one database and one deployable.
 
+## Persistence and documentation
+
+- **Marten and EF Core both** (December 2026), though each is about 2,000 lines to keep in step:
+  the choice is much of what the template offers.
+- **The generated app's docs aren't trimmed.** They cover only the chosen options, coding
+  assistants read them in the repository, and the site is built from them; a leaner copy would
+  be a second one to keep in step.

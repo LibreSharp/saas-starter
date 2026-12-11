@@ -40,6 +40,9 @@ services:
     volumes:
       # Uploaded files, kept across restarts and new versions. Back them up with the database.
       - app-files:/app/data
+    # Every setting in .env reaches the app, so any in docs/deployment.md can be added there (such
+    # as Legal__TermsUrl). What's listed under environment below takes precedence.
+    env_file: .env
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       # Read the client's real address (and HTTPS) from Caddy's X-Forwarded-* headers.

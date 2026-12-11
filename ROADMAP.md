@@ -101,7 +101,8 @@ without being rewritten. No new features; fixes, and the one design change below
 - [ ] **A real app in production on the template,** kept up to date with `upgrade-patch.sh` and
       the guides. The principle that items come from real use applies to 1.0 too. Upgrading an app
       this way has been tested and works; what's left is an app in production.
-- [x] **What "stable" means, written down** (`website/pages/upgrading/versioning.md`): semantic versioning for the
+- [x] **What "stable" means, written down** (`website/pages/upgrading/versioning.md`):
+      semantic versioning for the
       template; what counts as a breaking change (setting names, endpoints and their bodies,
       message names, the folders and types the docs tell apps to use, database migrations); and
       that a breaking change comes in a major version, or a minor one with an upgrade guide and
@@ -151,7 +152,8 @@ a club and community platform, a car enthusiast network, a lean CRM, an AI inbox
 responder for small businesses, team tools (one-to-ones, retrospectives, OKRs), an exam practice
 engine and a family planner. Several launch in Thailand first.
 
-Each item goes in when the first real app needs it, and is taken from that app. This list is the likely order, most-needed first.
+Each item goes in when the first real app needs it, and is taken from that app. This list is the
+likely order, most-needed first.
 
 Needed by six or more of the apps:
 
@@ -342,7 +344,8 @@ Not for the template, though several of the apps share them:
       listings, user-generated content) need rendering per request. For those, the direction is
       server-rendered Razor components (Blazor's static server rendering) **in the same ASP.NET
       Core host**, cached by a CDN, with the React app unchanged for signed-in pages: still one
-      deployable, and no Node server. An app or library adds these pages (`docs.app/extending.md`); they aren't a template option. This replaces the earlier idea of a separate
+      deployable, and no Node server. An app or library adds these pages (`docs.app/extending.md`); they aren't
+      a template option. This replaces the earlier idea of a separate
       Blazor template.
 - [x] **Native mobile apps** (decided November 2026): not in this template. A mobile app gets a
       repository and package of its own, so the template's CI matrix and upkeep don't grow with

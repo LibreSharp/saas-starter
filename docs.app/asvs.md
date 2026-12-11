@@ -16,7 +16,7 @@ deploy it, is part of what an assessor checks. Use it as a starting point for yo
 | **Yours** | It depends on your deployment, your organisation or the features you add; what to do is described. |
 | **N/A** | The app has no such feature (LDAP, GraphQL, WebRTC...). It applies once you add one. |
 
-Reviewed for v0.10.0 (November 2026), against ASVS 5.0.0.
+Reviewed for v0.10.0 (November 2026), and updated for v0.13.1 (December 2026), against ASVS 5.0.0.
 
 ## V1 Encoding and Sanitization
 

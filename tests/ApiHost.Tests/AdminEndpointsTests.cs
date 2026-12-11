@@ -492,4 +492,25 @@ public class AdminEndpointsTests
             s.StatusCodeShouldBe(HttpStatusCode.BadRequest);
         });
     }
+
+    [Fact]
+    public async Task inviting_again_gives_the_roles_chosen_this_time()
+    {
+        var admin = await LoginAsAdminAsync();
+        var email = NewEmail();
+
+        Task InviteAsync(params string[] roles) => _fixture.Host.ExecuteAndWaitAsync(() => _fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new InviteUserRequest(email, roles)).ToUrl("/api/admin/invitations");
+            s.WithBearerToken(admin.AccessToken);
+            s.StatusCodeShouldBe(HttpStatusCode.Accepted);
+        }));
+
+        await InviteAsync(AppRoles.Admin);
+        await InviteAsync();
+        Assert.Empty((await FindAsync(admin.AccessToken, email)).Roles);
+
+        await InviteAsync(AppRoles.Admin);
+        Assert.Equal([AppRoles.Admin], (await FindAsync(admin.AccessToken, email)).Roles);
+    }
 }

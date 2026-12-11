@@ -119,13 +119,7 @@ public static class ManageUserEndpoints
             return IdentityResultExtensions.ValidationProblem("Roles", "You can't remove your own Admin role.");
         }
 
-        var current = await userManager.GetRolesAsync(user);
-        var result = await userManager.RemoveFromRolesAsync(user, current.Except(request.Roles, StringComparer.Ordinal));
-        if (result.Succeeded)
-        {
-            result = await userManager.AddToRolesAsync(user, request.Roles.Distinct(StringComparer.Ordinal).Except(current, StringComparer.Ordinal));
-        }
-
+        var result = await ReplaceRolesAsync(userManager, user, request.Roles);
         if (!result.Succeeded)
         {
             return result.ToValidationProblem();
@@ -159,19 +153,22 @@ public static class ManageUserEndpoints
             return (IdentityResultExtensions.ValidationProblem("Email", "Someone with this email already has an account."), []);
         }
 
+        var result = IdentityResult.Success;
         if (user is null)
         {
             user = new ApplicationUser { UserName = request.Email, Email = request.Email };
-            var result = await userManager.CreateAsync(user);
-            if (result.Succeeded && request.Roles is { Count: > 0 })
-            {
-                result = await userManager.AddToRolesAsync(user, request.Roles.Distinct(StringComparer.Ordinal));
-            }
+            result = await userManager.CreateAsync(user);
+        }
 
-            if (!result.Succeeded)
-            {
-                return (result.ToValidationProblem(), []);
-            }
+        // Inviting someone again gives them the roles chosen this time.
+        if (result.Succeeded && request.Roles is { } roles)
+        {
+            result = await ReplaceRolesAsync(userManager, user, roles);
+        }
+
+        if (!result.Succeeded)
+        {
+            return (result.ToValidationProblem(), []);
         }
 
         await auditLog.RecordAsync(principal, AuditActions.InviteUser, "User", user.Id, request.Email, cancellationToken);
@@ -259,5 +256,14 @@ public static class ManageUserEndpoints
 
         await auditLog.RecordAsync(principal, AuditActions.ResendConfirmation, "User", user.Id, user.Email, cancellationToken);
         return (TypedResults.Accepted((string?)null), [new SendEmailConfirmation(user.Id, ClientUrl.For(configuration, httpContext))]);
+    }
+
+    private static async Task<IdentityResult> ReplaceRolesAsync(UserManager<ApplicationUser> userManager, ApplicationUser user, IReadOnlyList<string> roles)
+    {
+        var current = await userManager.GetRolesAsync(user);
+        var result = await userManager.RemoveFromRolesAsync(user, current.Except(roles, StringComparer.Ordinal));
+        return result.Succeeded
+            ? await userManager.AddToRolesAsync(user, roles.Distinct(StringComparer.Ordinal).Except(current, StringComparer.Ordinal))
+            : result;
     }
 }

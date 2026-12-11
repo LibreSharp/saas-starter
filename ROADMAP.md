@@ -232,7 +232,9 @@ Found while building an app on the template (each needed for real, not planned):
       the clean-up message and its handler, the limit's name (`MaxPerTodo`) and its message ("A
       todo can have at most...") are all the Todo's. A second record with files copies about 150
       lines. An `Attachments` building block keyed by an owner (a record type and id, with a hook
-      to load and change its list) would make it one registration.
+      to load and change its list) would make it one registration. The copy also misses fixes:
+      v0.13.1's upload link fix reached Todos through the upgrade patch, but Hairy Notes' card
+      attachments had to be fixed by hand, and nothing said so.
 - [ ] **Required properties in the OpenAPI document:** every property of a class (`Todo`) is
       optional in the generated TypeScript, so the client writes `todo.id!` everywhere. Mark
       non-nullable properties as required (a schema transformer, or `required` members) so the
@@ -265,6 +267,8 @@ Found while building an app on the template (each needed for real, not planned):
       read-only root filesystem, and no Docker socket mounted. Cover backing up every database and
       the per-app `.env`, and a memory budget per app. This is for running many apps on the
       template, well isolated, on cheap hosting.
+      Platforms such as Coolify also check health with `curl` or `wget` inside the container, and
+      the .NET image has neither, so Hairy Notes leaves their health check off.
 - [ ] **A deploy workflow in generated apps:** the generated CI tests the app but never ships it,
       and `deploy/README.md` only describes building and copying the image by hand. Add an
       optional GitHub Actions workflow (on a version tag, or a manual run) that runs

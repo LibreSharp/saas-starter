@@ -319,6 +319,17 @@ public class WebhookTests(AppFixture fixture)
     }
 
     [Fact]
+    public async Task an_incoming_webhook_over_the_limit_is_refused_even_without_a_content_length()
+    {
+        await fixture.Host.Scenario(s =>
+        {
+            s.Post.Text(new string('x', (256 * 1024) + 1)).ToUrl("/api/webhooks/incoming/example");
+            s.ConfigureHttpContext(context => context.Request.ContentLength = null);
+            s.StatusCodeShouldBe(HttpStatusCode.BadRequest);
+        });
+    }
+
+    [Fact]
     public async Task secrets_are_stored_encrypted_and_never_shown_again()
     {
         var owner = await SignUpAsync();

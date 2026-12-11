@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
@@ -51,13 +52,11 @@ public static class IncomingWebhookEndpoint
             return TypedResults.NotFound();
         }
 
-        if (request.ContentLength > MaxBodyLength)
+        if (await ReadBodyAsync(request, cancellationToken) is not { } body)
         {
             return TypedResults.BadRequest();
         }
 
-        using var reader = new StreamReader(request.Body);
-        var body = await reader.ReadToEndAsync(cancellationToken);
         var id = request.Headers[WebhookSignatures.IdHeader].ToString();
         if (!WebhookSignatures.Check(secret, id, request.Headers[WebhookSignatures.TimestampHeader], request.Headers[WebhookSignatures.SignatureHeader], body, clock.GetUtcNow()))
         {
@@ -67,6 +66,19 @@ public static class IncomingWebhookEndpoint
         // A repeat of an event already received is answered the same, and ignored.
         await store.RecordIncomingAsync(new IncomingWebhookReceived(source, id, body), cancellationToken);
         return TypedResults.NoContent();
+    }
+
+    // Null if it's too big. Content-Length may be missing, so the bytes are counted as they're read.
+    private static async Task<string?> ReadBodyAsync(HttpRequest request, CancellationToken cancellationToken)
+    {
+        if (request.ContentLength > MaxBodyLength)
+        {
+            return null;
+        }
+
+        var buffer = new byte[MaxBodyLength + 1];
+        var length = await request.Body.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, cancellationToken);
+        return length > MaxBodyLength ? null : Encoding.UTF8.GetString(buffer, 0, length);
     }
 }
 

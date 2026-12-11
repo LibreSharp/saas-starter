@@ -72,13 +72,19 @@ public static class IntegrationsSetup
         services.AddHttpContextAccessor();
         services.AddMcpServer()
             .WithHttpTransport(options => options.Stateless = true)
-            // Every class marked [McpServerToolType] is found, as endpoints are.
+            // Every class marked [McpServerToolType], [McpServerResourceType] or
+            // [McpServerPromptType] is found, as endpoints are.
             .WithToolsFromAssembly(typeof(IntegrationsSetup).Assembly)
-            // Every tool call is recorded for the organisation's owners (McpToolCall), the refused
-            // ones too, and tools that change things are refused to keys that can only read.
+            .WithResourcesFromAssembly(typeof(IntegrationsSetup).Assembly)
+            .WithPromptsFromAssembly(typeof(IntegrationsSetup).Assembly)
+            // Every tool call, resource read and prompt is recorded for the organisation's owners
+            // (McpToolCall), the refused ones too, and tools that change things are refused to keys
+            // that can only read.
             .WithRequestFilters(filters => filters
-                .AddCallToolFilter(McpToolCallLogging.Filter)
-                .AddCallToolFilter(McpRules.RequireWriteScope));
+                .AddCallToolFilter(McpToolCallLogging.ToolCalls)
+                .AddCallToolFilter(McpRules.RequireWriteScope)
+                .AddReadResourceFilter(McpToolCallLogging.ResourceReads)
+                .AddGetPromptFilter(McpToolCallLogging.Prompts));
     }
 
     // API keys and OAuth access tokens, beside the user's own JWT; and the challenge /mcp answers with.

@@ -82,7 +82,13 @@ endpoint. Mark a tool that only reads `ReadOnly = true`: any other tool is refus
 connections that can only read. Open a session or DbContext for `McpCaller`'s organisation, as
 `TodoTools` does: the MCP SDK runs tools outside Wolverine's endpoint pipeline.
 
-**What AI assistants did:** every tool call is recorded (`Integrations/Mcp/McpToolCall.cs`, a
+**Resources and prompts** sit beside the tools. A Todo is a resource, `todo://{id}`, which a
+person can attach to a conversation; `plan_my_day` is a prompt, a ready-made request they pick in
+their assistant (`TodoPrompts.cs`). Add your own with `[McpServerResource]` and `[McpServerPrompt]`
+on classes marked `[McpServerResourceType]` and `[McpServerPromptType]`. Reading needs no write
+scope, so neither may change anything.
+
+**What AI assistants did:** every tool call, resource read and prompt is recorded (`Integrations/Mcp/McpToolCall.cs`, a
 filter on the MCP server): the person, the key or connected app it came through, the tool, its
 arguments, whether it worked and how long it took. Owners and admins see it on the Integrations
 page (`GET /api/organisation/ai-activity`), and it stays readable when integrations are turned

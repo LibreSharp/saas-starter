@@ -311,6 +311,39 @@ public class IntegrationTests(AppFixture fixture)
     }
 
     [Fact]
+    public async Task a_todo_is_a_resource_and_planning_the_day_a_prompt_both_logged()
+    {
+        var owner = await SignUpAsync();
+        var key = await CreateKeyAsync(owner);
+        var other = await CreateKeyAsync(await SignUpAsync());
+        await using var client = await McpClientAsync($"Bearer {key.Key}");
+        var added = ResultOf<TodoSummary>(await client.CallToolAsync("add_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["title"] = "By address" }, cancellationToken: TestContext.Current.CancellationToken));
+        var address = $"todo://{added.Id}";
+
+        var read = await client.ReadResourceAsync(address, cancellationToken: TestContext.Current.CancellationToken);
+        var text = Assert.IsType<TextResourceContents>(Assert.Single(read.Contents)).Text;
+        Assert.Equal(added, JsonSerializer.Deserialize<TodoSummary>(text, JsonSerializerOptions.Web));
+
+        var prompt = await client.GetPromptAsync("plan_my_day", new Dictionary<string, object?>(StringComparer.Ordinal) { ["focus"] = "the launch" }, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Contains("the launch", Assert.IsType<TextContentBlock>(Assert.Single(prompt.Messages).Content).Text, StringComparison.Ordinal);
+
+        // Another organisation's key can't read it by its address.
+        await using (var stranger = await McpClientAsync($"Bearer {other.Key}"))
+        {
+            var refused = await Assert.ThrowsAnyAsync<McpException>(async () => await stranger.ReadResourceAsync(address, cancellationToken: TestContext.Current.CancellationToken));
+            Assert.Contains("no Todo", refused.Message, StringComparison.Ordinal);
+        }
+
+        var log = (await fixture.Host.Scenario(s =>
+        {
+            s.Get.Url("/api/organisation/ai-activity");
+            s.WithBearerToken(owner.AccessToken);
+            s.StatusCodeShouldBeOk();
+        })).ReadAsJson<McpToolCallList>()!;
+        Assert.Equal(["plan_my_day", address, "add_todo"], log.Calls.Select(c => c.Tool), StringComparer.Ordinal);
+    }
+
+    [Fact]
     public async Task owners_see_every_tool_call_an_assistant_made_but_members_do_not()
     {
         var owner = await SignUpAsync();

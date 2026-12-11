@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json;
 using ApiHost.Billing;
 using ApiHost.Data.EfCore;
 using ApiHost.Features.Todos;
@@ -13,6 +14,7 @@ namespace ApiHost.Integrations.Mcp;
 // complete them. Each tool follows the same rules as the HTTP endpoints (validation, plan limits,
 // realtime updates) and works in the key's organisation only.
 [McpServerToolType]
+[McpServerResourceType]
 public class TodoTools(IHttpContextAccessor http, IDbContextOutboxFactory outboxes, Entitlements entitlements)
 {
     [McpServerTool(Name = "list_todos", ReadOnly = true, UseStructuredContent = true), Description("Lists the organisation's Todos, newest first, with their ids and whether each is complete. 'total' counts all that match, which may be more than are listed.")]
@@ -39,6 +41,16 @@ public class TodoTools(IHttpContextAccessor http, IDbContextOutboxFactory outbox
         var total = await query.CountAsync(cancellationToken);
         var todos = await query.OrderByDescending(t => t.Id).Take(Math.Clamp(limit, 1, TodoList.MaxLimit)).ToListAsync(cancellationToken);
         return new TodoList([.. todos.Select(TodoSummary.Of)], total);
+    }
+
+    // The same Todo by address, for a person to attach to a conversation.
+    [McpServerResource(UriTemplate = "todo://{id}", Name = "todo", MimeType = "application/json"), Description("One of the organisation's Todos.")]
+    public async Task<string> ReadTodo(Guid id, CancellationToken cancellationToken)
+    {
+        var outbox = await OpenAsync(Caller, cancellationToken);
+        var todo = await outbox.DbContext.Todos.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, cancellationToken)
+            ?? throw new McpException($"There is no Todo with id {id}.");
+        return JsonSerializer.Serialize(TodoSummary.Of(todo), JsonSerializerOptions.Web);
     }
 
     [McpServerTool(Name = "add_todo", UseStructuredContent = true), Description("Adds a Todo to the organisation's list, and returns it.")]

@@ -11,8 +11,8 @@ using ModelContextProtocol.Server;
 
 namespace ApiHost.Integrations.Mcp;
 
-// One call an AI assistant made to a tool at /mcp: who, through which key or connected app, which
-// tool with which arguments, and whether it worked. Owners and admins read them on the
+// One call an AI assistant made at /mcp: who, through which key or connected app, which tool (or
+// resource or prompt) with which arguments, and whether it worked. Owners and admins read them on the
 // organisation page, to see what an assistant did. Kept McpOptions.ToolCallDays.
 public class McpToolCall
 {
@@ -77,36 +77,49 @@ public interface IMcpToolCallLog
     Task DeleteOrganisationAsync(Guid organisationId, CancellationToken cancellationToken);
 }
 
-// Wraps every tools/call at /mcp and records it. A call that can't be recorded still answers: the
-// log is for reading later, not a gate.
+// Wraps every tools/call, resources/read and prompts/get at /mcp and records it. A call that
+// can't be recorded still answers: the log is for reading later, not a gate.
 public static class McpToolCallLogging
 {
-    public static McpRequestHandler<CallToolRequestParams, CallToolResult> Filter(McpRequestHandler<CallToolRequestParams, CallToolResult> next)
-        => async (context, cancellationToken) =>
-        {
-            var started = Stopwatch.GetTimestamp();
-            CallToolResult? result = null;
-            Exception? failure = null;
-            try
-            {
-                result = await next(context, cancellationToken);
-                return result;
-            }
-            catch (Exception exception)
-            {
-                failure = exception;
-                throw;
-            }
-            finally
-            {
-                if (context.User is { } user && context.Services is { } services)
-                {
-                    await RecordAsync(services, user, context.Params, result, failure, Stopwatch.GetElapsedTime(started));
-                }
-            }
-        };
+    public static McpRequestHandler<CallToolRequestParams, CallToolResult> ToolCalls(McpRequestHandler<CallToolRequestParams, CallToolResult> next)
+        => (context, cancellationToken) => RecordedAsync(next, context, context.Params?.Name, context.Params?.Arguments, ErrorOf, cancellationToken);
 
-    private static async Task RecordAsync(IServiceProvider services, ClaimsPrincipal user, CallToolRequestParams? request, CallToolResult? result, Exception? failure, TimeSpan duration)
+    // A resource is named by its address, such as todo://0199...
+    public static McpRequestHandler<ReadResourceRequestParams, ReadResourceResult> ResourceReads(McpRequestHandler<ReadResourceRequestParams, ReadResourceResult> next)
+        => (context, cancellationToken) => RecordedAsync(next, context, context.Params?.Uri, null, _ => null, cancellationToken);
+
+    public static McpRequestHandler<GetPromptRequestParams, GetPromptResult> Prompts(McpRequestHandler<GetPromptRequestParams, GetPromptResult> next)
+        => (context, cancellationToken) => RecordedAsync(next, context, context.Params?.Name, context.Params?.Arguments, _ => null, cancellationToken);
+
+    private static async ValueTask<TResult> RecordedAsync<TParams, TResult>(
+        McpRequestHandler<TParams, TResult> next, RequestContext<TParams> context, string? name,
+        IDictionary<string, JsonElement>? arguments, Func<TResult, string?> errorOf, CancellationToken cancellationToken)
+    {
+        var started = Stopwatch.GetTimestamp();
+        var succeeded = false;
+        string? error = null;
+        try
+        {
+            var result = await next(context, cancellationToken);
+            error = errorOf(result);
+            succeeded = error is null;
+            return result;
+        }
+        catch (Exception exception)
+        {
+            error = exception.Message;
+            throw;
+        }
+        finally
+        {
+            if (context.User is { } user && context.Services is { } services)
+            {
+                await RecordAsync(services, user, name ?? string.Empty, arguments, succeeded, error, Stopwatch.GetElapsedTime(started));
+            }
+        }
+    }
+
+    private static async Task RecordAsync(IServiceProvider services, ClaimsPrincipal user, string name, IDictionary<string, JsonElement>? arguments, bool succeeded, string? error, TimeSpan duration)
     {
         if (!Guid.TryParse(user.FindFirstValue(ApiKeyClaims.KeyId), out var credentialId))
         {
@@ -126,10 +139,10 @@ public static class McpToolCallLogging
                 Via = user.Identity?.AuthenticationType == OAuthAuthenticationHandler.SchemeName ? McpCallers.App : McpCallers.ApiKey,
                 CredentialId = credentialId,
                 CredentialName = user.FindFirstValue(ApiKeyClaims.Name) ?? string.Empty,
-                Tool = request?.Name ?? string.Empty,
-                Arguments = Cut(request?.Arguments is { } arguments ? JsonSerializer.Serialize(arguments) : "{}", McpToolCall.MaxArgumentsLength),
-                Succeeded = failure is null && result is { IsError: not true },
-                Error = ErrorOf(result, failure) is { } error ? Cut(error, McpToolCall.MaxErrorLength) : null,
+                Tool = name,
+                Arguments = Cut(arguments is null ? "{}" : JsonSerializer.Serialize(arguments), McpToolCall.MaxArgumentsLength),
+                Succeeded = succeeded,
+                Error = error is null ? null : Cut(error, McpToolCall.MaxErrorLength),
                 DurationMs = (int)Math.Min(duration.TotalMilliseconds, int.MaxValue),
             };
 
@@ -141,13 +154,12 @@ public static class McpToolCallLogging
         catch (Exception exception)
         {
             services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(McpToolCallLogging))
-                .LogWarning(exception, "Couldn't record a call to the MCP tool {Tool}", request?.Name);
+                .LogWarning(exception, "Couldn't record the MCP call {Tool}", name);
         }
     }
 
-    private static string? ErrorOf(CallToolResult? result, Exception? failure)
-        => failure?.Message
-            ?? (result is { IsError: true } ? string.Join(" ", result.Content.OfType<TextContentBlock>().Select(c => c.Text)) : null);
+    private static string? ErrorOf(CallToolResult result)
+        => result.IsError == true ? string.Join(" ", result.Content.OfType<TextContentBlock>().Select(c => c.Text)) : null;
 
     private static string Cut(string text, int length) => text.Length <= length ? text : text[..(length - 1)] + "…";
 }

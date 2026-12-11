@@ -33,19 +33,22 @@ test('robots.txt and sitemap.xml are served', async ({ request, baseURL }) => {
 })
 
 test('a blog post is pre-rendered with its own tags, full addresses, structured data and a feed', async ({ page, request, baseURL }) => {
-  await page.goto('/blog/hello')
-  await expect(page.getByRole('heading', { level: 1, name: 'Hello' })).toBeVisible()
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${baseURL}/blog/hello`)
-  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', `${baseURL}/blog/hello`)
+  // Whichever post there is, so that the example one can be replaced or deleted.
+  const sitemap = await (await request.get('/sitemap.xml')).text()
+  const address = new RegExp(`<loc>(${baseURL}/blog/[^<]+)</loc><lastmod>`).exec(sitemap)?.[1]
+  test.skip(!address, 'There are no blog posts.')
+
+  await page.goto(address!)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', address!)
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', address!)
   await expect(page.locator('meta[name="description"]')).toHaveCount(1)
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
   const structured = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? '{}')
   expect(structured['@graph'][0]['@type']).toBe('BlogPosting')
-  expect(structured['@graph'][0].url).toBe(`${baseURL}/blog/hello`)
+  expect(structured['@graph'][0].url).toBe(address)
 
   const feed = await request.get('/blog/feed.xml')
   expect(feed.headers()['content-type']).toContain('application/rss+xml')
-  expect(await feed.text()).toContain(`<link>${baseURL}/blog/hello</link>`)
-  const sitemap = await (await request.get('/sitemap.xml')).text()
-  expect(sitemap).toContain(`<loc>${baseURL}/blog/hello</loc><lastmod>`)
+  expect(await feed.text()).toContain(`<link>${address}</link>`)
 })

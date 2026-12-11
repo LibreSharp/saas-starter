@@ -16,7 +16,7 @@ deploy it, is part of what an assessor checks. Use it as a starting point for yo
 | **Yours** | It depends on your deployment, your organisation or the features you add; what to do is described. |
 | **N/A** | The app has no such feature (LDAP, GraphQL, WebRTC...). It applies once you add one. |
 
-Reviewed for v0.10.0 (November 2026), and updated for v0.13.1 (December 2026), against ASVS 5.0.0.
+Reviewed for v0.10.0 (November 2026), and updated for v0.14.0 (December 2026), against ASVS 5.0.0.
 
 ## V1 Encoding and Sanitization
 
@@ -47,7 +47,7 @@ Reviewed for v0.10.0 (November 2026), and updated for v0.13.1 (December 2026), a
 <!--#endif -->
 | 1.3.5 | Sanitise Markdown, CSS, XSL and similar | N/A | No user-supplied templates or stylesheets. |
 <!--#if (Saas) -->
-| 1.3.6 | Protect against SSRF | Met | The app calls fixed services (Stripe, Have I Been Pwned, Google, GitHub, file storage). Webhooks, the only addresses users choose, refuse private, link-local and loopback addresses after DNS, in production, and never follow redirects ([integrations](integrations.md)). |
+| 1.3.6 | Protect against SSRF | Met | The app calls fixed services (Stripe, Have I Been Pwned, Google, GitHub, file storage). Two kinds of address come from outside: webhooks, which refuse private, link-local and loopback addresses after DNS, in production; and an AI assistant's Client ID Metadata Document, fetched when a signed-in person is asked to connect it, over HTTPS, from public addresses only in every environment, at most 5 KB in 5 seconds. Neither follows redirects ([integrations](integrations.md)). |
 <!--#elseif (Identity) -->
 | 1.3.6 | Protect against SSRF | Met | The app calls fixed services only: Have I Been Pwned, Google, GitHub and file storage. Users can't give it addresses to call. |
 <!--#else -->
@@ -157,7 +157,7 @@ Reviewed for v0.10.0 (November 2026), and updated for v0.13.1 (December 2026), a
 <!--#endif -->
 | 3.7.1 | Only supported client-side technologies | Met | React and standard web APIs; no plugins. |
 <!--#if (Saas) -->
-| 3.7.2 | Redirects to other hosts only from an allow-list | Met | The only redirects off the app are to Google, GitHub and Stripe, with addresses the server builds. |
+| 3.7.2 | Redirects to other hosts only from an allow-list | Partly | The only redirects off the app are to Google, GitHub and Stripe, with addresses the server builds, and, when someone connects an AI assistant, to an address the assistant registered or published itself, which the request must match (any port on the person's own computer) and the consent page shows. Any client can register one. |
 <!--#elseif (Identity) -->
 | 3.7.2 | Redirects to other hosts only from an allow-list | Met | The only redirects off the app are to Google and GitHub, with addresses the server builds. |
 <!--#else -->
@@ -319,8 +319,15 @@ Reviewed for v0.10.0 (November 2026), and updated for v0.13.1 (December 2026), a
 
 ## V10 OAuth and OIDC
 
+<!--#if (Saas) -->
+The app is an OAuth client of Google and GitHub, the API is a resource server for its own tokens,
+and the app is the authorisation server AI assistants sign in to `/mcp` with
+([integrations](integrations.md)). That server hasn't been reviewed against 10.4 and 10.7 yet. It
+isn't an OpenID provider, so 10.6 doesn't apply.
+<!--#else -->
 The app is an OAuth client of Google and GitHub, and the API is a resource server for its own
 tokens. It isn't an authorisation server or an OpenID provider, so 10.4, 10.6 and 10.7 don't apply.
+<!--#endif -->
 
 | # | Requirement | Status | How |
 |---|---|---|---|
@@ -336,14 +343,22 @@ tokens. It isn't an authorisation server or an OpenID provider, so 10.4, 10.6 an
 <!--#endif -->
 | 10.3.3 | Users identified by claims that can't be reassigned | Met | `sub` is the user's ID, never reused. |
 | 10.3.4 | Strength and recency checked when required | Met | Where an action needs more (changing the email, deleting the account), the API asks for the password and code again rather than trusting the token's age. |
+<!--#if (Saas) -->
+| 10.4.1 – 10.4.11 | Authorisation server requirements | Not reviewed | For AI assistants' sign-in to `/mcp`. |
+<!--#else -->
 | 10.4.1 – 10.4.11 | Authorisation server requirements | N/A | The app isn't an authorisation server. |
+<!--#endif -->
 | 10.5.1 | ID token replay prevented (nonce) | Met | Google sign-in uses ASP.NET Core's OAuth handler; the identity comes from the provider's user info over TLS, not from an ID token. |
 | 10.5.2 | Users identified by `sub` | Met | By the provider's user ID. |
 | 10.5.3 | Issuer metadata matches | N/A | No discovery documents are used; the providers' addresses are fixed. |
 | 10.5.4 | ID token audience checked | N/A | See 10.5.1. |
 | 10.5.5 | Back-channel logout tokens checked | N/A | No back-channel logout. |
 | 10.6.1, 10.6.2 | OpenID provider requirements | N/A | The app isn't an OpenID provider. |
+<!--#if (Saas) -->
+| 10.7.1 – 10.7.3 | Consent management | Not reviewed | For AI assistants' sign-in to `/mcp`. |
+<!--#else -->
 | 10.7.1 – 10.7.3 | Consent management | N/A | The app isn't an authorisation server. |
+<!--#endif -->
 <!--#else -->
 ## V6 to V10: Authentication, sessions, authorisation and tokens
 
@@ -437,7 +452,7 @@ The app's cryptography:
 | # | Requirement | Status | How |
 |---|---|---|---|
 <!--#if (Saas) -->
-| 13.1.1 | Document all communication needs | Met | [Deployment](deployment.md) lists the services the app uses and their settings; webhooks are the only addresses users choose. |
+| 13.1.1 | Document all communication needs | Met | [Deployment](deployment.md) lists the services the app uses and their settings; users choose webhook addresses, and an AI assistant the address of its metadata document ([integrations](integrations.md)). |
 <!--#else -->
 | 13.1.1 | Document all communication needs | Met | [Deployment](deployment.md) lists the services the app uses and their settings; users can't give it addresses to call. |
 <!--#endif -->
@@ -453,7 +468,7 @@ The app's cryptography:
 | 13.2.3 | No default credentials | Met | `deploy/` makes you set every password. |
 <!--#endif -->
 <!--#if (Saas) -->
-| 13.2.4 | Allow-list of outbound destinations | Yours | The app calls fixed hosts (see 13.1.1), plus webhook addresses, which must be public. To enforce it, restrict outbound traffic at the firewall. |
+| 13.2.4 | Allow-list of outbound destinations | Yours | The app calls fixed hosts (see 13.1.1), plus webhook addresses and AI assistants' metadata documents, which must be public. To enforce it, restrict outbound traffic at the firewall. |
 <!--#else -->
 | 13.2.4 | Allow-list of outbound destinations | Yours | The app calls fixed hosts (see 13.1.1). To enforce it, restrict outbound traffic at the firewall. |
 <!--#endif -->
@@ -518,7 +533,7 @@ The app's cryptography:
 | 15.2.3 | No test code or samples in production | Partly | Tests aren't published. The Todos are a sample feature: replace or remove them before going live, as [adding a feature](how-to/add-a-feature.md) describes. |
 | 15.3.1 | Only needed fields returned | Met | Endpoints return response records, never entities. |
 <!--#if (Saas) -->
-| 15.3.2 | Outgoing calls don't follow redirects | Met | Webhooks never follow redirects. Other calls go to fixed providers. |
+| 15.3.2 | Outgoing calls don't follow redirects | Met | Webhooks and the fetch of an assistant's metadata document never follow redirects. Other calls go to fixed providers. |
 <!--#else -->
 | 15.3.2 | Outgoing calls don't follow redirects | Met | Other calls go to fixed providers. |
 <!--#endif -->

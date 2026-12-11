@@ -253,6 +253,9 @@ Found while building an app on the template (each needed for real, not planned):
       registry (a name, its token file of shadcn/ui variables, whether it's dark, which is the
       default) would let an app add its own without editing them, with a contrast test over the
       token files.
+- [ ] **Review the authorisation server against ASVS 10.4 and 10.7:** `docs.app/asvs.md` said
+      those didn't apply, but the app has been an authorisation server for AI assistants since
+      v0.12.0.
 - [ ] **Per-person data across organisations, documented:** event streams are all tenanted (the
       events use conjoined tenancy), so data that belongs to a person in every organisation can't
       be an event stream; it has to be global documents, which `docs/architecture.md` doesn't say.

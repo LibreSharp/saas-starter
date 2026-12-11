@@ -18,6 +18,10 @@ public class AccountOptions
     // office refuses them until they set it up in Settings (Identity/TwoFactor.cs).
     public bool RequireTwoFactorForAdmins { get; set; }
 
+    // How many requests a signed-in user may make a minute, over every endpoint, before 429 Too
+    // Many Requests; 0 for no limit (Identity/AuthRateLimiting.cs).
+    public int RequestsPerMinute { get; set; } = 600;
+
     // The name an authenticator app shows next to the account (two-factor authentication).
     public string TwoFactorIssuer { get; set; } = "Api Host";
 

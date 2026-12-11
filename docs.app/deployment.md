@@ -68,6 +68,7 @@ Set these with environment variables (or any ASP.NET Core configuration source):
 | `Accounts__AdminEmails__0` | Your email: that account becomes an admin once its email is confirmed (more: `__1`, `__2`, ...) |
 | `Accounts__AllowRegistration` | `false` to allow only invited people to create accounts (default `true`) |
 | `Accounts__AuthAttemptsPerMinute` | Sign-in and account attempts allowed per client address per minute |
+| `Accounts__RequestsPerMinute` | Requests a signed-in user may make a minute, over every endpoint (default 600; 0 for no limit) |
 | `Accounts__RequireTwoFactorForAdmins` | `true` to let admins use the back office only with two-factor authentication (or passkeys only) on their account (default `false`, [more](accounts.md#two-factor-authentication)) |
 | `Accounts__TwoFactorIssuer` | The name authenticator apps show next to the account (default: the app's name) |
 | `Accounts__PasswordBlockedWords__0` | Words new passwords mustn't be built from, besides the email and the app's name: your product and company names ([more](accounts.md#passwords)) |
@@ -116,13 +117,13 @@ These parts don't yet:
 - **Live updates (SignalR):** a message only reaches browsers connected to the instance that sent
   it. Several instances need a SignalR backplane (for example Redis).
 <!--#if (Saas) -->
-- **Rate limits** (sign-in, uploads, API keys): each instance counts separately, so the limits
+- **Rate limits** (sign-in, uploads, API keys, per user): each instance counts separately, so the limits
   are multiplied by the number of instances. Shared limits need a shared store (for example
   Redis).
 - **Two-factor codes:** each instance remembers the codes used on it, so a code could be used once
   on each. Share the memory (a distributed cache) if that matters to you.
 <!--#elseif (Identity) -->
-- **Rate limits** (sign-in, uploads): each instance counts separately, so the limits are
+- **Rate limits** (sign-in, uploads, per user): each instance counts separately, so the limits are
   multiplied by the number of instances. Shared limits need a shared store (for example Redis).
 - **Two-factor codes:** each instance remembers the codes used on it, so a code could be used once
   on each. Share the memory (a distributed cache) if that matters to you.

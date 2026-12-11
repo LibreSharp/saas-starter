@@ -99,9 +99,9 @@ Reviewed for v0.10.0 (November 2026), against ASVS 5.0.0.
 | 2.3.3 | Transactions: all or nothing | Met | Each endpoint and handler commits its changes and the messages it sends in one transaction (Wolverine's outbox). |
 | 2.3.4 | Locking for limited resources | Partly | Marten's and EF Core's optimistic concurrency stop lost updates where it matters (event streams). Limits such as a plan's seats are checked before the change, so two requests at the same instant could both pass; lock or re-check in the transaction if a limit must never be exceeded. |
 <!--#if (Saas) -->
-| 2.4.1 | Anti-automation against excessive calls | Partly | Rate limits on sign-in, sign-up, email sending, invitations, picture uploads and API keys; plan limits on data. Other endpoints have none: add a limiter (`AddRateLimiter`) to any feature that's costly or could be used to fill your storage. |
+| 2.4.1 | Anti-automation against excessive calls | Met | Rate limits on sign-in, sign-up, email sending, invitations, picture uploads and API keys, and a limit per signed-in user over every endpoint (`Accounts:RequestsPerMinute`); plan limits on data. Anonymous requests to other endpoints aren't limited: do that at the proxy. |
 <!--#elseif (Identity) -->
-| 2.4.1 | Anti-automation against excessive calls | Partly | Rate limits on sign-in, sign-up, email sending and picture uploads. Other endpoints have none: add a limiter (`AddRateLimiter`) to any feature that's costly or could be used to fill your storage. |
+| 2.4.1 | Anti-automation against excessive calls | Met | Rate limits on sign-in, sign-up, email sending and picture uploads, and a limit per signed-in user over every endpoint (`Accounts:RequestsPerMinute`). Anonymous requests to other endpoints aren't limited: do that at the proxy. |
 <!--#else -->
 | 2.4.1 | Anti-automation against excessive calls | Partly | Upload sizes and counts are limited, but there are no rate limits: add a limiter (`AddRateLimiter`) to any feature that's costly or could be used to fill your storage, and limit requests per address at the proxy. |
 <!--#endif -->

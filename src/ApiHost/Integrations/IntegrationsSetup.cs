@@ -1,5 +1,3 @@
-using System.Security.Claims;
-using System.Threading.RateLimiting;
 using ApiHost.Identity;
 using ApiHost.Integrations.ApiKeys;
 using ApiHost.Integrations.Mcp;
@@ -10,7 +8,6 @@ using ApiHost.Organisations;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.RateLimiting;
 using ModelContextProtocol.AspNetCore.Authentication;
 using Wolverine;
 using Wolverine.ErrorHandling;
@@ -69,13 +66,6 @@ public static class IntegrationsSetup
             options.DefaultAuthenticateScheme = BearerOrApiKey;
             options.DefaultChallengeScheme = BearerOrApiKey;
         });
-
-        // Each key gets ApiKeyOptions.RequestsPerMinute; logins aren't limited here.
-        var perMinute = configuration.GetValue($"{ApiKeyOptions.SectionName}:{nameof(ApiKeyOptions.RequestsPerMinute)}", new ApiKeyOptions().RequestsPerMinute);
-        services.Configure<RateLimiterOptions>(options => options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-            context.User.FindFirstValue(ApiKeyClaims.KeyId) is { } keyId
-                ? RateLimitPartition.GetFixedWindowLimiter(keyId, _ => new FixedWindowRateLimiterOptions { PermitLimit = perMinute, Window = TimeSpan.FromMinutes(1) })
-                : RateLimitPartition.GetNoLimiter(string.Empty)));
 
         // The MCP endpoint (the official C# SDK, Apache-2.0). Stateless: each request stands alone,
         // so it works behind a load balancer with no session affinity.

@@ -22,9 +22,10 @@ Before tagging:
   describes: `website/pages/public/upgrade-patch.sh <previous> <new> MyApp [options]` once the
   new version is on nuget.org, or compare generated apps before that. Link it from
   `website/pages/upgrading/index.md`.
-- Run `scripts/check-upgrade.sh marten saas` (and `efcore saas` when there are migrations): an
-  app made from the last release, with a feature of its own and some data, upgrades to `main`
-  without conflicts, keeps its data, and passes its tests.
+- Run `scripts/check-upgrade.sh marten saas` (and `efcore` with each `--Auth` that has a new
+  migration): an app made from the last release, with a feature of its own and some data, upgrades
+  to `main` without conflicts, keeps its data, and passes its tests. The one conflict it resolves
+  itself is the EF Core snapshot's `LastMigrationId`, which both sides' migrations change.
 
 Pushing the tag also runs `.github/workflows/docs.yml`, which publishes that version's docs to
 <https://www.libresharp.org/saas-starter/> (as `/<tag>/` and, for the newest, `latest/`).

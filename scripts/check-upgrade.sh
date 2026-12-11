@@ -108,17 +108,31 @@ cp .saas-starter.json "$work/bare-app/"
 
 # 4. The upgrade, as the guide says: make the patch at the app's root, apply it with -3.
 bash "$repo/website/pages/public/upgrade-patch.sh" "$repo"
-if ! git apply -3 upgrade.patch; then
-  echo "The patch didn't apply."; git status --short; exit 1
-fi
+applied=true
+git apply -3 upgrade.patch || applied=false
 conflicts=$(git diff --name-only --diff-filter=U)
+# When the app and the template both added a migration, the snapshot's LastMigrationId line always
+# conflicts. Keep the app's, which is newer, as the upgrading guide says; anything else fails.
+snapshot=src/MyApp/Data/EfCore/Migrations/AppDbContextModelSnapshot.cs
+if [ "$conflicts" = "$snapshot" ]; then
+  hunk=$(sed -n '/^<<<<<<< /,/^>>>>>>> /p' "$snapshot")
+  if [ "$(wc -l <<< "$hunk")" = 5 ] && [ "$(grep -c LastMigrationId <<< "$hunk")" = 2 ]; then
+    sed -i '/^<<<<<<< /d; /^=======$/,/^>>>>>>> /d' "$snapshot"
+    git add "$snapshot"
+    conflicts= applied=true
+  fi
+fi
 [ -z "$conflicts" ] || { echo "The patch conflicts with the app's own changes in: $conflicts"; exit 1; }
+$applied || { echo "The patch didn't apply."; git status --short; exit 1; }
 rm upgrade.patch
 git add -A && commit "Upgraded from $from"
 
 # 5. The upgraded app: builds, starts on the old database (applying any new migrations), and
 # still has the data.
 dotnet build MyApp.slnx -warnaserror
+if [ "$persistence" = efcore ]; then
+  dotnet ef migrations has-pending-model-changes --project src/MyApp --no-build
+fi
 start_api new
 sign_in
 curl -fsS "$api/api/todos" "${auth_header[@]}" | jq -e --arg t "$todo" 'any(.[]; .title == $t)' > /dev/null \

@@ -113,24 +113,6 @@ apps". They don't change what apps already have, so they can come in 1.x as real
 
 ## Backlog
 
-### Upgrading an app
-
-- [ ] **`upgrade-patch.sh` should give `git apply -3` the originals:** on an app's second upgrade,
-      a file merged by hand in the first has no original blob in its history, and one such file
-      stops the whole patch. One line fixes it: after committing the old version, run `git fetch
-      -q --no-tags "$work/repo" HEAD` in the app. Make `check-upgrade.sh` upgrade twice to cover
-      it. A direct jump from 0.10.1 to 0.13.0 in a fresh clone fails the same way (four files) and
-      works with the line added, giving the same code as going through 0.12.0.
-- [ ] **The upgrading guide's fallback can't run:** `git apply -3 --reject` stops with "options
-      '--reject' and '--3way' cannot be used together" (git 2.56).
-- [ ] **Content page tests that don't need the example pages:** the v0.11.0 guide says to replace
-      or delete them, but `ContentPages.test.tsx` and `tests/e2e/specs/seo.spec.ts` expect
-      `blog/hello` and `how-to/getting-started`, so both then fail. Give the unit test pages of
-      its own with `vi.mock('../../lib/content')`.
-- [ ] **Starter legal pages in the upgrade guide:** an app that had written its own `/terms` and
-      `/privacy` gets add/add conflicts, and `routes.ts` and `pages.ts` merge without
-      a conflict into duplicate routes, which only fails at build. Tell upgraders to look for it.
-
 ### Later building blocks
 
 - [ ] **Audit log for organisations:** what members did (keys created, webhooks changed, members

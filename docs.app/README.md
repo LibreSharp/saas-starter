@@ -38,6 +38,10 @@ option, and how to upgrade to newer versions of the template.
 ## How-to guides
 
 - [Add a feature](how-to/add-a-feature.md): from its data to its page and tests, step by step
+<!--#if (Saas) -->
+- [Give a feature MCP tools](how-to/add-mcp-tools.md): so AI assistants can use it, with the same
+  rules as its endpoints
+<!--#endif -->
 - [Where to add things](extending.md): the places an app or a library plugs in, so its code
   survives updates from the template
 <!--#if (Aspire) -->

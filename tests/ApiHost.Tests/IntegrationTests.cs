@@ -257,7 +257,8 @@ public class IntegrationTests(AppFixture fixture)
         await using var client = await McpClientAsync($"Bearer {key.Key}");
 
         var tools = await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
-        Assert.Equal(["add_todo", "complete_todo", "list_todos"], tools.Select(t => t.Name).Order(StringComparer.Ordinal), StringComparer.Ordinal);
+        // Among them: an app adds its own (McpContractTests has the whole list).
+        Assert.Subset(tools.Select(t => t.Name).ToHashSet(StringComparer.Ordinal), new HashSet<string>(["add_todo", "complete_todo", "list_todos"], StringComparer.Ordinal));
 
         var added = ResultOf<TodoSummary>(await client.CallToolAsync("add_todo", new Dictionary<string, object?>(StringComparer.Ordinal) { ["title"] = "Asked by an assistant" }, cancellationToken: TestContext.Current.CancellationToken));
         Assert.False(added.IsComplete);

@@ -1,4 +1,4 @@
-// Applies the code in a generated app's docs/tutorial.md to that app, the way a reader would, so
+// Applies the code in a generated app's docs/tutorial.md (and the how-tos that build on it) to that app, the way a reader would, so
 // scripts/check-tutorial.sh can build and test the result. A code block preceded by a comment
 // says what to do with it:
 //
@@ -18,19 +18,23 @@ if (!app) {
   process.exit(1)
 }
 
-const lines = readFileSync(join(app, 'docs/tutorial.md'), 'utf8').split('\n')
+// The tutorial, then the how-tos that build on it, where the app has them (--Auth saas).
+const documents = ['docs/tutorial.md', 'docs/how-to/add-mcp-tools.md'].filter((d) => existsSync(join(app, d)))
 const steps = []
-for (let i = 0; i < lines.length; i++) {
-  const m = lines[i].match(/^<!-- (file|edit): (\S+) -->$/)
-  if (!m) continue
-  let j = i + 1
-  while (j < lines.length && !lines[j].trim()) j++
-  const fence = lines[j]?.match(/^(`{3,})/)
-  if (!fence) throw new Error(`Line ${i + 1}: "${lines[i]}" isn't followed by a code block`)
-  let k = j + 1
-  while (k < lines.length && lines[k] !== fence[1]) k++
-  steps.push({ kind: m[1], path: m[2], block: lines.slice(j + 1, k), line: i + 1 })
-  i = k
+for (const document of documents) {
+  const lines = readFileSync(join(app, document), 'utf8').split('\n')
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^<!-- (file|edit): (\S+) -->$/)
+    if (!m) continue
+    let j = i + 1
+    while (j < lines.length && !lines[j].trim()) j++
+    const fence = lines[j]?.match(/^(`{3,})/)
+    if (!fence) throw new Error(`${document} line ${i + 1}: "${lines[i]}" isn't followed by a code block`)
+    let k = j + 1
+    while (k < lines.length && lines[k] !== fence[1]) k++
+    steps.push({ kind: m[1], path: m[2], block: lines.slice(j + 1, k), where: `${document} line ${i + 1}` })
+    i = k
+  }
 }
 
 const same = (a, b) => a.trim() === b.trim()
@@ -53,7 +57,7 @@ function edit(file, block, where) {
 
 for (const step of steps) {
   const path = join(app, step.path)
-  const where = `docs/tutorial.md line ${step.line} (${step.kind} ${step.path})`
+  const where = `${step.where} (${step.kind} ${step.path})`
   if (step.kind === 'file') {
     mkdirSync(dirname(path), { recursive: true })
     writeFileSync(path, step.block.join('\n') + '\n')

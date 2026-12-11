@@ -76,17 +76,12 @@ The tools follow the same rules as the HTTP endpoints: validation, plan limits (
 comes back to the assistant as the tool's error), realtime updates and webhooks. The server is
 stateless, so it works behind a load balancer.
 
-**Adding a tool:** add a method with `[McpServerTool]` and a `[Description]` (the assistant reads
-it to decide when to call the tool) to a class with `[McpServerToolType]`; it's found like an
-endpoint. Mark a tool that only reads `ReadOnly = true`: any other tool is refused to keys and
-connections that can only read. Open a session or DbContext for `McpCaller`'s organisation, as
-`TodoTools` does: the MCP SDK runs tools outside Wolverine's endpoint pipeline.
-
 **Resources and prompts** sit beside the tools. A Todo is a resource, `todo://{id}`, which a
 person can attach to a conversation; `plan_my_day` is a prompt, a ready-made request they pick in
-their assistant (`TodoPrompts.cs`). Add your own with `[McpServerResource]` and `[McpServerPrompt]`
-on classes marked `[McpServerResourceType]` and `[McpServerPromptType]`. Reading needs no write
-scope, so neither may change anything.
+their assistant (`TodoPrompts.cs`).
+
+**Adding your own:** [Give a feature MCP tools](how-to/add-mcp-tools.md) goes through it: tools,
+resources and prompts, the endpoint's rules in a tool, and tests.
 
 **The contract.** Assistants and the people who connected them rely on the path, the scopes and
 the names, arguments and results of what's here. `McpContractTests` writes them all out and fails

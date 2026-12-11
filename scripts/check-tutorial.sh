@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks that the tutorial (docs.app/tutorial.md) works: generates an app from this folder, applies
+# Checks that the tutorial (docs.app/tutorial.md) and the how-to that adds MCP tools to its feature work: generates an app from this folder, applies
 # the tutorial's code to it (scripts/apply-tutorial.mjs), adds the EF Core migration, regenerates
 # the client's API types from the running API, then builds (warnings are errors) and runs the API
 # and client tests, as a reader would.

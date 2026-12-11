@@ -71,6 +71,14 @@ generate "$from" "$work/repo" from "$@"
 git -C "$work/repo" init -q
 git -C "$work/repo" add -A
 git -C "$work/repo" -c user.name=upgrade -c user.email=upgrade@localhost commit -qm "$from"
+# `git apply -3` merges from each file as the old version made it. Your history may not have that
+# (a file changed before its first commit, or merged by hand in an earlier upgrade), so bring the
+# old version's files into your repository. No branch or tag changes.
+if git rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+  git fetch -q --no-tags "$work/repo" HEAD
+else
+  echo "This isn't a git repository: run this at your app's root, or \`git apply -3\` may not find the originals."
+fi
 generate "$to" "$work/new" to "$@"
 find "$work/repo" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -a "$work/new/." "$work/repo/"

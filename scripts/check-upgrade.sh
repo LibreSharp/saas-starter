@@ -93,6 +93,19 @@ if $has_contacts; then
 fi
 stop_api
 
+# An app's history doesn't always hold the files as the template made them (an earlier upgrade
+# merged some by hand), and `git apply -3` needs those originals: upgrade-patch.sh must bring them.
+# Checked in a repository that has none of them.
+git init -q "$work/bare-app"
+cp .saas-starter.json "$work/bare-app/"
+(
+  cd "$work/bare-app"
+  bash "$repo/website/pages/public/upgrade-patch.sh" "$repo" > /dev/null
+  sed -n 's/^index \([0-9a-f]*\)\.\..*/\1/p' upgrade.patch | grep -v '^0*$' | while read -r original; do
+    git cat-file -e "$original" || { echo "upgrade-patch.sh didn't bring the original $original."; exit 1; }
+  done
+)
+
 # 4. The upgrade, as the guide says: make the patch at the app's root, apply it with -3.
 bash "$repo/website/pages/public/upgrade-patch.sh" "$repo"
 if ! git apply -3 upgrade.patch; then

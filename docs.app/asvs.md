@@ -239,7 +239,7 @@ Reviewed for v0.10.0 (November 2026), against ASVS 5.0.0.
 | 6.2.12 | New passwords checked against breached passwords | Partly | With `Accounts:RejectBreachedPasswords=true`, through Have I Been Pwned without sending the password. Off by default because it calls an outside service: turn it on in production. |
 | 6.3.1 | Defences against credential stuffing and brute force | Met | Rate limits per address, lockout per account, emails about new devices and lockouts. |
 | 6.3.2 | No default accounts | Met | The demo user exists in Development only; admins come from `Accounts:AdminEmails` once confirmed. |
-| 6.3.3 | Multi-factor authentication, or a combination of factors | Partly | Offered to everyone (authenticator apps and passkeys), and can be required of admins (`Accounts:RequireTwoFactorForAdmins`) and, with organisations, by an organisation of its members. Not required of every user: whether to require it is your decision, to document. |
+| 6.3.3 | Multi-factor authentication, or a combination of factors | Yours | Offered to everyone (authenticator apps and passkeys), and can be required of every user (`Accounts:RequireTwoFactor`), of admins (`Accounts:RequireTwoFactorForAdmins`) and, with organisations, by an organisation of its members. Off by default: turn on what your app needs. |
 | 6.3.4 | No undocumented ways to sign in | Met | The ways in [accounts](accounts.md) are all there is; API keys (with organisations) are separate credentials for programs. |
 | 6.4.1 | Initial passwords and activation codes random, short-lived | Met | Invitations and confirmations are links with signed, single-use tokens that expire (a week for invitations); there are no initial passwords. |
 | 6.4.2 | No password hints or secret questions | Met | None. |

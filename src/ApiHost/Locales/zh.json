@@ -162,5 +162,7 @@
   "You can't work in this organisation.": "你无法在此组织中工作。",
   "You have too many connected apps. Disconnect one in Settings first.": "你连接的应用太多了。请先在设置中断开一个。",
   "AI assistants are turned off for this organisation.": "此组织已关闭 AI 助手。",
-  "Integrations: API keys, webhooks and AI assistants": "集成：API 密钥、Webhook 和 AI 助手"
+  "Integrations: API keys, webhooks and AI assistants": "集成：API 密钥、Webhook 和 AI 助手",
+  "Set up two-factor authentication": "设置双重验证",
+  "This app requires two-factor authentication. Turn it on in Settings to continue.": "此应用要求使用双重验证。请在“设置”中开启后继续。"
 }

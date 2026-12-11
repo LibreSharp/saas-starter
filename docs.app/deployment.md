@@ -68,6 +68,7 @@ Set these with environment variables (or any ASP.NET Core configuration source):
 | `Accounts__AdminEmails__0` | Your email: that account becomes an admin once its email is confirmed (more: `__1`, `__2`, ...) |
 | `Accounts__AllowRegistration` | `false` to allow only invited people to create accounts (default `true`) |
 | `Accounts__AuthAttemptsPerMinute` | Sign-in and account attempts allowed per client address per minute |
+| `Accounts__RequireTwoFactor` | `true` to make every account set up two-factor authentication (or use passkeys only) before doing anything else (default `false`, [more](accounts.md#two-factor-authentication)) |
 | `Accounts__RequestsPerMinute` | Requests a signed-in user may make a minute, over every endpoint (default 600; 0 for no limit) |
 | `Accounts__RequireTwoFactorForAdmins` | `true` to let admins use the back office only with two-factor authentication (or passkeys only) on their account (default `false`, [more](accounts.md#two-factor-authentication)) |
 | `Accounts__TwoFactorIssuer` | The name authenticator apps show next to the account (default: the app's name) |

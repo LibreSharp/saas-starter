@@ -421,6 +421,11 @@ digits every 30 seconds), used without cookies (`Identity/TwoFactor.cs`).
   the user (with EF Core, in `AspNetUserTokens`; with Marten, on the user document). They're
   secrets, so "Download your data" says only whether two-factor is on.
 
+**Requiring it of everyone:** with `Accounts:RequireTwoFactor=true`, an account without it
+(two-factor authentication on, or passkeys only) can sign in, but only to set it up: the app sends
+it to Settings → Security, and the API answers 403 to everything except the account's own endpoints
+(`Identity/RequiredTwoFactor.cs`). API keys and connected apps made earlier keep working.
+
 **Requiring it for admins:** with `Accounts:RequireTwoFactorForAdmins=true`, the Admin role only
 counts for admins whose account is protected: two-factor authentication is on, or they sign in only
 with passkeys. Other admins' tokens leave the role out, so the API refuses their back office

@@ -21,9 +21,9 @@ public class JwtTokenService
 #if (Saas)
     // organisationId: the organisation the user works in with this token (see Organisations/).
     // hasTwoFactor: the account is protected by two-factor authentication (OrganisationClaims.TwoFactor).
-    public (string AccessToken, DateTimeOffset ExpiresAtUtc) CreateAccessToken(ApplicationUser user, IEnumerable<string> roles, Guid sessionId, Guid organisationId, bool hasTwoFactor)
+    public (string AccessToken, DateTimeOffset ExpiresAtUtc) CreateAccessToken(ApplicationUser user, IEnumerable<string> roles, Guid sessionId, Guid organisationId, bool hasTwoFactor, bool needsTwoFactorSetup)
 #else
-    public (string AccessToken, DateTimeOffset ExpiresAtUtc) CreateAccessToken(ApplicationUser user, IEnumerable<string> roles, Guid sessionId)
+    public (string AccessToken, DateTimeOffset ExpiresAtUtc) CreateAccessToken(ApplicationUser user, IEnumerable<string> roles, Guid sessionId, bool needsTwoFactorSetup)
 #endif
     {
         var expiresAtUtc = DateTimeOffset.UtcNow.AddMinutes(_options.AccessTokenLifetimeMinutes);
@@ -39,6 +39,11 @@ public class JwtTokenService
             [OrganisationClaims.TwoFactor] = hasTwoFactor ? "true" : "false",
 #endif
         };
+
+        if (needsTwoFactorSetup)
+        {
+            claims[RequiredTwoFactor.SetupClaim] = "true";
+        }
 
         // One claim per role (a JSON array in the token), read by [Authorize(Roles = ...)].
         var roleNames = roles.ToArray();

@@ -18,6 +18,10 @@ public class AccountOptions
     // office refuses them until they set it up in Settings (Identity/TwoFactor.cs).
     public bool RequireTwoFactorForAdmins { get; set; }
 
+    // When true, every account must be protected by two-factor authentication (or sign in only
+    // with passkeys): others can sign in, but only to set it up (Identity/RequiredTwoFactor.cs).
+    public bool RequireTwoFactor { get; set; }
+
     // How many requests a signed-in user may make a minute, over every endpoint, before 429 Too
     // Many Requests; 0 for no limit (Identity/AuthRateLimiting.cs).
     public int RequestsPerMinute { get; set; } = 600;

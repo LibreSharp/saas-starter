@@ -4,6 +4,7 @@ import { useMe, useTwoFactor } from '../account/accountQueries'
 import { useAuth } from './useAuth'
 import { Page } from '../../components/Page'
 import { useTranslation } from 'react-i18next'
+import { needsTwoFactorSetup } from '../../lib/api/authTokens'
 
 // What the login page remembers: where to go after logging in, and a message to show (for
 // example after registering or resetting a password).
@@ -13,13 +14,18 @@ export interface AuthLocationState {
 }
 
 // Layout route for pages that need a login: sends signed-out users to /login, remembering
-// where they were going. Also runs on logout, which therefore lands on /login.
+// where they were going. Also runs on logout, which therefore lands on /login. When the app
+// requires two-factor authentication of everyone, an account without it only gets as far as the
+// page that sets it up.
 export function RequireAuth() {
   const { isAuthenticated, isRestoring } = useAuth()
   const location = useLocation()
   if (isRestoring) return null
   if (!isAuthenticated) {
     return <Navigate to="/login" replace state={{ from: location } satisfies AuthLocationState} />
+  }
+  if (needsTwoFactorSetup() && location.pathname !== '/settings/security') {
+    return <Navigate to="/settings/security" replace />
   }
   return <Outlet />
 }

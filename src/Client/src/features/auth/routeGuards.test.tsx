@@ -1,10 +1,10 @@
 import { act, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { setRestoring } from '../../lib/api/authTokens'
+import { setRestoring, setTokens } from '../../lib/api/authTokens'
 import { server } from '../../test/server'
 import { GuestOnly, RequireAdmin, RequireAuth } from './routeGuards'
-import { meHandler, renderWithAuth, signIn } from './testing'
+import { meHandler, renderWithAuth, signIn, testTokens } from './testing'
 
 const routes = [
   { path: '/login', element: <p>Login page</p> },
@@ -49,6 +49,12 @@ describe('route guards', () => {
     signIn()
     renderWithAuth(routes, '/register')
     expect(await screen.findByText('Todos page')).toBeInTheDocument()
+  })
+
+  it('keeps an account on the page that sets up two-factor authentication until it has it', async () => {
+    setTokens({ ...testTokens, accessToken: `header.${btoa(JSON.stringify({ mfa_setup: 'true' }))}.signature` })
+    renderWithAuth([{ element: <RequireAuth />, children: [{ path: '/todos', element: <p>Todos page</p> }, { path: '/settings/security', element: <p>Security page</p> }] }], '/todos')
+    expect(await screen.findByText('Security page')).toBeInTheDocument()
   })
 
   const twoFactor = (neededForBackOffice: boolean) =>

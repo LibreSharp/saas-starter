@@ -302,6 +302,7 @@
     "admin": "Admin"
   },
   "twoFactor": {
+    "required": "This app requires two-factor authentication. Turn it on to continue.",
     "title": "Two-factor authentication",
     "description": "Ask for a code from an authenticator app (such as Google Authenticator, Microsoft Authenticator or 1Password) when you log in with your password, Google or GitHub. Passkeys are already two factors, so they don’t ask.",
     "neededForBackOffice": "You need this to use the back office.",

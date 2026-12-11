@@ -91,6 +91,11 @@ public static class TwoFactor
                && (await userManager.GetLoginsAsync(user)).Count == 0
                && (await userManager.GetPasskeysAsync(user)).Count > 0);
 
+    // An account that must set up two-factor authentication before doing anything else
+    // (Accounts:RequireTwoFactor).
+    public static async Task<bool> NeedsTwoFactorSetupAsync(this UserManager<ApplicationUser> userManager, ApplicationUser user, AccountOptions options)
+        => options.RequireTwoFactor && !await userManager.IsTwoFactorProtectedAsync(user);
+
     // An admin who must set up two-factor authentication before using the back office
     // (Accounts:RequireTwoFactorForAdmins).
     public static async Task<bool> AdminNeedsTwoFactorAsync(

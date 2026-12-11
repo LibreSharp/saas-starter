@@ -302,6 +302,7 @@
     "admin": "管理"
   },
   "twoFactor": {
+    "required": "此应用要求使用双重验证。请开启后继续。",
     "title": "双重验证",
     "description": "使用密码、Google 或 GitHub 登录时，需要输入验证器应用（如 Google Authenticator、Microsoft Authenticator 或 1Password）中的验证码。通行密钥本身已是双重因素，因此不会再询问。",
     "neededForBackOffice": "使用后台需要启用。",

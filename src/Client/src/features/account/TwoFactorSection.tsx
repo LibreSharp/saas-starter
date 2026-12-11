@@ -4,6 +4,7 @@ import { renderSVG } from 'uqr'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Section } from '../../components/Section'
+import { needsTwoFactorSetup } from '../../lib/api/authTokens'
 import { useDisableTwoFactor, useStartTwoFactorSetup, useTwoFactor, useTwoFactorCodes } from './accountQueries'
 
 // Settings: two-factor authentication with an authenticator app (Identity/TwoFactor.cs in the API).
@@ -18,7 +19,10 @@ export function TwoFactorSection() {
 
   return (
     <Section title={t('twoFactor.title')} description={t('twoFactor.description')}>
-      {status.data.neededForBackOffice && !recoveryCodes && (
+      {needsTwoFactorSetup() && !recoveryCodes && (
+        <p role="status" className="mb-4 text-sm font-medium">{t('twoFactor.required')}</p>
+      )}
+      {status.data.neededForBackOffice && !needsTwoFactorSetup() && !recoveryCodes && (
         <p role="status" className="mb-4 text-sm font-medium">{t('twoFactor.neededForBackOffice')}</p>
       )}
       {recoveryCodes ? (

@@ -83,16 +83,26 @@ export function setRestoring(value: boolean): void {
 // first render waits instead of sending the user to /login. (Never while pre-rendering.)
 restoring = typeof window !== 'undefined' && readHint()
 
+function claimsOf(accessToken: string | null | undefined): { org?: string; mfa_setup?: string } {
+  if (!accessToken) return {}
+  try {
+    const payload = accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    return JSON.parse(atob(payload)) as { org?: string; mfa_setup?: string }
+  } catch {
+    return {}
+  }
+}
+
 // The organisation an access token is for (its "org" claim), or null without organisations or a
 // readable token.
 export function organisationIdOf(accessToken: string | null | undefined): string | null {
-  if (!accessToken) return null
-  try {
-    const payload = accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
-    return (JSON.parse(atob(payload)) as { org?: string }).org ?? null
-  } catch {
-    return null
-  }
+  return claimsOf(accessToken).org ?? null
+}
+
+// With Accounts:RequireTwoFactor: this account can do nothing until two-factor authentication is
+// set up (the API's RequiredTwoFactor).
+export function needsTwoFactorSetup(): boolean {
+  return claimsOf(tokens?.accessToken).mfa_setup === 'true'
 }
 
 // The organisation the current access token is for. It changes when the user switches

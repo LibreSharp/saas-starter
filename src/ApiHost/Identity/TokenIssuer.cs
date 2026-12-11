@@ -62,12 +62,14 @@ public class TokenIssuer(
             roles = [.. roles.Where(role => role != AppRoles.Admin)];
         }
 
+        var needsSetup = await userManager.NeedsTwoFactorSetupAsync(user, accountOptions.Value);
+
         var sessionId = session is null ? Guid.NewGuid() : session.SessionKey();
 #if (Saas)
         var organisation = await organisations.ChooseAsync(user, organisationId ?? replacing?.OrganisationId, hasTwoFactor, cancellationToken);
-        var (accessToken, expiresAtUtc) = tokenService.CreateAccessToken(user, roles, sessionId, organisation, hasTwoFactor);
+        var (accessToken, expiresAtUtc) = tokenService.CreateAccessToken(user, roles, sessionId, organisation, hasTwoFactor, needsSetup);
 #else
-        var (accessToken, expiresAtUtc) = tokenService.CreateAccessToken(user, roles, sessionId);
+        var (accessToken, expiresAtUtc) = tokenService.CreateAccessToken(user, roles, sessionId, needsSetup);
 #endif
 
         var refreshTokenPlaintext = JwtTokenService.GenerateRefreshTokenPlaintext();

@@ -177,6 +177,8 @@ app.UseApiKeyRestrictions();
 #endif
 app.UseAuthorization();
 app.UseRateLimiter();
+// Accounts:RequireTwoFactor: until it's set up, an account can do nothing else.
+app.UseRequiredTwoFactor();
 #endif
 
 app.MapWolverineEndpoints(opts =>

@@ -344,6 +344,37 @@ public class TwoFactorTests
     }
 
     [Fact]
+    public async Task with_it_required_of_everyone_an_account_can_only_set_it_up()
+    {
+        var email = NewEmail();
+        await _fixture.RegisterConfirmedUserAsync(email, Password);
+        var configuration = _fixture.Host.Services.GetRequiredService<IConfiguration>();
+        configuration["Accounts:RequireTwoFactor"] = "true";
+        try
+        {
+            var token = (await LoginAsync(email, HttpStatusCode.OK)).ReadAsJson<LoginResponse>()!.AccessToken;
+            Task GetAsync(string accessToken, string url, HttpStatusCode expected) => _fixture.Host.Scenario(s =>
+            {
+                s.Get.Url(url);
+                s.WithBearerToken(accessToken);
+                s.StatusCodeShouldBe(expected);
+            });
+
+            await GetAsync(token, "/api/todos", HttpStatusCode.Forbidden);
+            await GetAsync(token, "/api/auth/me", HttpStatusCode.OK);
+            var setup = (await PostAsync(token, "/api/account/two-factor/setup", null, HttpStatusCode.OK)).ReadAsJson<TwoFactorSetup>()!;
+            await PostAsync(token, "/api/account/two-factor/enable", new TwoFactorCodeRequest(Code(setup.SharedKey)), HttpStatusCode.OK);
+
+            var full = (await SecondStepAsync(await TicketAsync(email), Code(setup.SharedKey), HttpStatusCode.OK)).ReadAsJson<LoginResponse>()!.AccessToken;
+            await GetAsync(full, "/api/todos", HttpStatusCode.OK);
+        }
+        finally
+        {
+            configuration["Accounts:RequireTwoFactor"] = "false";
+        }
+    }
+
+    [Fact]
     public async Task changing_the_email_needs_a_code_as_well_as_the_password()
     {
         var (_, token, key, codes) = await UserWithTwoFactorAsync();

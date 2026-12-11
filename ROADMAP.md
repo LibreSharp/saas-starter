@@ -278,9 +278,7 @@ Found while building an app on the template (each needed for real, not planned):
 - [ ] **A fuller sales page:** `HomePage` is a promise, three benefits and one button. Give it the
       shape a product page needs, with the words left for the app to write: a promise and who it's
       for, the idea in a few lines, how it works in three steps, the features, an About section, a
-      closing call to action, and the pricing page linked. Also stop saying "Start your free
-      trial" whenever `/pricing` exists: say it only when `trialDays` is above zero (an app with a
-      free plan says "Get started").
+      closing call to action, and the pricing page linked.
 
 Not for the template, though several of the apps share them:
 

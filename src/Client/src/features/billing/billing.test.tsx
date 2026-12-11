@@ -1,14 +1,15 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { server } from '../../test/server'
 import { renderPage } from '../../test/render'
 import { renderWithAuth } from '../auth/testing'
+import { HomePage } from '../../components/HomePage'
 import { BillingSection } from './BillingSection'
 import { PlanTodoList } from './PlanTodoList'
 import { PricingPage } from './PricingPage'
-import { formatPrice } from './plans'
+import { formatPrice, planCatalogue } from './plans'
 import { billingHandler } from './testing'
 
 vi.mock('../todos/useTodoRealtime', () => ({ useTodoRealtime: () => ({ reminders: [], dismiss: vi.fn() }) }))
@@ -31,6 +32,34 @@ describe('PricingPage', () => {
     expect(within(screen.getByRole('region', { name: 'Free' })).getByText('Todo reminders')).toHaveClass('line-through')
     expect(screen.getByText(/free for 14 days/)).toBeInTheDocument()
     expect(within(pro).getByRole('link', { name: 'Start your free trial' })).toHaveAttribute('href', '/register')
+  })
+})
+
+describe('without a trial', () => {
+  const { trialDays } = planCatalogue
+  beforeEach(() => {
+    planCatalogue.trialDays = 0
+  })
+  afterEach(() => {
+    planCatalogue.trialDays = trialDays
+  })
+
+  it.each([
+    ['home page', <HomePage />],
+    ['pricing page', <PricingPage />],
+  ])("doesn't offer one on the %s", (_, element) => {
+    renderWithAuth([{ path: '/', element }])
+
+    expect(screen.getAllByRole('link', { name: 'Get started' })[0]).toHaveAttribute('href', '/register')
+    expect(screen.queryByText(/free trial|free for/i)).not.toBeInTheDocument()
+  })
+})
+
+describe('the home page', () => {
+  it('offers the trial the plans give', () => {
+    renderWithAuth([{ path: '/', element: <HomePage /> }])
+
+    expect(screen.getByRole('link', { name: 'Start your free trial' })).toHaveAttribute('href', '/register')
   })
 })
 

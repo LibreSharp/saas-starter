@@ -90,7 +90,7 @@ export function PricingPage() {
               <CardFooter>
                 <Button asChild className="w-full" variant={recommended ? 'default' : 'outline'}>
                   <Link to={isAuthenticated ? '/organisation/billing' : '/register'}>
-                    {isAuthenticated ? t('pricing.choose') : plan.isFree ? t('pricing.getStarted') : t('home.startTrial')}
+                    {isAuthenticated ? t('pricing.choose') : plan.isFree || Number(planCatalogue.trialDays) === 0 ? t('pricing.getStarted') : t('home.startTrial')}
                   </Link>
                 </Button>
               </CardFooter>

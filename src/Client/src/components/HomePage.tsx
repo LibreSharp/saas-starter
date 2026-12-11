@@ -30,12 +30,17 @@ const benefits = [
 
 const has = (path: string) => pages.some((page) => page.path === path)
 
+// The plan catalogue, in the apps that have billing (the others have no such file).
+const catalogues = import.meta.glob<{ trialDays: number | string }>('../features/billing/plans.json', { eager: true, import: 'default' })
+
 export function HomePage() {
   const { t } = useTranslation()
   const state = useLocation().state as HomeLocationState | null
-  // The ways in this app has: an account (with a trial when there's pricing), or straight in.
+  // The ways in this app has: an account (with a trial when the plans give one), or straight in.
   const signUp = has('/register')
   const pricing = has('/pricing')
+  const trial = Object.values(catalogues).some((catalogue) => Number(catalogue.trialDays) > 0)
+  const signUpLabel = pricing ? (trial ? t('home.startTrial') : t('pricing.getStarted')) : t('home.createAccount')
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-16 sm:py-24">
@@ -48,7 +53,7 @@ export function HomePage() {
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
         <Button asChild size="lg">
-          <Link to={signUp ? '/register' : '/todos'}>{signUp ? (pricing ? t('home.startTrial') : t('home.createAccount')) : t('home.openTodos')}</Link>
+          <Link to={signUp ? '/register' : '/todos'}>{signUp ? signUpLabel : t('home.openTodos')}</Link>
         </Button>
         {pricing && (
           <Button asChild size="lg" variant="outline">

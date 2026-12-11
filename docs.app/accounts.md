@@ -101,7 +101,7 @@ Settings won't remove the last way a user can sign in.
 
 ### Confirming it's you
 
-Changing the email address and deleting the account ask again who it is, so someone using a
+Changing the email address, ending sessions and deleting the account ask again who it is, so someone using a
 browser left signed in, or a stolen access token, can't take the account over or delete it:
 whoever controls the email can reset the password. They need the password (if the account has
 one) and, with two-factor on, a code or recovery code (`TwoFactor.ConfirmItsYouAsync`). Wrong ones
@@ -128,7 +128,9 @@ browser and system but not where, as the IP address isn't kept.
 **Settings → Sessions** lists where the user is signed in: one entry per sign-in on a device, with
 its browser and system ("Chrome on Windows", from the User-Agent), when it started and when it was
 last active, and "This device" on the current one. They can sign out one session, or every session
-but this one (`Features/Account/SessionEndpoints.cs`).
+but this one (`Features/Account/SessionEndpoints.cs`), after
+[confirming it's them](#confirming-its-you): `POST /api/account/sessions/{id}/sign-out` and
+`POST /api/account/sessions/sign-out-others` take `password` and `twoFactorCode`.
 
 - **A session is a chain of refresh tokens.** Each token replaced by a refresh keeps the session's
   ID (`RefreshToken.SessionId`), when it started, and the User-Agent; the access token carries the

@@ -76,6 +76,28 @@ public class SessionTests
         Assert.Equal(sessions[1].StartedAt, afterwards.Single(s => s.Current).StartedAt);
     }
 
+    private Task<IScenarioResult> EndAsync(string accessToken, string url, string? password, HttpStatusCode expected)
+        => _fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(new EndSessionsRequest(password)).ToUrl(url);
+            s.WithBearerToken(accessToken);
+            s.StatusCodeShouldBe(expected);
+        });
+
+    [Fact]
+    public async Task ending_sessions_needs_the_password()
+    {
+        var email = await NewUserAsync();
+        var laptop = await LoginAsync(email, Laptop);
+        var phone = await LoginAsync(email, Phone);
+        var phoneSession = (await SessionsAsync(phone.AccessToken)).Single(s => s.Current);
+
+        await EndAsync(laptop.AccessToken, $"/api/account/sessions/{phoneSession.Id}/sign-out", null, HttpStatusCode.BadRequest);
+        await EndAsync(laptop.AccessToken, "/api/account/sessions/sign-out-others", "not-the-password", HttpStatusCode.BadRequest);
+
+        await RefreshAsync(phone.RefreshToken!, HttpStatusCode.OK);
+    }
+
     [Fact]
     public async Task signing_out_a_session_ends_it_and_not_the_others()
     {
@@ -85,24 +107,14 @@ public class SessionTests
         var tablet = await LoginAsync(email, Phone);
         var phoneSession = (await SessionsAsync(phone.AccessToken)).Single(s => s.Current);
 
-        await _fixture.Host.Scenario(s =>
-        {
-            s.Delete.Url($"/api/account/sessions/{phoneSession.Id}");
-            s.WithBearerToken(laptop.AccessToken);
-            s.StatusCodeShouldBe(HttpStatusCode.NoContent);
-        });
+        await EndAsync(laptop.AccessToken, $"/api/account/sessions/{phoneSession.Id}/sign-out", Password, HttpStatusCode.NoContent);
 
         await RefreshAsync(phone.RefreshToken!, HttpStatusCode.Unauthorized);
         await RefreshAsync(tablet.RefreshToken!, HttpStatusCode.OK);
         Assert.Equal(2, (await SessionsAsync(laptop.AccessToken)).Count);
 
         // Another user's session, or one already ended, isn't found.
-        await _fixture.Host.Scenario(s =>
-        {
-            s.Delete.Url($"/api/account/sessions/{phoneSession.Id}");
-            s.WithBearerToken(laptop.AccessToken);
-            s.StatusCodeShouldBe(HttpStatusCode.NotFound);
-        });
+        await EndAsync(laptop.AccessToken, $"/api/account/sessions/{phoneSession.Id}/sign-out", Password, HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -112,12 +124,7 @@ public class SessionTests
         var laptop = await LoginAsync(email, Laptop);
         var phone = await LoginAsync(email, Phone);
 
-        await _fixture.Host.Scenario(s =>
-        {
-            s.Post.Url("/api/account/sessions/sign-out-others");
-            s.WithBearerToken(laptop.AccessToken);
-            s.StatusCodeShouldBe(HttpStatusCode.NoContent);
-        });
+        await EndAsync(laptop.AccessToken, "/api/account/sessions/sign-out-others", Password, HttpStatusCode.NoContent);
 
         await RefreshAsync(phone.RefreshToken!, HttpStatusCode.Unauthorized);
         var refreshed = (await RefreshAsync(laptop.RefreshToken!, HttpStatusCode.OK))!;

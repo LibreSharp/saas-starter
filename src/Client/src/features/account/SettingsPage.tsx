@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useAuthOptions } from '../auth/authQueries'
 import { isCancelled, passkeysSupported } from '../../lib/passkeys'
 import { useNavigate } from 'react-router'
@@ -19,6 +19,7 @@ import {
   useUpdateProfile,
   useUploadPicture,
 } from './accountQueries'
+import { ConfirmItsYou, Field } from './ConfirmItsYou'
 import { PicturePicker } from './PicturePicker'
 import { PreferencesSection } from './PreferencesSection'
 import { SessionsSection } from './SessionsSection'
@@ -34,54 +35,10 @@ import { SuccessText } from '../../components/Messages'
 import { formatDate } from '@/lib/format'
 import { useTranslation } from 'react-i18next'
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block text-sm">
-      <span className="mb-1 block text-muted-foreground">{label}</span>
-      {children}
-    </label>
-  )
-}
-
 function Result({ error, success }: { error: Error | null; success?: string | false }) {
   if (error) return <p role="alert" className="text-sm text-destructive">{error.message}</p>
   if (success) return <SuccessText>{success}</SuccessText>
   return null
-}
-
-// What changing the email or deleting the account asks for, so a stolen session alone can't: the
-// password if the account has one, and a code if two-factor authentication is on (the API's
-// TwoFactor.ConfirmItsYouAsync).
-function ConfirmItsYou({
-  hasPassword,
-  twoFactorEnabled,
-  password,
-  code,
-  onPassword,
-  onCode,
-}: {
-  hasPassword: boolean
-  twoFactorEnabled: boolean
-  password: string
-  code: string
-  onPassword: (value: string) => void
-  onCode: (value: string) => void
-}) {
-  const { t } = useTranslation()
-  return (
-    <>
-      {hasPassword && (
-        <Field label={t('settings.confirmPassword')}>
-          <Input type="password" required autoComplete="current-password" value={password} onChange={(e) => onPassword(e.target.value)} />
-        </Field>
-      )}
-      {twoFactorEnabled && (
-        <Field label={t('settings.confirmCode')}>
-          <Input required autoComplete="one-time-code" value={code} onChange={(e) => onCode(e.target.value)} />
-        </Field>
-      )}
-    </>
-  )
 }
 
 function ProfileSection() {

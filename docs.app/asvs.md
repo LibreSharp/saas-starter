@@ -277,7 +277,7 @@ Reviewed for v0.10.0 (November 2026), against ASVS 5.0.0.
 | 7.4.4 | Sign out visible on every signed-in page | Met | In the sidebar's account menu (the top bar's, on narrow screens). |
 | 7.4.5 | Admins can end a user's sessions | Met | The back office's "End sessions". |
 | 7.5.1 | Re-authentication before changing what recovers the account | Met | Changing the email needs the password and, with two-factor on, a code. Turning two-factor off needs a code. |
-| 7.5.2 | Users can view and end their sessions | Partly | Settings lists sessions and ends any or all. It doesn't ask for the password again first. |
+| 7.5.2 | Users can view and end their sessions | Partly | Settings lists sessions and ends any or all, after asking for the password and, with two-factor on, a code. Accounts that have neither (Google, GitHub or passkeys only) aren't asked. |
 | 7.6.1 | Federated session lifetimes behave as documented | Met | See 7.1.3. |
 | 7.6.2 | A session needs the user's action | Met | Sessions start only from a sign-in the user makes. |
 

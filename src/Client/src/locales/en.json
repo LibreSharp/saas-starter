@@ -275,6 +275,7 @@
     "timeZone": "Time zone"
   },
   "sessions": {
+    "confirm": "To sign out, confirm it’s you.",
     "title": "Sessions",
     "description": "Where you’re signed in. Sign out a device you don’t recognise, or one you no longer use; it stops working within a few minutes.",
     "thisDevice": "This device",

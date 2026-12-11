@@ -260,26 +260,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/organisation/ai-activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * GET_api_organisation_ai_activity
-         * @description GET_api_organisation_ai_activity
-         */
-        get: operations["GET_api_organisation_ai_activity"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/organisation/ai-assistants": {
         parameters: {
             query?: never;
@@ -675,6 +655,26 @@ export interface paths {
          * @description DELETE_api_organisation_api_keys_id
          */
         delete: operations["DELETE_api_organisation_api_keys_id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organisation/ai-activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GET_api_organisation_ai_activity
+         * @description GET_api_organisation_ai_activity
+         */
+        get: operations["GET_api_organisation_ai_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2308,7 +2308,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/account/sessions/{id}": {
+    "/api/account/sessions/{id}/sign-out": {
         parameters: {
             query?: never;
             header?: never;
@@ -2317,12 +2317,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
         /**
-         * DELETE_api_account_sessions_id
-         * @description DELETE_api_account_sessions_id
+         * POST_api_account_sessions_id_sign_out
+         * @description POST_api_account_sessions_id_sign_out
          */
-        delete: operations["DELETE_api_account_sessions_id"];
+        post: operations["POST_api_account_sessions_id_sign_out"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2619,6 +2619,9 @@ export interface components {
             pageSize: number | string;
             allRoles: string[];
         };
+        AllowAiAssistantsRequest: {
+            allowed: boolean;
+        };
         ApiKeySummary: {
             /** Format: uuid */
             id: string;
@@ -2833,6 +2836,10 @@ export interface components {
         };
         EmailPreferences: {
             categories: components["schemas"]["EmailPreference"][];
+        };
+        EndSessionsRequest: {
+            password?: null | string;
+            twoFactorCode?: null | string;
         };
         ExternalProvider: {
             name: string;
@@ -3079,6 +3086,14 @@ export interface components {
             /** Format: int64 */
             monthlyAmount: number | string;
         };
+        ProblemDetails: {
+            type?: null | string;
+            title?: null | string;
+            /** Format: int32 */
+            status?: null | number | string;
+            detail?: null | string;
+            instance?: null | string;
+        };
         ProductNewsChoice: {
             subscribed: boolean;
             /** Format: date-time */
@@ -3128,9 +3143,6 @@ export interface components {
         };
         RequireTwoFactorRequest: {
             required: boolean;
-        };
-        AllowAiAssistantsRequest: {
-            allowed: boolean;
         };
         ResendConfirmationRequest: {
             email: string;
@@ -3860,35 +3872,6 @@ export interface operations {
             };
         };
     };
-    GET_api_organisation_ai_activity: {
-        parameters: {
-            query?: {
-                page?: number | string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["McpToolCallList"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     PUT_api_organisation_ai_assistants: {
         parameters: {
             query?: never;
@@ -4512,6 +4495,15 @@ export interface operations {
                     "application/json": components["schemas"]["ApiKeySummary"][];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     POST_api_organisation_api_keys: {
@@ -4567,6 +4559,15 @@ export interface operations {
                     "application/json": components["schemas"]["CreatedApiKey"];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -4594,12 +4595,43 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    GET_api_organisation_ai_activity: {
+        parameters: {
+            query?: {
+                page?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpToolCallList"];
+                };
             };
         };
     };
@@ -4835,6 +4867,15 @@ export interface operations {
                     "application/json": components["schemas"]["SecretSummary"][];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     PUT_api_organisation_secrets_name: {
@@ -4888,6 +4929,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -4915,6 +4965,15 @@ export interface operations {
                     "application/json": components["schemas"]["WebhookEventType"][];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -4940,6 +4999,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WebhookSummary"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -5035,6 +5103,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -5062,6 +5139,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WebhookSecret"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Not Found */
@@ -5093,6 +5179,15 @@ export interface operations {
                     "application/json": components["schemas"]["DeliverySummary"][];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -5120,6 +5215,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -5146,6 +5250,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
             /** @description Not Found */
             404: {
@@ -7284,7 +7397,7 @@ export interface operations {
             };
         };
     };
-    DELETE_api_account_sessions_id: {
+    POST_api_account_sessions_id_sign_out: {
         parameters: {
             query?: never;
             header?: never;
@@ -7293,10 +7406,30 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndSessionsRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7318,10 +7451,30 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndSessionsRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -282,15 +282,17 @@ export function useSessions() {
   })
 }
 
-// Signs out one session (id), or every session but this one (id: 'others').
+// Signs out one session (id), or every session but this one (id: 'others'), with the password and
+// two-factor code the account has.
 export function useSignOutSession() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({ id, password, twoFactorCode }: { id: string; password?: string; twoFactorCode?: string }) => {
+      const body = { password: password ?? null, twoFactorCode: twoFactorCode ?? null }
       const { error, response } =
         id === 'others'
-          ? await api.POST('/api/account/sessions/sign-out-others')
-          : await api.DELETE('/api/account/sessions/{id}', { params: { path: { id } } })
+          ? await api.POST('/api/account/sessions/sign-out-others', { body })
+          : await api.POST('/api/account/sessions/{id}/sign-out', { params: { path: { id } }, body })
       if (!response.ok) throw new Error(problemMessage(error, i18n.t('errors.couldNotSignOutThatSession')))
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: accountKeys.sessions }),

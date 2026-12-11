@@ -275,6 +275,7 @@
     "timeZone": "时区"
   },
   "sessions": {
+    "confirm": "退出登录前，请确认是您本人。",
     "title": "会话",
     "description": "你已登录的设备。请退出你不认识或不再使用的设备，其访问权限几分钟内失效。",
     "thisDevice": "此设备",

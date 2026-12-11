@@ -31,7 +31,7 @@ bodies are in the OpenAPI document (`/openapi/v1.json`), which the API reference
 | `GET /api/account/preferences` | Signed in |  ([PreferenceEndpoints.cs](../../src/ApiHost/Features/Account/PreferenceEndpoints.cs)) |
 | `PUT /api/account/product-news` | Signed in | Product news on or off (Settings → Preferences), with when they chose, as a record of their consent. ([PreferenceEndpoints.cs](../../src/ApiHost/Features/Account/PreferenceEndpoints.cs)) |
 | `PUT /api/account/profile` | Signed in |  ([UpdateProfileEndpoint.cs](../../src/ApiHost/Features/Account/UpdateProfileEndpoint.cs)) |
-| `DELETE /api/account/sessions/{id}` | Signed in |  ([SessionEndpoints.cs](../../src/ApiHost/Features/Account/SessionEndpoints.cs)) |
+| `POST /api/account/sessions/{id}/sign-out` | Signed in |  ([SessionEndpoints.cs](../../src/ApiHost/Features/Account/SessionEndpoints.cs)) |
 | `POST /api/account/sessions/sign-out-others` | Signed in | "Sign out everywhere else": every session but this one. ([SessionEndpoints.cs](../../src/ApiHost/Features/Account/SessionEndpoints.cs)) |
 | `GET /api/account/sessions` | Signed in |  ([SessionEndpoints.cs](../../src/ApiHost/Features/Account/SessionEndpoints.cs)) |
 | `PUT /api/account/terms` | Signed in | Records that they accepted the current terms and privacy policy (Legal/LegalOptions.cs): people who signed up with Google or GitHub, were invited, or accepted an older version are asked after signing in. ([PreferenceEndpoints.cs](../../src/ApiHost/Features/Account/PreferenceEndpoints.cs)) |

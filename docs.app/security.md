@@ -128,7 +128,7 @@ one.
   off needs a current code. `Accounts:RequireTwoFactorForAdmins` keeps the Admin role out of the
   tokens of admins without it.
 - **Sessions** can be reviewed and signed out in Settings, one device at a time or all but the
-  current one.
+  current one, after the password and two-factor code again.
 <!--#if (Saas) -->
 - **Organisations can require two-factor authentication** of their members, checked on every
   request.

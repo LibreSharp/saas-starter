@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { server } from '../../test/server'
-import { renderWithAuth, signIn } from '../auth/testing'
+import { meHandler, renderWithAuth, signIn } from '../auth/testing'
 import { SessionsSection } from './SessionsSection'
 
 const chrome = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
@@ -26,8 +26,10 @@ describe('Sessions in Settings', () => {
     sessions = [session('s1', chrome, true), session('s2', iphone, false), session('s3', iphone, false)]
     server.use(
       http.get('*/api/account/sessions', () => HttpResponse.json(sessions)),
-      http.delete('*/api/account/sessions/:id', ({ params }) => {
-        calls.push(`delete ${params.id}`)
+      meHandler(),
+      http.post('*/api/account/sessions/:id/sign-out', async ({ params, request }) => {
+        const { password } = (await request.json()) as { password: string }
+        calls.push(`sign out ${params.id} with ${password}`)
         sessions = sessions.filter((s) => s.id !== params.id)
         return new HttpResponse(null, { status: 204 })
       }),
@@ -57,15 +59,21 @@ describe('Sessions in Settings', () => {
 
     const items = within(await screen.findByRole('list', { name: 'Sessions' })).getAllByRole('listitem')
     await userEvent.click(within(items[1]).getByRole('button', { name: 'Sign out' }))
+    const form = await screen.findByRole('form', { name: 'To sign out, confirm it’s you.' })
+    await userEvent.type(within(form).getByLabelText("Your password, to confirm it's you"), 'secret')
+    await userEvent.click(within(form).getByRole('button', { name: 'Sign out' }))
 
     await waitFor(() => expect(within(screen.getByRole('list', { name: 'Sessions' })).getAllByRole('listitem')).toHaveLength(2))
-    expect(calls).toEqual(['delete s2'])
+    expect(calls).toEqual(['sign out s2 with secret'])
   })
 
   it('signs out everywhere else', async () => {
     renderSection()
 
     await userEvent.click(await screen.findByRole('button', { name: 'Sign out everywhere else' }))
+    const form = await screen.findByRole('form', { name: 'To sign out, confirm it’s you.' })
+    await userEvent.type(within(form).getByLabelText("Your password, to confirm it's you"), 'secret')
+    await userEvent.click(within(form).getByRole('button', { name: 'Sign out everywhere else' }))
 
     await waitFor(() => expect(within(screen.getByRole('list', { name: 'Sessions' })).getAllByRole('listitem')).toHaveLength(1))
     expect(calls).toEqual(['others'])

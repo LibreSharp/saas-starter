@@ -118,7 +118,7 @@ For example: `dotnet new saas-starter -n MyApp --Auth identity --Persistence efc
 | **Billing** (`saas`) | A plan catalogue with versions, a reverse trial, features and limits checked in one place, Stripe Checkout, the customer portal and webhooks |
 | **Back office** (`identity`, `saas`) | Users, an audit log and failed messages to replay; with `saas`, also organisations, revenue and feature flags |
 | **Accounts** (`identity`, `saas`) | ASP.NET Core Identity with JWT and rotating refresh tokens, email confirmation, Google and GitHub, passkeys, two-factor authentication, sessions, security emails and lockout |
-| **Integrations** (`saas`) | API keys, an MCP endpoint for AI assistants with a log of what they did, signed outgoing webhooks with retries, incoming webhooks, and encrypted secrets |
+| **Integrations** (`saas`) | API keys, an MCP endpoint for AI assistants (with a how-to for your own tools, and a log of what they did), signed outgoing webhooks with retries, incoming webhooks, and encrypted secrets |
 | **Messaging** | A transactional outbox, durable queues, scheduled messages, and live updates over SignalR |
 | **Data** | Marten with event sourcing, or EF Core; file storage on disk, S3-compatible stores or Azure Blob Storage |
 | **Frontend** | React, React Router, TanStack Query, Tailwind CSS and shadcn/ui, dark mode, pre-rendered public pages, and a typed API client |

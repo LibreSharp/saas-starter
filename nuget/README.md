@@ -72,7 +72,7 @@ and read the app's emails in Mailpit at http://localhost:8025.
   the customer portal and webhooks through Wolverine's durable queues, and a back office with a
   revenue dashboard, organisations (give a plan, suspend, notes) and feature flags.
 - **Integrations** (`--Auth saas`): API keys per organisation (hashed, scoped, rate limited,
-  rotated), an MCP endpoint so AI assistants can use the app (with a log of what they did), outgoing webhooks signed the
+  rotated), an MCP endpoint so AI assistants can use the app, your own features included (with a log of what they did), outgoing webhooks signed the
   Standard Webhooks way with retries and a delivery log, encrypted secrets per organisation, and
   receiving webhooks.
 - **Notifications and your data** (with accounts): a live notifications list, emailed with

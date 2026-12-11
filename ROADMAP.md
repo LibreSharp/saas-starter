@@ -64,20 +64,20 @@ almost nothing: it's the promise, made once those releases have shown that the u
 What v0.12.0 and v0.13.0 left open. The endpoint's shape is a promise to every client that
 connects, so these are settled before 1.0.
 
-- [ ] **Tools, resources and prompts for an app's own features:** a documented pattern
-      (`docs.app/integrations.md` has the first steps) for exposing a feature the way the
-      Todos are: read tools and write tools apart, results small enough for a model to use,
-      errors it can act on, and the same limits, plan checks and organisation scoping as the
-      HTTP endpoints, since a tool is only another way in. Resources (a note by address)
-      and prompts (ready-made requests) beside the tools.
+- [x] **Tools, resources and prompts for an app's own features:** a how-to
+      (`docs.app/how-to/add-mcp-tools.md`, built and tested in CI with the tutorial), `McpSessions`
+      and `McpRules` so a tool does what the endpoint does, a Todo resource and a prompt, and tools
+      that change things refused to read-only credentials without each tool asking.
 - [ ] **A real app's tools** as the test: its own MCP tools, written on the template as an app
       would, so that whatever the template is missing shows up before 1.0. For example search,
       read, add and tag its records, and a daily summary.
-- [ ] **What counts as the contract:** the path, the tool and argument names, the scopes and
-      the shape of results, added to "what counts as breaking" in `versioning.md`, and a
-      test that fails when a tool's name or arguments change.
-- [ ] **Client ID Metadata Documents,** which the MCP specification now recommends over dynamic
-      client registration. They need a fetch that can't be pointed at the app's own network.
+      The how-to's Contacts tools and a read through Hairy Notes' card endpoints turned up the
+      missing session and outbox helper, role checks and test client, now added; an app's own
+      tools in real use are still to come.
+- [x] **What counts as the contract:** written in `versioning.md`, and `McpContractTests` fails
+      when a path, scope, name, argument or result changes.
+- [x] **Client ID Metadata Documents,** beside dynamic client registration, fetched only from
+      public addresses.
 - [ ] **A try with a real assistant** (Claude's custom connector, ChatGPT) against a deployed
       app, which can't be done from the tests.
 

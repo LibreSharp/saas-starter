@@ -11,6 +11,7 @@ using ApiHost.Identity;
 using ApiHost.Integrations;
 using ApiHost.Integrations.Mcp;
 using ApiHost.Integrations.OAuth;
+using ApiHost.Integrations.Webhooks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -107,6 +108,118 @@ public class OAuthTests(AppFixture fixture)
         return (clientId, body.GetProperty("access_token").GetString()!, body.GetProperty("refresh_token").GetString()!);
     }
 
+    // A client that describes itself at an address, as Claude and ChatGPT do: nothing to register.
+    private string Describe(Func<string, object>? document = null)
+    {
+        var clientId = $"https://assistant.example/{Guid.NewGuid():N}/client.json";
+        fixture.ClientDocuments.Publish(clientId, (document ?? Description)(clientId));
+        return clientId;
+    }
+
+    private static object Description(string clientId)
+        => new { client_id = clientId, client_name = "Described assistant", redirect_uris = new[] { RedirectUri }, token_endpoint_auth_method = "none" };
+
+    private Task<IScenarioResult> PromptAsync(Person person, AuthorizationRequest request, HttpStatusCode expected = HttpStatusCode.OK)
+        => fixture.Host.Scenario(s =>
+        {
+            s.Post.Json(request).ToUrl("/api/oauth/authorization-request");
+            s.WithBearerToken(person.AccessToken);
+            s.StatusCodeShouldBe(expected);
+        });
+
+    [Fact]
+    public async Task a_client_with_a_metadata_document_connects_without_registering()
+    {
+        var person = await SignUpAsync();
+        var clientId = Describe();
+        var (verifier, challenge) = Pkce();
+
+        var prompt = (await PromptAsync(person, RequestFor(clientId, challenge))).ReadAsJson<OAuthEndpoints.AuthorizationPrompt>()!;
+        Assert.Equal(("Described assistant", "assistant.example", false), (prompt.ClientName, prompt.ClientHost, prompt.ReturnsToThisComputer));
+
+        var code = await ApproveAsync(person, RequestFor(clientId, challenge));
+        Assert.Equal("invalid_grant", (await ExchangeAsync(Describe(), code, verifier)).Body.GetProperty("error").GetString());
+        var (status, body) = await ExchangeAsync(clientId, code, verifier);
+        Assert.Equal(HttpStatusCode.OK, status);
+
+        await using (var client = await McpClientAsync($"Bearer {body.GetProperty("access_token").GetString()}"))
+        {
+            Assert.NotEmpty(await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken));
+        }
+
+        // The id the grant keeps for the address isn't a client_id of its own.
+        var refresh = body.GetProperty("refresh_token").GetString()!;
+        Assert.Equal(HttpStatusCode.BadRequest, (await RefreshAsync(OAuthClientIds.IdOfDocument(clientId).ToString(), refresh)).Status);
+        Assert.Equal(HttpStatusCode.OK, (await RefreshAsync(clientId, refresh)).Status);
+    }
+
+    // What these publish, as of December 2026: extra grant types, and for ChatGPT a preferred method
+    // this server doesn't have beside one it does.
+    [Theory]
+    [InlineData("""{"client_id":"ID","client_name":"Claude","redirect_uris":["https://assistant.example/callback"],"grant_types":["authorization_code","refresh_token","urn:ietf:params:oauth:grant-type:jwt-bearer"],"response_types":["code"],"token_endpoint_auth_method":"none"}""")]
+    [InlineData("""{"client_id":"ID","client_name":"ChatGPT","redirect_uris":["https://assistant.example/callback"],"token_endpoint_auth_method":"private_key_jwt","token_endpoint_auth_methods_supported":["none","private_key_jwt"],"jwks_uri":"https://assistant.example/jwks.json"}""")]
+    public async Task documents_assistants_publish_are_accepted(string document)
+    {
+        var person = await SignUpAsync();
+        var clientId = $"https://assistant.example/{Guid.NewGuid():N}";
+        fixture.ClientDocuments.Publish(clientId, document.Replace("ID", clientId, StringComparison.Ordinal));
+
+        await PromptAsync(person, RequestFor(clientId, Pkce().Challenge));
+    }
+
+    [Fact]
+    public async Task a_document_the_server_cannot_trust_is_refused()
+    {
+        var person = await SignUpAsync();
+        var redirects = new[] { RedirectUri };
+        string[] refused =
+        [
+            // Describes another address; asks for a secret; has no name; nowhere safe to return to.
+            Describe(_ => new { client_id = "https://other.example/client.json", client_name = "A", redirect_uris = redirects }),
+            Describe(id => new { client_id = id, client_name = "A", redirect_uris = redirects, token_endpoint_auth_method = "client_secret_basic" }),
+            Describe(id => new { client_id = id, client_name = "A", redirect_uris = redirects, client_secret = "s3cret" }),
+            Describe(id => new { client_id = id, redirect_uris = redirects }),
+            Describe(id => new { client_id = id, client_name = "A", redirect_uris = new[] { "http://evil.example/callback" } }),
+            // Much too large, not JSON, and not there.
+            Describe(id => new { client_id = id, client_name = new string('a', 6000), redirect_uris = redirects }),
+            Describe(_ => "just a string"),
+            "https://assistant.example/missing.json",
+        ];
+
+        foreach (var clientId in refused)
+        {
+            await PromptAsync(person, RequestFor(clientId, Pkce().Challenge), HttpStatusCode.BadRequest);
+        }
+
+        // And a redirect address the document doesn't list.
+        await PromptAsync(person, RequestFor(Describe(), Pkce().Challenge) with { RedirectUri = "https://evil.example/callback" }, HttpStatusCode.BadRequest);
+    }
+
+    [Theory]
+    [InlineData("https://assistant.example/client.json", true)]
+    [InlineData("https://assistant.example:8443/oauth/client?v=2", true)]
+    [InlineData("http://assistant.example/client.json", false)]
+    [InlineData("https://assistant.example", false)]
+    [InlineData("https://assistant.example/", false)]
+    [InlineData("https://user@assistant.example/client.json", false)]
+    [InlineData("https://assistant.example/a/../client.json", false)]
+    [InlineData("https://assistant.example/%2E%2E/client.json", false)]
+    [InlineData("https://assistant.example/client.json#me", false)]
+    public void a_client_id_is_a_document_only_if_it_is_a_plain_https_address(string clientId, bool document)
+        => Assert.Equal(document, OAuthClientIds.IsDocument(clientId));
+
+    // The real connection, which the other tests replace with a fake: nothing on the app's own network.
+    [Theory]
+    [InlineData("https://127.0.0.1/client.json")]
+    [InlineData("https://localhost/client.json")]
+    [InlineData("https://169.254.169.254/client.json")]
+    public async Task a_document_is_never_fetched_from_a_private_address(string url)
+    {
+        using var client = new HttpClient(PrivateNetworks.PublicOnlyHandler());
+        var refused = await Assert.ThrowsAsync<HttpRequestException>(() => client.GetAsync(new Uri(url), TestContext.Current.CancellationToken));
+        Assert.Contains("not a public address", refused.ToString(), StringComparison.Ordinal);
+    }
+
     private async Task<McpClient> McpClientAsync(string authorization)
     {
         var http = fixture.Host.Server.CreateClient();
@@ -132,6 +245,7 @@ public class OAuthTests(AppFixture fixture)
         Assert.EndsWith("/connect/token", document.GetProperty("token_endpoint").GetString(), StringComparison.Ordinal);
         Assert.EndsWith("/connect/register", document.GetProperty("registration_endpoint").GetString(), StringComparison.Ordinal);
         Assert.Equal("S256", Assert.Single(document.GetProperty("code_challenge_methods_supported").EnumerateArray()).GetString());
+        Assert.True(document.GetProperty("client_id_metadata_document_supported").GetBoolean());
     }
 
     [Theory]

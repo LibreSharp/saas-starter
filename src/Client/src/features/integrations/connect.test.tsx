@@ -11,7 +11,7 @@ import { ConnectionsSection } from './ConnectionsSection'
 const address =
   '/connect/authorize?client_id=c1&redirect_uri=https%3A%2F%2Fassistant.example%2Fcallback&response_type=code&code_challenge=abc&code_challenge_method=S256&scope=mcp%3Aread&state=s1'
 
-const prompt = { clientName: 'Claude', returnsTo: 'https://assistant.example', scopes: ['mcp:read'], organisationId: 'org-1', organisationName: 'Acme' }
+const prompt = { clientName: 'Claude', clientHost: null, returnsTo: 'https://assistant.example', returnsToThisComputer: false, scopes: ['mcp:read'], organisationId: 'org-1', organisationName: 'Acme' }
 
 describe('ConnectPage', () => {
   const assign = vi.fn()
@@ -44,6 +44,18 @@ describe('ConnectPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Allow' }))
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://assistant.example/callback?code=xyz&state=s1'))
+  })
+
+  it('names the site that describes the app, and warns about a program on this computer', async () => {
+    server.use(
+      http.post('*/api/oauth/authorization-request', () =>
+        HttpResponse.json({ ...prompt, clientHost: 'claude.ai', returnsTo: 'http://localhost:4000', returnsToThisComputer: true }),
+      ),
+    )
+    renderRoutes([{ path: '/connect/authorize', element: <ConnectPage /> }], address)
+
+    expect(await screen.findByText('claude.ai')).toBeInTheDocument()
+    expect(screen.getByText(/It’s a program on this computer/)).toBeInTheDocument()
   })
 
   it('sends the error when cancelled', async () => {

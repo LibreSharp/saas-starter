@@ -61,10 +61,15 @@ change can start from the reasons rather than rediscovering them.
 
 - **The app's own small OAuth authorization server, modelled on OpenIddict** (December 2026). The
   app already has Identity, rotating refresh tokens, sessions and API keys, so little is missing.
-  The C# MCP SDK covers only the resource server's half, and OpenIddict has no dynamic client
-  registration, which assistants' connectors use. The same names (applications, authorizations,
-  tokens, scopes) and endpoints (`/connect/...`) mean moving to OpenIddict later, for other grants,
-  changes the implementation and not what clients see.
+  The C# MCP SDK covers only the resource server's half, and OpenIddict has neither dynamic client
+  registration nor Client ID Metadata Documents, which assistants' connectors use, and no Marten
+  store. The same names (applications, authorizations, tokens, scopes) and endpoints
+  (`/connect/...`) mean moving to OpenIddict later, for other grants, changes the implementation
+  and not what clients see.
+- **It stays in the app,** not a project or package of its own: it's built on the app's accounts,
+  organisations and plan checks, and generated apps own their code. Reconsider both decisions when
+  apps need more than assistants signing in (OpenID Connect for other sites, machine-to-machine
+  tokens), or OpenIddict can take over (checked December 2026, version 7.10).
 - **Opaque tokens, stored as hashes,** like API keys, so a revoke takes effect at once and the
   same organisation, plan, scope and rate-limit checks apply.
 

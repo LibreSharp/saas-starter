@@ -2677,7 +2677,9 @@ export interface components {
         };
         AuthorizationPrompt: {
             clientName: string;
+            clientHost: null | string;
             returnsTo: string;
+            returnsToThisComputer: boolean;
             scopes: string[];
             /** Format: uuid */
             organisationId: string;

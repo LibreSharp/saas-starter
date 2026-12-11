@@ -101,6 +101,7 @@ public static class IntegrationsSetup
     {
         services.Configure<OAuthOptions>(configuration.GetSection(OAuthOptions.SectionName));
         services.AddScoped<IOAuthStore, OAuthStore>();
+        ClientMetadataDocuments.Add(services);
         services.AddScoped<IEndsWithSessions, OAuthConnectionsEndWithSessions>();
         services.AddSingleton<OAuthPruning>();
         services.AddHostedService(provider => provider.GetRequiredService<OAuthPruning>());

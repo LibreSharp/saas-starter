@@ -91,7 +91,7 @@ document), leave them out of its arguments or cut them in `McpToolCallLogging`.
 ### Signing in an assistant, without an API key
 
 An assistant that supports connectors (Claude, ChatGPT) is added by its **address** alone,
-`https://your-domain/mcp`: it finds out how to sign in, registers itself, sends the person to
+`https://your-domain/mcp`: it finds out how to sign in, says who it is, sends the person to
 `/connect/authorize` in the app, where they log in and choose **Allow**, and gets a token for them
 in the organisation they're working in. The app is its own authorization server
 (`Features/Integrations/OAuthEndpoints.cs`), modelled on [OpenIddict](https://documentation.openiddict.com/)
@@ -132,7 +132,20 @@ nothing for assistants.
 - Redirect addresses must be `https`, `http` on `localhost`, or an app's own scheme, and are matched exactly
   (any port on `localhost`).
 
-Not yet: Client ID Metadata Documents.
+### How an assistant says who it is
+
+Either way works, with no setting:
+
+- **A Client ID Metadata Document**, which the MCP specification prefers: the `client_id` is an
+  `https` address (`https://claude.ai/oauth/mcp-oauth-client-metadata`), and the JSON there gives
+  the client's name and redirect addresses. Nothing is registered or stored, and the consent page
+  names the site that publishes it. The app fetches it only for a signed-in person on that page,
+  never from a private network, without following redirects, at most 5 KB in 5 seconds, and
+  reuses it as long as its `Cache-Control` allows (a day at most). So the server needs to reach
+  the internet over HTTPS, directly: a proxy would get round the check on addresses.
+- **Registering** at `/connect/register`, for assistants that don't publish a document.
+
+Either way the client has no secret and proves itself with PKCE.
 
 ## Outgoing webhooks
 

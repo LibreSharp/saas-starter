@@ -513,7 +513,9 @@
     "cancel": "取消",
     "invalid": "无法使用此请求。",
     "couldNotAnswer": "无法发送你的回答。",
-    "returnsTo": "它会把你送回 {{address}}。只有在你是从信任的应用发起此操作时才继续。"
+    "returnsTo": "它会把你送回 {{address}}。只有在你是从信任的应用发起此操作时才继续。",
+    "describedBy": "该应用的说明发布于 <strong>{{host}}</strong>。",
+    "thisComputer": "这是本机上的一个程序。仅当你刚刚亲自开始连接某个程序时才允许。"
   },
   "connections": {
     "title": "已连接的应用",

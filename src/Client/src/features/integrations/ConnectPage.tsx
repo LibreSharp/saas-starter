@@ -28,6 +28,11 @@ export function ConnectPage() {
           <p className="mb-4 text-muted-foreground">
             <Trans i18nKey="connect.asking" values={{ app: prompt.data.clientName, organisation: prompt.data.organisationName }} components={{ strong: <strong /> }} />
           </p>
+          {prompt.data.clientHost && (
+            <p className="mb-4 text-sm">
+              <Trans i18nKey="connect.describedBy" values={{ host: prompt.data.clientHost }} components={{ strong: <strong /> }} />
+            </p>
+          )}
           <ul aria-label={t('connect.access')} className="mb-4 list-disc space-y-1 pl-5 text-sm">
             {prompt.data.scopes.map((scope) => (
               <li key={scope}>{t(`connect.scopes.${scope.replace(':', '_')}`)}</li>
@@ -35,6 +40,7 @@ export function ConnectPage() {
           </ul>
           <p className="mb-2 text-sm text-muted-foreground">{t('connect.hint')}</p>
           <p className="mb-6 text-sm">{t('connect.returnsTo', { address: prompt.data.returnsTo })}</p>
+          {prompt.data.returnsToThisComputer && <p className="mb-6 text-sm font-medium">{t('connect.thisComputer')}</p>}
           {authorize.error && <p role="alert" className="mb-3 text-sm text-destructive">{authorize.error.message}</p>}
           <div className="flex flex-wrap gap-2">
             <Button type="button" disabled={authorize.isPending || authorize.isSuccess} onClick={() => answer(true)}>

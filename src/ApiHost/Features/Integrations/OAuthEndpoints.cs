@@ -22,6 +22,9 @@ namespace ApiHost.Features.Integrations;
 //
 //   GET  /.well-known/oauth-authorization-server   RFC 8414 metadata
 //   POST /connect/register                         RFC 7591 dynamic client registration
+//
+// A client can instead send the address of its metadata document as client_id and register nothing
+// (ClientMetadataDocuments), which the MCP specification now prefers.
 //   POST /connect/token                            authorization code + PKCE, and refresh tokens
 //   POST /connect/revoke                           RFC 7009
 //   POST /api/oauth/authorization-request         what the consent page shows (signed in)
@@ -44,7 +47,8 @@ public static class OAuthEndpoints
             GrantTypesSupported: ["authorization_code", "refresh_token"],
             CodeChallengeMethodsSupported: ["S256"],
             TokenEndpointAuthMethodsSupported: ["none"],
-            IssParameterSupported: true);
+            IssParameterSupported: true,
+            ClientIdMetadataDocumentSupported: true);
     }
 
     // Anyone can register, as RFC 7591 allows: a client gets no access by it, only the chance to ask a
@@ -85,8 +89,10 @@ public static class OAuthEndpoints
             statusCode: StatusCodes.Status201Created);
     }
 
-    // ReturnsTo: where the person is sent back to. A client names itself, so this is what they can check.
-    public record AuthorizationPrompt(string ClientName, string ReturnsTo, string[] Scopes, Guid OrganisationId, string OrganisationName);
+    // A client names itself, so what the person can check is where they're sent back to (ReturnsTo),
+    // whether that's a program on their own computer, and, for a client with a metadata document,
+    // the site that publishes it (ClientHost).
+    public record AuthorizationPrompt(string ClientName, string? ClientHost, string ReturnsTo, bool ReturnsToThisComputer, string[] Scopes, Guid OrganisationId, string OrganisationName);
 
     // For the consent page: what's being asked, validated, so a request with something wrong is
     // shown as a problem and never redirected.
@@ -98,11 +104,12 @@ public static class OAuthEndpoints
         HttpContext http,
         IConfiguration configuration,
         IOAuthStore store,
+        ClientMetadataDocuments documents,
         IOrganisationStore organisations,
         Entitlements entitlements,
         CancellationToken cancellationToken)
     {
-        var (valid, problem) = await OAuthRequests.ValidateAsync(request, store, OAuthRequests.ResourceOf(configuration, http), cancellationToken);
+        var (valid, problem) = await OAuthRequests.ValidateAsync(request, store, documents, OAuthRequests.ResourceOf(configuration, http), cancellationToken);
         if (valid is null)
         {
             return Problem(problem!);
@@ -114,7 +121,15 @@ public static class OAuthEndpoints
         }
 
         var organisation = await organisations.FindAsync(user.GetOrganisationId(), cancellationToken);
-        return TypedResults.Ok(new AuthorizationPrompt(valid.Client.Name, new Uri(valid.RedirectUri).GetLeftPart(UriPartial.Authority) is { Length: > 0 } authority ? authority : valid.RedirectUri, [.. valid.Scope.Split(' ')], user.GetOrganisationId(), organisation?.Name ?? string.Empty));
+        var redirect = new Uri(valid.RedirectUri);
+        return TypedResults.Ok(new AuthorizationPrompt(
+            valid.Client.Name,
+            valid.ClientHost,
+            redirect.GetLeftPart(UriPartial.Authority) is { Length: > 0 } authority ? authority : valid.RedirectUri,
+            OAuthRedirects.IsLoopback(redirect),
+            [.. valid.Scope.Split(' ')],
+            user.GetOrganisationId(),
+            organisation?.Name ?? string.Empty));
     }
 
     public record AuthorizeRequest(AuthorizationRequest Request, bool Approve);
@@ -131,6 +146,7 @@ public static class OAuthEndpoints
         HttpContext http,
         IConfiguration configuration,
         IOAuthStore store,
+        ClientMetadataDocuments documents,
         IOptions<OAuthOptions> options,
         IOrganisationStore organisations,
         Entitlements entitlements,
@@ -138,7 +154,7 @@ public static class OAuthEndpoints
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        var (valid, problem) = await OAuthRequests.ValidateAsync(body.Request, store, OAuthRequests.ResourceOf(configuration, http), cancellationToken);
+        var (valid, problem) = await OAuthRequests.ValidateAsync(body.Request, store, documents, OAuthRequests.ResourceOf(configuration, http), cancellationToken);
         if (valid is null)
         {
             return Problem(problem!);
@@ -259,7 +275,7 @@ public static class OAuthEndpoints
     // address and the PKCE verifier of the authorization request, and the resource.
     private static OAuthProblem? CodeProblem(IFormCollection form, string grantType, OAuthToken token, OAuthGrant grant, string resource)
     {
-        if (!string.Equals(form["client_id"].ToString(), grant.ClientId.ToString(), StringComparison.Ordinal))
+        if (!OAuthClientIds.Matches(form["client_id"].ToString(), grant.ClientId))
         {
             return new OAuthProblem("invalid_grant", "The code or refresh token was issued to another app.");
         }
@@ -312,7 +328,7 @@ public static class OAuthEndpoints
             var presented = form["token"].ToString();
             var token = presented.Length == 0 ? null : await store.FindTokenByHashAsync(OAuthSecrets.Hash(presented), cancellationToken);
             if (token is not null && await store.FindGrantAsync(token.GrantId, cancellationToken) is { } grant
-                && string.Equals(form["client_id"].ToString(), grant.ClientId.ToString(), StringComparison.Ordinal))
+                && OAuthClientIds.Matches(form["client_id"].ToString(), grant.ClientId))
             {
                 await store.RevokeGrantAsync(grant.Id, clock.GetUtcNow(), cancellationToken);
             }

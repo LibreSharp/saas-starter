@@ -516,7 +516,9 @@
     "cancel": "Cancel",
     "invalid": "This request can’t be used.",
     "couldNotAnswer": "Could not send your answer.",
-    "returnsTo": "It will send you back to {{address}}. Only continue if you started this from an app you trust."
+    "returnsTo": "It will send you back to {{address}}. Only continue if you started this from an app you trust.",
+    "describedBy": "Its description is published at <strong>{{host}}</strong>.",
+    "thisComputer": "It’s a program on this computer. Allow it only if you have just started connecting one yourself."
   },
   "connections": {
     "title": "Connected apps",

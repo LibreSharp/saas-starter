@@ -16,8 +16,9 @@ public record AuthorizationRequest(
     string? Resource,
     string? State);
 
-// A request that passed OAuthRequests.Validate.
-public record ValidAuthorization(OAuthClient Client, string RedirectUri, string CodeChallenge, string Scope, string? State);
+// A request that passed OAuthRequests.Validate. ClientHost is the site that describes the client,
+// for one with a metadata document, and null for one that registered itself.
+public record ValidAuthorization(OAuthClient Client, string? ClientHost, string RedirectUri, string CodeChallenge, string Scope, string? State);
 
 // What's wrong with a request: the OAuth error code and a sentence for the person.
 public record OAuthProblem(string Error, string Description);
@@ -28,14 +29,16 @@ public static class OAuthRequests
     public static string ResourceOf(IConfiguration configuration, HttpContext context)
         => ClientUrl.For(configuration, context) + McpResource.Path;
 
-    // Checks the request against what's registered. Never sends anyone to a redirect address that
-    // isn't exactly one the client registered, so a bad request is answered here, not by redirecting.
+    // Checks the request against what the client registered or describes. Never sends anyone to a
+    // redirect address that isn't exactly one of the client's, so a bad request is answered here, not
+    // by redirecting.
     public static async Task<(ValidAuthorization? Valid, OAuthProblem? Problem)> ValidateAsync(
-        AuthorizationRequest request, IOAuthStore store, string resource, CancellationToken cancellationToken)
+        AuthorizationRequest request, IOAuthStore store, ClientMetadataDocuments documents, string resource, CancellationToken cancellationToken)
     {
-        if (!Guid.TryParse(request.ClientId, out var clientId) || await store.FindClientAsync(clientId, cancellationToken) is not { } client)
+        var (client, unknown) = await FindClientAsync(request.ClientId, store, documents, resource, cancellationToken);
+        if (client is null)
         {
-            return (null, new OAuthProblem("invalid_request", "This app isn't registered."));
+            return (null, unknown);
         }
 
         if (string.IsNullOrEmpty(request.RedirectUri) || !client.RedirectUris.Any(registered => OAuthRedirects.Matches(registered, request.RedirectUri)))
@@ -65,7 +68,23 @@ public static class OAuthRequests
             return (null, new OAuthProblem("invalid_scope", "The request asks for access this app doesn't have."));
         }
 
-        return (new ValidAuthorization(client, request.RedirectUri, request.CodeChallenge, scope, request.State), null);
+        var host = OAuthClientIds.IsDocument(request.ClientId) ? new Uri(request.ClientId!).Authority : null;
+        return (new ValidAuthorization(client, host, request.RedirectUri, request.CodeChallenge, scope, request.State), null);
+    }
+
+    // The client behind a client_id: the one described at that address, or one that registered.
+    private static async Task<(OAuthClient? Client, OAuthProblem? Problem)> FindClientAsync(
+        string? clientId, IOAuthStore store, ClientMetadataDocuments documents, string resource, CancellationToken cancellationToken)
+    {
+        // Never this app's own address.
+        if (OAuthClientIds.IsDocument(clientId) && !string.Equals(new Uri(clientId!).Authority, new Uri(resource).Authority, StringComparison.OrdinalIgnoreCase))
+        {
+            return await documents.FindAsync(clientId!, cancellationToken);
+        }
+
+        return Guid.TryParse(clientId, out var id) && await store.FindClientAsync(id, cancellationToken) is { } client
+            ? (client, null)
+            : (null, new OAuthProblem("invalid_request", "This app isn't registered."));
     }
 }
 
@@ -108,7 +127,7 @@ public static class OAuthRedirects
             && a.Host == b.Host && a.PathAndQuery == b.PathAndQuery;
     }
 
-    private static bool IsLoopback(Uri uri) => uri.Host is "localhost" or "127.0.0.1" or "[::1]";
+    public static bool IsLoopback(Uri uri) => uri.Host is "localhost" or "127.0.0.1" or "[::1]";
 }
 
 public record RegisterClientRequest(
@@ -148,4 +167,5 @@ public record AuthorizationServerMetadata(
     [property: JsonPropertyName("grant_types_supported")] string[] GrantTypesSupported,
     [property: JsonPropertyName("code_challenge_methods_supported")] string[] CodeChallengeMethodsSupported,
     [property: JsonPropertyName("token_endpoint_auth_methods_supported")] string[] TokenEndpointAuthMethodsSupported,
-    [property: JsonPropertyName("authorization_response_iss_parameter_supported")] bool IssParameterSupported);
+    [property: JsonPropertyName("authorization_response_iss_parameter_supported")] bool IssParameterSupported,
+    [property: JsonPropertyName("client_id_metadata_document_supported")] bool ClientIdMetadataDocumentSupported);

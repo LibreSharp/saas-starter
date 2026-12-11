@@ -81,18 +81,7 @@ public class AppFixture : IAsyncLifetime
                 .ConfigurePrimaryHttpMessageHandler(PwnedPasswords.CreateHandler));
 #endif
 #if (Saas)
-            // Few enough pending invitations to reach the limit in a test (OrganisationTests).
-            builder.UseSetting("Organisations:MaxPendingInvitations", "3");
-
-            // A fake payment provider instead of Stripe (PaymentTests).
-            builder.ConfigureServices(services => services.AddSingleton<ApiHost.Billing.Payments.IPaymentProvider>(Payments));
-
-            // A source of incoming webhooks, with a made-up signing secret (WebhookTests).
-            builder.UseSetting("Webhooks:Incoming:Secrets:example", IncomingWebhookSecret);
-
-            // A fake receiver instead of the internet for outgoing webhooks (WebhookTests).
-            builder.ConfigureServices(services => services.AddHttpClient(ApiHost.Integrations.Webhooks.WebhookSender.ClientName)
-                .ConfigurePrimaryHttpMessageHandler(Webhooks.CreateHandler));
+            UseSaasFakes(builder);
 #endif
 #if (IsMarten)
             builder.UseSetting("ConnectionStrings:Marten", _postgres.GetConnectionString());
@@ -103,9 +92,32 @@ public class AppFixture : IAsyncLifetime
     }
 
 #if (Saas)
+    // Outside services and limits that only apps with organisations have.
+    private void UseSaasFakes(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder)
+    {
+        // Few enough pending invitations to reach the limit in a test (OrganisationTests).
+        builder.UseSetting("Organisations:MaxPendingInvitations", "3");
+
+        // A fake payment provider instead of Stripe (PaymentTests).
+        builder.ConfigureServices(services => services.AddSingleton<ApiHost.Billing.Payments.IPaymentProvider>(Payments));
+
+        // A source of incoming webhooks, with a made-up signing secret (WebhookTests).
+        builder.UseSetting("Webhooks:Incoming:Secrets:example", IncomingWebhookSecret);
+
+        // A fake receiver instead of the internet for outgoing webhooks (WebhookTests).
+        builder.ConfigureServices(services => services.AddHttpClient(ApiHost.Integrations.Webhooks.WebhookSender.ClientName)
+            .ConfigurePrimaryHttpMessageHandler(Webhooks.CreateHandler));
+
+        // And for the descriptions AI assistants publish about themselves (OAuthTests).
+        builder.ConfigureServices(services => services.AddHttpClient(ApiHost.Integrations.OAuth.ClientMetadataDocuments.ClientName)
+            .ConfigurePrimaryHttpMessageHandler(ClientDocuments.CreateHandler));
+    }
+
     public FakePaymentProvider Payments { get; } = new();
 
     public FakeWebhookReceiver Webhooks { get; } = new();
+
+    public FakeClientDocuments ClientDocuments { get; } = new();
 
     public const string IncomingWebhookSecret = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
 

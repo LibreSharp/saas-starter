@@ -154,6 +154,8 @@
   "Upload a PNG, JPEG or WebP picture.": "请上传 PNG、JPEG 或 WebP 图片。",
   "My organisation": "我的组织",
   "This app isn't registered.": "此应用尚未注册。",
+  "This app's description couldn't be fetched. Try again later.": "无法获取该应用的说明，请稍后再试。",
+  "This app's description can't be used.": "该应用的说明无法使用。",
   "The address to return to isn't one this app registered.": "返回地址不是此应用注册的地址。",
   "Only the authorization code is supported.": "仅支持授权码。",
   "The request has no PKCE code challenge (S256).": "请求缺少 PKCE 代码质询 (S256)。",

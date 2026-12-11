@@ -154,6 +154,8 @@
   "Upload a PNG, JPEG or WebP picture.": "อัปโหลดรูปภาพ PNG, JPEG หรือ WebP",
   "My organisation": "องค์กรของฉัน",
   "This app isn't registered.": "แอปนี้ยังไม่ได้ลงทะเบียน",
+  "This app's description couldn't be fetched. Try again later.": "ดึงคำอธิบายของแอปนี้ไม่ได้ โปรดลองอีกครั้งภายหลัง",
+  "This app's description can't be used.": "ใช้คำอธิบายของแอปนี้ไม่ได้",
   "The address to return to isn't one this app registered.": "ที่อยู่ที่จะส่งกลับไม่ใช่ที่อยู่ที่แอปนี้ลงทะเบียนไว้",
   "Only the authorization code is supported.": "รองรับเฉพาะรหัสการอนุญาตเท่านั้น",
   "The request has no PKCE code challenge (S256).": "คำขอไม่มี PKCE code challenge (S256)",

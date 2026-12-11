@@ -109,11 +109,6 @@ without being rewritten. No new features; fixes, and the one design change below
       message names, the folders and types the docs tell apps to use, database migrations); and
       that a breaking change comes in a major version, or a minor one with an upgrade guide and
       the old way kept working for one version where that's possible.
-- [ ] **Housekeeping:** the `LibreSharp.` package ID prefix reserved on nuget.org, and
-      `dotnet new search saas-starter` finding the template.
-      Search: done, checked 10 December 2026 with a clean `DOTNET_CLI_HOME` (on a machine that
-      already has the package installed it reports no match). Prefix: not reserved yet; apply by
-      email to account@nuget.org, and tick this when nuget.org shows the package as verified.
 
 Not for 1.0: a native mobile app (see "Decisions"), and the building blocks under "Wanted by
 apps". They don't change what apps already have, so they can come in 1.x as real apps need them.

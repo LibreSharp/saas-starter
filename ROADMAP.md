@@ -59,25 +59,16 @@ The road to 1.0. The big, breaking changes ship in 0.x releases first, each with
 guide, so any problems they cause can still be fixed with another 0.x release. 1.0 then changes
 almost nothing: it's the promise, made once those releases have shown that the upgrade path works.
 
-### v0.14.0: the MCP server, second part
+### The MCP server, tried for real
 
-What v0.12.0 and v0.13.0 left open. The endpoint's shape is a promise to every client that
-connects, so these are settled before 1.0.
+Left open by v0.14.0. The endpoint's shape is a promise to every client that connects, so these
+are done before 1.0.
 
-- [x] **Tools, resources and prompts for an app's own features:** a how-to
-      (`docs.app/how-to/add-mcp-tools.md`, built and tested in CI with the tutorial), `McpSessions`
-      and `McpRules` so a tool does what the endpoint does, a Todo resource and a prompt, and tools
-      that change things refused to read-only credentials without each tool asking.
 - [ ] **A real app's tools** as the test: its own MCP tools, written on the template as an app
-      would, so that whatever the template is missing shows up before 1.0. For example search,
-      read, add and tag its records, and a daily summary.
-      The how-to's Contacts tools and a read through Hairy Notes' card endpoints turned up the
-      missing session and outbox helper, role checks and test client, now added; an app's own
-      tools in real use are still to come.
-- [x] **What counts as the contract:** written in `versioning.md`, and `McpContractTests` fails
-      when a path, scope, name, argument or result changes.
-- [x] **Client ID Metadata Documents,** beside dynamic client registration, fetched only from
-      public addresses.
+      would, so that whatever the template is missing shows up. For example search, read, add and
+      tag its records, and a daily summary. The how-to's Contacts tools and a read through Hairy
+      Notes' card endpoints turned up the missing session and outbox helper, role checks and test
+      client, added in v0.14.0; an app's own tools in real use are still to come.
 - [ ] **A try with a real assistant** (Claude's custom connector, ChatGPT) against a deployed
       app, which can't be done from the tests.
 
@@ -348,6 +339,7 @@ and why; versions before v0.4.0 are only described here.
 
 | Version | Released | What it added |
 |---|---|---|
+| [v0.14.0](docs/releases/v0.14.0.md) | 11 December 2026 | MCP tools for an app's own features, a resource and a prompt, Client ID Metadata Documents, a test of the MCP contract |
 | [v0.13.1](docs/releases/v0.13.1.md) | 11 December 2026 | Fixes from a code review and the rest of the security review's findings (sessions, API keys, external sign-in, uploads, webhooks, billing); `Accounts:RequireTwoFactor`, a rate limit per user; PostgreSQL 19 |
 | [v0.13.0](docs/releases/v0.13.0.md) | 10 December 2026 | A log of MCP tool calls; Wolverine's shorter handler style |
 | [v0.12.0](docs/releases/v0.12.0.md) | 10 December 2026 | AI assistants sign in to `/mcp` (OAuth 2.1); switches to turn integrations off |

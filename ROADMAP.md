@@ -72,14 +72,6 @@ are done before 1.0.
 - [ ] **A try with a real assistant** (Claude's custom connector, ChatGPT) against a deployed
       app, which can't be done from the tests.
 
-### v0.15.0: the Critter Stack's next majors
-
-- [ ] **WolverineFx 7 and Marten 10** (see "Upgrades to track") once they're released. No firm
-      date; release candidates as of 8 December (Wolverine 7.0.0-rc.9,
-      Marten 10.0.0-rc.6). Handlers
-      already have separate chains, and query values that don't parse already answer 400 (both
-      Wolverine 7's defaults).
-
 ### v1.0.0: stable
 
 A promise rather than a feature: an app built on the template can keep taking new versions
@@ -339,6 +331,7 @@ and why; versions before v0.4.0 are only described here.
 
 | Version | Released | What it added |
 |---|---|---|
+| [v0.15.0](docs/releases/v0.15.0.md) | 13 December 2026 | WolverineFx 7 and Marten 10, on their new defaults |
 | [v0.14.0](docs/releases/v0.14.0.md) | 11 December 2026 | MCP tools for an app's own features, a resource and a prompt, Client ID Metadata Documents, a test of the MCP contract |
 | [v0.13.1](docs/releases/v0.13.1.md) | 11 December 2026 | Fixes from a code review and the rest of the security review's findings (sessions, API keys, external sign-in, uploads, webhooks, billing); `Accounts:RequireTwoFactor`, a rate limit per user; PostgreSQL 19 |
 | [v0.13.0](docs/releases/v0.13.0.md) | 10 December 2026 | A log of MCP tool calls; Wolverine's shorter handler style |
@@ -360,9 +353,6 @@ and why; versions before v0.4.0 are only described here.
 
 ## Upgrades to track
 
-- WolverineFx 7 and Marten 10 once stable (both are release candidates as of November 2026).
-  Wolverine 7 removes the combined handler chains and rejects query values that don't parse; the
-  app already uses separate chains and rejects them (v0.10.0), so those parts are done.
 - Node.js 28 in CI when it becomes the LTS (October 2027).
 - Mermaid 12 for the docs site's diagrams (11 as of November 2026).
 - TypeScript 7: the client builds with it, but `npm run gen:api` doesn't, because

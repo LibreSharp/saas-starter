@@ -25,7 +25,9 @@ public static class OpenTelemetrySetup
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddRuntimeInstrumentation()
-                .AddMeter("Wolverine:*", "Marten", "Npgsql"))
+                // Wolverine's meter is "Wolverine" (since Wolverine 7; it was "Wolverine:{service}"),
+                // with dotted names such as wolverine.messages.succeeded.
+                .AddMeter("Wolverine", "Marten", "Npgsql"))
             .WithLogging();
 
         if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))

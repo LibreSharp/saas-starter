@@ -361,7 +361,7 @@ The back office (`/admin`, Admin role only) has these sections:
   (`Features/Admin/IAuditLog.cs`). Record new admin actions with `IAuditLog.RecordAsync`.
 - **Failed messages:** background work that failed every attempt and waits in Wolverine's
   dead-letter queue, such as an email the SMTP server refused. Fix the cause, then replay the
-  message (it runs again) or discard it.
+  message (it runs again) or discard it. They're kept for 10 days.
 
 - The first admins come from configuration: see [Make someone an admin](how-to/make-an-admin.md).
 - `Accounts:AllowRegistration=false` makes accounts invitation-only.

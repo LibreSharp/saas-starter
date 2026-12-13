@@ -80,9 +80,8 @@ flowchart LR
   another service, can happen again if the app stops at the wrong moment. Check the state first,
   as `TodoReminderDueHandler` skips a Todo that was completed in the meantime.
 - **One message, several handlers.** When more than one feature handles a message (such as
-  `AccountDeleted`), each handler gets its own queue, transaction and retries
-  (`MultipleHandlerBehavior.Separated` in `Program.cs`): one feature's failure doesn't undo or
-  hold up another's. With Marten, a handler's session saves once, at the end, recording the
+  `AccountDeleted`), each handler gets its own queue, transaction and retries (always, since
+  Wolverine 7): one feature's failure doesn't undo or hold up another's. With Marten, a handler's session saves once, at the end, recording the
   message as handled; a handler that must save more than once (through a store that saves after
   each change) uses a scope of its own, like `LeaveOrganisationsOfDeletedAccountHandler`.
 - **Retries.** A handler that depends on something that can be briefly unavailable says how to
@@ -90,11 +89,13 @@ flowchart LR
   increasing delays when the file store fails.
 <!--#if (Identity) -->
 - **Dead letters.** A message that keeps failing is moved to the `wolverine_dead_letters` table,
-  with the exception, and kept there. Admins see them on the back office's **Failed messages**
+  with the exception, and kept for 10 days. Admins see them on the back office's **Failed messages**
   page, and replay them once the cause is fixed, or discard them ([Accounts](accounts.md#roles-and-the-back-office)).
+  Keep them longer with `opts.Durability.DeadLetterQueueExpiration` in `Program.cs`.
 <!--#else -->
 - **Dead letters.** A message that keeps failing is moved to the `wolverine_dead_letters` table,
-  with the exception, and kept there until it's replayed or deleted.
+  with the exception, and kept for 10 days, or until it's replayed or deleted. Keep them longer
+  with `opts.Durability.DeadLetterQueueExpiration` in `Program.cs`.
 <!--#endif -->
 - **Scheduled messages** are stored the same way, and are sent when they're due, even across
   restarts.

@@ -83,7 +83,7 @@ public static ValueTask Handle(ProjectDeleted message, IMessageContext context)
 <!--#endif -->
 
 Don't call `IFileStorage` in that handler. Each handler of a message runs on its own (its own
-transaction and retries; `MultipleHandlerBehavior.Separated` in `Program.cs`), but a storage outage
+transaction and retries, since Wolverine 7), but a storage outage
 there would still fail and repeat that feature's data clean-up with it. `DeleteStoredFiles` is
 sent only once the data is deleted, and retried on its own (after 1 minute, 10 minutes, 1 hour and
 6 hours) until the store answers.

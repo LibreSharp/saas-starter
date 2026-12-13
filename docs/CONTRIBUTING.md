@@ -111,8 +111,8 @@ The EF Core option has two migration folders, chosen by `Identity`:
 
 ## Things that have bitten us
 
-- **Each handler of a message has its own chain** (`MultipleHandlerBehavior.Separated`, since
-  v0.10.0; Wolverine 6 combined them by default, and Wolverine 7 drops that). The handlers of
+- **Each handler of a message has its own chain** (since v0.10.0, and always in Wolverine 7;
+  Wolverine 6 combined them by default). The handlers of
   `AccountDeleted` and `OrganisationDeleted` commit, fail and retry separately. With Marten, a
   handler's session records the message as handled when it saves, so it can save only once: a
   handler that saves several times (as `LeaveOrganisationsOfDeletedAccountHandler` does, through

@@ -81,7 +81,7 @@ Reviewed for v0.10.0 (November 2026), and updated for v0.14.0 (December 2026), a
 <!--#else -->
 | 2.1.3 | Document business limits, per user and overall | Met | Upload sizes and counts are documented with their settings ([file storage](file-storage.md)). |
 <!--#endif -->
-| 2.2.1 | Validate all input against expectations | Met | Every request has a validator or typed binding; a query value that doesn't parse answers 400 (`RejectUnparseableQueryValues`). |
+| 2.2.1 | Validate all input against expectations | Met | Every request has a validator or typed binding; a query value or header that doesn't parse, or a missing body, answers 400 (Wolverine 7's defaults). |
 | 2.2.2 | Validate on the server, not only the client | Met | The API validates everything; the client's checks are only for convenience. |
 | 2.2.3 | Combinations of related fields are reasonable | Met | Validators check related fields together where they exist (for example a due date with a reminder). |
 <!--#if (Identity) -->

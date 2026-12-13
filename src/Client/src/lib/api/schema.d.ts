@@ -13,11 +13,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_webhooks_incoming_source
-         * @description POST_api_webhooks_incoming_source
-         */
-        post: operations["POST_api_webhooks_incoming_source"];
+        post: operations["IncomingWebhookEndpoint_Post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -33,11 +29,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_todos_id_complete
-         * @description POST_api_todos_id_complete
-         */
-        post: operations["POST_api_todos_id_complete"];
+        post: operations["CompleteTodoEndpoint_Post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -51,17 +43,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_todos
-         * @description GET_api_todos
-         */
-        get: operations["GET_api_todos"];
+        get: operations["GetTodosEndpoint_Get"];
         put?: never;
-        /**
-         * POST_api_todos
-         * @description POST_api_todos
-         */
-        post: operations["POST_api_todos"];
+        post: operations["CreateTodoEndpoint_Post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -77,11 +61,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_todos_id_remind
-         * @description POST_api_todos_id_remind
-         */
-        post: operations["POST_api_todos_id_remind"];
+        post: operations["RemindTodoEndpoint_Post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -97,11 +77,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_todos_id_attachments_uploads
-         * @description POST_api_todos_id_attachments_uploads
-         */
-        post: operations["POST_api_todos_id_attachments_uploads"];
+        post: operations["StartUpload"];
         delete?: never;
         options?: never;
         head?: never;
@@ -117,11 +93,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_todos_id_attachments
-         * @description POST_api_todos_id_attachments
-         */
-        post: operations["POST_api_todos_id_attachments"];
+        post: operations["FinishUpload"];
         delete?: never;
         options?: never;
         head?: never;
@@ -135,18 +107,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_todos_id_attachments_attachmentId
-         * @description GET_api_todos_id_attachments_attachmentId
-         */
-        get: operations["GET_api_todos_id_attachments_attachmentId"];
+        get: operations["Download"];
         put?: never;
         post?: never;
-        /**
-         * DELETE_api_todos_id_attachments_attachmentId
-         * @description DELETE_api_todos_id_attachments_attachmentId
-         */
-        delete: operations["DELETE_api_todos_id_attachments_attachmentId"];
+        delete: operations["TodoAttachmentEndpoints_Remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -159,22 +123,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_organisation
-         * @description GET_api_organisation
-         */
-        get: operations["GET_api_organisation"];
-        /**
-         * PUT_api_organisation
-         * @description PUT_api_organisation
-         */
-        put: operations["PUT_api_organisation"];
+        get: operations["CurrentOrganisationEndpoints_Get"];
+        put: operations["CurrentOrganisationEndpoints_Rename"];
         post?: never;
-        /**
-         * DELETE_api_organisation
-         * @description DELETE_api_organisation
-         */
-        delete: operations["DELETE_api_organisation"];
+        delete: operations["CurrentOrganisationEndpoints_Delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -187,11 +139,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_organisation_members
-         * @description GET_api_organisation_members
-         */
-        get: operations["GET_api_organisation_members"];
+        get: operations["Members"];
         put?: never;
         post?: never;
         delete?: never;
@@ -208,11 +156,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_organisation_members_userId_role
-         * @description PUT_api_organisation_members_userId_role
-         */
-        put: operations["PUT_api_organisation_members_userId_role"];
+        put: operations["ChangeRole"];
         post?: never;
         delete?: never;
         options?: never;
@@ -230,11 +174,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /**
-         * DELETE_api_organisation_members_userId
-         * @description DELETE_api_organisation_members_userId
-         */
-        delete: operations["DELETE_api_organisation_members_userId"];
+        delete: operations["CurrentOrganisationEndpoints_Remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -248,11 +188,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_organisation_two_factor
-         * @description PUT_api_organisation_two_factor
-         */
-        put: operations["PUT_api_organisation_two_factor"];
+        put: operations["RequireTwoFactor"];
         post?: never;
         delete?: never;
         options?: never;
@@ -268,11 +204,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_organisation_ai_assistants
-         * @description PUT_api_organisation_ai_assistants
-         */
-        put: operations["PUT_api_organisation_ai_assistants"];
+        put: operations["AllowAiAssistants"];
         post?: never;
         delete?: never;
         options?: never;
@@ -287,11 +219,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_organisation_export
-         * @description GET_api_organisation_export
-         */
-        get: operations["GET_api_organisation_export"];
+        get: operations["ExportOrganisationEndpoint_Get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -307,17 +235,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_organisation_invitations
-         * @description GET_api_organisation_invitations
-         */
-        get: operations["GET_api_organisation_invitations"];
+        get: operations["InvitationEndpoints_List"];
         put?: never;
-        /**
-         * POST_api_organisation_invitations
-         * @description POST_api_organisation_invitations
-         */
-        post: operations["POST_api_organisation_invitations"];
+        post: operations["InvitationEndpoints_Invite"];
         delete?: never;
         options?: never;
         head?: never;
@@ -334,11 +254,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /**
-         * DELETE_api_organisation_invitations_id
-         * @description DELETE_api_organisation_invitations_id
-         */
-        delete: operations["DELETE_api_organisation_invitations_id"];
+        delete: operations["InvitationEndpoints_Revoke"];
         options?: never;
         head?: never;
         patch?: never;
@@ -353,11 +269,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_join_details
-         * @description POST_api_join_details
-         */
-        post: operations["POST_api_join_details"];
+        post: operations["Details"];
         delete?: never;
         options?: never;
         head?: never;
@@ -373,11 +285,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_join
-         * @description POST_api_join
-         */
-        post: operations["POST_api_join"];
+        post: operations["Accept"];
         delete?: never;
         options?: never;
         head?: never;
@@ -393,11 +301,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_join_register
-         * @description POST_api_join_register
-         */
-        post: operations["POST_api_join_register"];
+        post: operations["JoinOrganisationEndpoints_Register"];
         delete?: never;
         options?: never;
         head?: never;
@@ -412,17 +316,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_organisation_logo
-         * @description PUT_api_organisation_logo
-         */
-        put: operations["PUT_api_organisation_logo"];
+        put: operations["OrganisationLogoEndpoints_Put"];
         post?: never;
-        /**
-         * DELETE_api_organisation_logo
-         * @description DELETE_api_organisation_logo
-         */
-        delete: operations["DELETE_api_organisation_logo"];
+        delete: operations["OrganisationLogoEndpoints_Delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -435,17 +331,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_organisations
-         * @description GET_api_organisations
-         */
-        get: operations["GET_api_organisations"];
+        get: operations["OrganisationsEndpoints_Get"];
         put?: never;
-        /**
-         * POST_api_organisations
-         * @description POST_api_organisations
-         */
-        post: operations["POST_api_organisations"];
+        post: operations["OrganisationsEndpoints_Post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -461,11 +349,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_organisations_switch
-         * @description POST_api_organisations_switch
-         */
-        post: operations["POST_api_organisations_switch"];
+        post: operations["Switch"];
         delete?: never;
         options?: never;
         head?: never;
@@ -479,11 +363,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_notifications
-         * @description GET_api_notifications
-         */
-        get: operations["GET_api_notifications"];
+        get: operations["NotificationEndpoints_List"];
         put?: never;
         post?: never;
         delete?: never;
@@ -501,11 +381,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_notifications_id_read
-         * @description POST_api_notifications_id_read
-         */
-        post: operations["POST_api_notifications_id_read"];
+        post: operations["MarkRead"];
         delete?: never;
         options?: never;
         head?: never;
@@ -521,11 +397,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_notifications_read_all
-         * @description POST_api_notifications_read_all
-         */
-        post: operations["POST_api_notifications_read_all"];
+        post: operations["MarkAllRead"];
         delete?: never;
         options?: never;
         head?: never;
@@ -539,16 +411,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_account_email_preferences
-         * @description GET_api_account_email_preferences
-         */
-        get: operations["GET_api_account_email_preferences"];
-        /**
-         * PUT_api_account_email_preferences
-         * @description PUT_api_account_email_preferences
-         */
-        put: operations["PUT_api_account_email_preferences"];
+        get: operations["Preferences"];
+        put: operations["UpdatePreferences"];
         post?: never;
         delete?: never;
         options?: never;
@@ -565,11 +429,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_notifications_unsubscribe
-         * @description POST_api_notifications_unsubscribe
-         */
-        post: operations["POST_api_notifications_unsubscribe"];
+        post: operations["Unsubscribe"];
         delete?: never;
         options?: never;
         head?: never;
@@ -583,11 +443,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_legal_options
-         * @description GET_api_legal_options
-         */
-        get: operations["GET_api_legal_options"];
+        get: operations["LegalOptionsEndpoint_Get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -603,17 +459,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_organisation_api_keys
-         * @description GET_api_organisation_api_keys
-         */
-        get: operations["GET_api_organisation_api_keys"];
+        get: operations["ApiKeyEndpoints_List"];
         put?: never;
-        /**
-         * POST_api_organisation_api_keys
-         * @description POST_api_organisation_api_keys
-         */
-        post: operations["POST_api_organisation_api_keys"];
+        post: operations["ApiKeyEndpoints_Create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -629,11 +477,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_organisation_api_keys_id_rotate
-         * @description POST_api_organisation_api_keys_id_rotate
-         */
-        post: operations["POST_api_organisation_api_keys_id_rotate"];
+        post: operations["Rotate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -650,11 +494,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /**
-         * DELETE_api_organisation_api_keys_id
-         * @description DELETE_api_organisation_api_keys_id
-         */
-        delete: operations["DELETE_api_organisation_api_keys_id"];
+        delete: operations["ApiKeyEndpoints_Revoke"];
         options?: never;
         head?: never;
         patch?: never;
@@ -667,11 +507,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_organisation_ai_activity
-         * @description GET_api_organisation_ai_activity
-         */
-        get: operations["GET_api_organisation_ai_activity"];
+        get: operations["McpToolCallEndpoints_List"];
         put?: never;
         post?: never;
         delete?: never;
@@ -687,11 +523,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_well_known_oauth_authorization_server
-         * @description GET_well_known_oauth_authorization_server
-         */
-        get: operations["GET_well_known_oauth_authorization_server"];
+        get: operations["Metadata"];
         put?: never;
         post?: never;
         delete?: never;
@@ -709,11 +541,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_connect_register
-         * @description POST_connect_register
-         */
-        post: operations["POST_connect_register"];
+        post: operations["OAuthEndpoints_Register"];
         delete?: never;
         options?: never;
         head?: never;
@@ -729,11 +557,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_oauth_authorization_request
-         * @description POST_api_oauth_authorization_request
-         */
-        post: operations["POST_api_oauth_authorization_request"];
+        post: operations["Prompt"];
         delete?: never;
         options?: never;
         head?: never;
@@ -749,11 +573,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_oauth_authorize
-         * @description POST_api_oauth_authorize
-         */
-        post: operations["POST_api_oauth_authorize"];
+        post: operations["Authorize"];
         delete?: never;
         options?: never;
         head?: never;
@@ -769,11 +589,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_connect_token
-         * @description POST_connect_token
-         */
-        post: operations["POST_connect_token"];
+        post: operations["Token"];
         delete?: never;
         options?: never;
         head?: never;
@@ -789,11 +605,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_connect_revoke
-         * @description POST_connect_revoke
-         */
-        post: operations["POST_connect_revoke"];
+        post: operations["OAuthEndpoints_Revoke"];
         delete?: never;
         options?: never;
         head?: never;
@@ -807,11 +619,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_oauth_connections
-         * @description GET_api_oauth_connections
-         */
-        get: operations["GET_api_oauth_connections"];
+        get: operations["Connections"];
         put?: never;
         post?: never;
         delete?: never;
@@ -830,11 +638,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /**
-         * DELETE_api_oauth_connections_id
-         * @description DELETE_api_oauth_connections_id
-         */
-        delete: operations["DELETE_api_oauth_connections_id"];
+        delete: operations["Disconnect"];
         options?: never;
         head?: never;
         patch?: never;
@@ -847,11 +651,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_organisation_secrets
-         * @description GET_api_organisation_secrets
-         */
-        get: operations["GET_api_organisation_secrets"];
+        get: operations["SecretEndpoints_List"];
         put?: never;
         post?: never;
         delete?: never;
@@ -868,17 +668,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_organisation_secrets_name
-         * @description PUT_api_organisation_secrets_name
-         */
-        put: operations["PUT_api_organisation_secrets_name"];
+        put: operations["SecretEndpoints_Set"];
         post?: never;
-        /**
-         * DELETE_api_organisation_secrets_name
-         * @description DELETE_api_organisation_secrets_name
-         */
-        delete: operations["DELETE_api_organisation_secrets_name"];
+        delete: operations["SecretEndpoints_Delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -891,11 +683,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_organisation_webhooks_events
-         * @description GET_api_organisation_webhooks_events
-         */
-        get: operations["GET_api_organisation_webhooks_events"];
+        get: operations["EventTypes"];
         put?: never;
         post?: never;
         delete?: never;
@@ -911,17 +699,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_organisation_webhooks
-         * @description GET_api_organisation_webhooks
-         */
-        get: operations["GET_api_organisation_webhooks"];
+        get: operations["WebhookEndpoints_List"];
         put?: never;
-        /**
-         * POST_api_organisation_webhooks
-         * @description POST_api_organisation_webhooks
-         */
-        post: operations["POST_api_organisation_webhooks"];
+        post: operations["WebhookEndpoints_Create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -936,17 +716,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_organisation_webhooks_id
-         * @description PUT_api_organisation_webhooks_id
-         */
-        put: operations["PUT_api_organisation_webhooks_id"];
+        put: operations["Update"];
         post?: never;
-        /**
-         * DELETE_api_organisation_webhooks_id
-         * @description DELETE_api_organisation_webhooks_id
-         */
-        delete: operations["DELETE_api_organisation_webhooks_id"];
+        delete: operations["WebhookEndpoints_Delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -959,11 +731,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_organisation_webhooks_id_secret
-         * @description GET_api_organisation_webhooks_id_secret
-         */
-        get: operations["GET_api_organisation_webhooks_id_secret"];
+        get: operations["Secret"];
         put?: never;
         post?: never;
         delete?: never;
@@ -979,11 +747,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_organisation_webhooks_id_deliveries
-         * @description GET_api_organisation_webhooks_id_deliveries
-         */
-        get: operations["GET_api_organisation_webhooks_id_deliveries"];
+        get: operations["Deliveries"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1001,11 +765,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_organisation_webhooks_id_test
-         * @description POST_api_organisation_webhooks_id_test
-         */
-        post: operations["POST_api_organisation_webhooks_id_test"];
+        post: operations["Test"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1021,11 +781,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_organisation_webhooks_deliveries_deliveryId_resend
-         * @description POST_api_organisation_webhooks_deliveries_deliveryId_resend
-         */
-        post: operations["POST_api_organisation_webhooks_deliveries_deliveryId_resend"];
+        post: operations["WebhookEndpoints_Resend"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1039,11 +795,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_consent_options
-         * @description GET_api_consent_options
-         */
-        get: operations["GET_api_consent_options"];
+        get: operations["ConsentOptionsEndpoint_Get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1059,11 +811,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_billing
-         * @description GET_api_billing
-         */
-        get: operations["GET_api_billing"];
+        get: operations["BillingEndpoints_Get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1079,11 +827,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_billing_plans
-         * @description GET_api_billing_plans
-         */
-        get: operations["GET_api_billing_plans"];
+        get: operations["Plans"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1101,11 +845,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_billing_checkout
-         * @description POST_api_billing_checkout
-         */
-        post: operations["POST_api_billing_checkout"];
+        post: operations["Checkout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1121,11 +861,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_billing_portal
-         * @description POST_api_billing_portal
-         */
-        post: operations["POST_api_billing_portal"];
+        post: operations["Portal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1141,11 +877,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_billing_webhooks_provider
-         * @description POST_api_billing_webhooks_provider
-         */
-        post: operations["POST_api_billing_webhooks_provider"];
+        post: operations["Webhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1161,11 +893,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_auth_accept_invitation
-         * @description POST_api_auth_accept_invitation
-         */
-        post: operations["POST_api_auth_accept_invitation"];
+        post: operations["AcceptInvitationEndpoint_Post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1179,11 +907,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_auth_options
-         * @description GET_api_auth_options
-         */
-        get: operations["GET_api_auth_options"];
+        get: operations["AuthOptionsEndpoint_Get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1201,11 +925,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_auth_confirm_email
-         * @description POST_api_auth_confirm_email
-         */
-        post: operations["POST_api_auth_confirm_email"];
+        post: operations["ConfirmEmailEndpoint_Post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1221,11 +941,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_auth_resend_confirmation
-         * @description POST_api_auth_resend_confirmation
-         */
-        post: operations["POST_api_auth_resend_confirmation"];
+        post: operations["ConfirmEmailEndpoint_Resend"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1239,11 +955,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_auth_external_provider
-         * @description GET_api_auth_external_provider
-         */
-        get: operations["GET_api_auth_external_provider"];
+        get: operations["Start"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1259,11 +971,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_auth_external_callback
-         * @description GET_api_auth_external_callback
-         */
-        get: operations["GET_api_auth_external_callback"];
+        get: operations["Callback"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1281,11 +989,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_auth_forgot_password
-         * @description POST_api_auth_forgot_password
-         */
-        post: operations["POST_api_auth_forgot_password"];
+        post: operations["ForgotPasswordEndpoint_Post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1301,11 +1005,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_auth_login
-         * @description POST_api_auth_login
-         */
-        post: operations["POST_api_auth_login"];
+        post: operations["LoginEndpoint_Post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1321,11 +1021,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_auth_logout
-         * @description POST_api_auth_logout
-         */
-        post: operations["POST_api_auth_logout"];
+        post: operations["LogoutEndpoint_Post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1341,11 +1037,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_auth_passkey_options
-         * @description POST_api_auth_passkey_options
-         */
-        post: operations["POST_api_auth_passkey_options"];
+        post: operations["PasskeyLoginEndpoints_Options"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1361,11 +1053,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_auth_passkey_login
-         * @description POST_api_auth_passkey_login
-         */
-        post: operations["POST_api_auth_passkey_login"];
+        post: operations["Login"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1381,11 +1069,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_auth_refresh
-         * @description POST_api_auth_refresh
-         */
-        post: operations["POST_api_auth_refresh"];
+        post: operations["RefreshEndpoint_Post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1401,11 +1085,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_auth_register
-         * @description POST_api_auth_register
-         */
-        post: operations["POST_api_auth_register"];
+        post: operations["RegisterEndpoint_Post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1421,11 +1101,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_auth_reset_password
-         * @description POST_api_auth_reset_password
-         */
-        post: operations["POST_api_auth_reset_password"];
+        post: operations["ResetPasswordEndpoint_Post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1441,11 +1117,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_auth_two_factor
-         * @description POST_api_auth_two_factor
-         */
-        post: operations["POST_api_auth_two_factor"];
+        post: operations["TwoFactorLoginEndpoint_Post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1459,11 +1131,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_admin_dashboard
-         * @description GET_api_admin_dashboard
-         */
-        get: operations["GET_api_admin_dashboard"];
+        get: operations["AdminDashboardEndpoint_Get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1479,11 +1147,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_admin_features
-         * @description GET_api_admin_features
-         */
-        get: operations["GET_api_admin_features"];
+        get: operations["AdminFeatureEndpoints_List"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1500,11 +1164,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_admin_features_feature
-         * @description PUT_api_admin_features_feature
-         */
-        put: operations["PUT_api_admin_features_feature"];
+        put: operations["AdminFeatureEndpoints_Set"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1519,11 +1179,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_admin_organisations
-         * @description GET_api_admin_organisations
-         */
-        get: operations["GET_api_admin_organisations"];
+        get: operations["AdminOrganisationEndpoints_List"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1539,18 +1195,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_admin_organisations_id
-         * @description GET_api_admin_organisations_id
-         */
-        get: operations["GET_api_admin_organisations_id"];
+        get: operations["AdminOrganisationEndpoints_Get"];
         put?: never;
         post?: never;
-        /**
-         * DELETE_api_admin_organisations_id
-         * @description DELETE_api_admin_organisations_id
-         */
-        delete: operations["DELETE_api_admin_organisations_id"];
+        delete: operations["AdminOrganisationEndpoints_Delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1565,11 +1213,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_admin_organisations_id_grant
-         * @description POST_api_admin_organisations_id_grant
-         */
-        post: operations["POST_api_admin_organisations_id_grant"];
+        post: operations["Grant"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1585,11 +1229,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_admin_organisations_id_suspend
-         * @description POST_api_admin_organisations_id_suspend
-         */
-        post: operations["POST_api_admin_organisations_id_suspend"];
+        post: operations["Suspend"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1605,11 +1245,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_admin_organisations_id_unsuspend
-         * @description POST_api_admin_organisations_id_unsuspend
-         */
-        post: operations["POST_api_admin_organisations_id_unsuspend"];
+        post: operations["Unsuspend"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1624,11 +1260,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_admin_organisations_id_notes
-         * @description PUT_api_admin_organisations_id_notes
-         */
-        put: operations["PUT_api_admin_organisations_id_notes"];
+        put: operations["Notes"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1643,11 +1275,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_admin_users_id_organisations
-         * @description GET_api_admin_users_id_organisations
-         */
-        get: operations["GET_api_admin_users_id_organisations"];
+        get: operations["OfUser"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1663,11 +1291,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_admin_failed_messages
-         * @description GET_api_admin_failed_messages
-         */
-        get: operations["GET_api_admin_failed_messages"];
+        get: operations["FailedMessageEndpoints_List"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1685,11 +1309,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_admin_failed_messages_replay
-         * @description POST_api_admin_failed_messages_replay
-         */
-        post: operations["POST_api_admin_failed_messages_replay"];
+        post: operations["Replay"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1705,11 +1325,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_admin_failed_messages_discard
-         * @description POST_api_admin_failed_messages_discard
-         */
-        post: operations["POST_api_admin_failed_messages_discard"];
+        post: operations["Discard"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1723,11 +1339,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_admin_audit
-         * @description GET_api_admin_audit
-         */
-        get: operations["GET_api_admin_audit"];
+        get: operations["AuditLogEndpoint_Get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1743,11 +1355,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_admin_users
-         * @description GET_api_admin_users
-         */
-        get: operations["GET_api_admin_users"];
+        get: operations["ListUsersEndpoint_Get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1765,11 +1373,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_admin_users_id_lock
-         * @description POST_api_admin_users_id_lock
-         */
-        post: operations["POST_api_admin_users_id_lock"];
+        post: operations["Lock"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1785,11 +1389,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_admin_users_id_unlock
-         * @description POST_api_admin_users_id_unlock
-         */
-        post: operations["POST_api_admin_users_id_unlock"];
+        post: operations["Unlock"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1804,11 +1404,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_admin_users_id_roles
-         * @description PUT_api_admin_users_id_roles
-         */
-        put: operations["PUT_api_admin_users_id_roles"];
+        put: operations["SetRoles"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1825,11 +1421,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_admin_invitations
-         * @description POST_api_admin_invitations
-         */
-        post: operations["POST_api_admin_invitations"];
+        post: operations["ManageUserEndpoints_Invite"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1845,11 +1437,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_admin_users_id_end_sessions
-         * @description POST_api_admin_users_id_end_sessions
-         */
-        post: operations["POST_api_admin_users_id_end_sessions"];
+        post: operations["EndSessions"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1865,11 +1453,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_admin_users_id_turn_off_two_factor
-         * @description POST_api_admin_users_id_turn_off_two_factor
-         */
-        post: operations["POST_api_admin_users_id_turn_off_two_factor"];
+        post: operations["TurnOffTwoFactor"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1885,11 +1469,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_admin_users_id_resend_confirmation
-         * @description POST_api_admin_users_id_resend_confirmation
-         */
-        post: operations["POST_api_admin_users_id_resend_confirmation"];
+        post: operations["ResendConfirmation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1905,11 +1485,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_account_password
-         * @description POST_api_account_password
-         */
-        post: operations["POST_api_account_password"];
+        post: operations["ChangePasswordEndpoint_Post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1925,11 +1501,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_auth_confirm_email_change
-         * @description POST_api_auth_confirm_email_change
-         */
-        post: operations["POST_api_auth_confirm_email_change"];
+        post: operations["ConfirmEmailChangeEndpoint_Post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1945,11 +1517,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_account_delete
-         * @description POST_api_account_delete
-         */
-        post: operations["POST_api_account_delete"];
+        post: operations["DeleteAccountEndpoint_Post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1963,11 +1531,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_account_export
-         * @description GET_api_account_export
-         */
-        get: operations["GET_api_account_export"];
+        get: operations["ExportDataEndpoint_Get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1983,11 +1547,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_account_external_logins
-         * @description GET_api_account_external_logins
-         */
-        get: operations["GET_api_account_external_logins"];
+        get: operations["LinkedLoginsEndpoints_List"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2005,11 +1565,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_account_external_logins_link_ticket
-         * @description POST_api_account_external_logins_link_ticket
-         */
-        post: operations["POST_api_account_external_logins_link_ticket"];
+        post: operations["LinkTicket"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2026,11 +1582,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /**
-         * DELETE_api_account_external_logins_provider
-         * @description DELETE_api_account_external_logins_provider
-         */
-        delete: operations["DELETE_api_account_external_logins_provider"];
+        delete: operations["LinkedLoginsEndpoints_Remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2043,11 +1595,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_auth_me
-         * @description GET_api_auth_me
-         */
-        get: operations["GET_api_auth_me"];
+        get: operations["MeEndpoint_Get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2065,11 +1613,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_account_passkeys_options
-         * @description POST_api_account_passkeys_options
-         */
-        post: operations["POST_api_account_passkeys_options"];
+        post: operations["PasskeyAccountEndpoints_Options"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2083,17 +1627,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_account_passkeys
-         * @description GET_api_account_passkeys
-         */
-        get: operations["GET_api_account_passkeys"];
+        get: operations["PasskeyAccountEndpoints_List"];
         put?: never;
-        /**
-         * POST_api_account_passkeys
-         * @description POST_api_account_passkeys
-         */
-        post: operations["POST_api_account_passkeys"];
+        post: operations["Add"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2108,17 +1644,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_account_passkeys_id
-         * @description PUT_api_account_passkeys_id
-         */
-        put: operations["PUT_api_account_passkeys_id"];
+        put: operations["PasskeyAccountEndpoints_Rename"];
         post?: never;
-        /**
-         * DELETE_api_account_passkeys_id
-         * @description DELETE_api_account_passkeys_id
-         */
-        delete: operations["DELETE_api_account_passkeys_id"];
+        delete: operations["PasskeyAccountEndpoints_Remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2132,17 +1660,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_account_picture
-         * @description PUT_api_account_picture
-         */
-        put: operations["PUT_api_account_picture"];
+        put: operations["PictureEndpoints_Put"];
         post?: never;
-        /**
-         * DELETE_api_account_picture
-         * @description DELETE_api_account_picture
-         */
-        delete: operations["DELETE_api_account_picture"];
+        delete: operations["PictureEndpoints_Delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2155,11 +1675,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_account_preferences
-         * @description GET_api_account_preferences
-         */
-        get: operations["GET_api_account_preferences"];
+        get: operations["PreferenceEndpoints_Get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2176,11 +1692,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_account_consent
-         * @description PUT_api_account_consent
-         */
-        put: operations["PUT_api_account_consent"];
+        put: operations["SaveConsent"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2196,11 +1708,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_account_theme
-         * @description PUT_api_account_theme
-         */
-        put: operations["PUT_api_account_theme"];
+        put: operations["SaveTheme"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2216,11 +1724,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_account_terms
-         * @description PUT_api_account_terms
-         */
-        put: operations["PUT_api_account_terms"];
+        put: operations["AcceptTerms"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2236,11 +1740,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_account_product_news
-         * @description PUT_api_account_product_news
-         */
-        put: operations["PUT_api_account_product_news"];
+        put: operations["SaveProductNews"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2256,11 +1756,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_account_language
-         * @description PUT_api_account_language
-         */
-        put: operations["PUT_api_account_language"];
+        put: operations["SaveLanguage"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2276,11 +1772,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_account_time_zone
-         * @description PUT_api_account_time_zone
-         */
-        put: operations["PUT_api_account_time_zone"];
+        put: operations["SaveTimeZone"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2295,11 +1787,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_account_sessions
-         * @description GET_api_account_sessions
-         */
-        get: operations["GET_api_account_sessions"];
+        get: operations["SessionEndpoints_List"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2317,11 +1805,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_account_sessions_id_sign_out
-         * @description POST_api_account_sessions_id_sign_out
-         */
-        post: operations["POST_api_account_sessions_id_sign_out"];
+        post: operations["SignOut"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2337,11 +1821,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_account_sessions_sign_out_others
-         * @description POST_api_account_sessions_sign_out_others
-         */
-        post: operations["POST_api_account_sessions_sign_out_others"];
+        post: operations["SignOutOthers"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2355,11 +1835,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * GET_api_account_two_factor
-         * @description GET_api_account_two_factor
-         */
-        get: operations["GET_api_account_two_factor"];
+        get: operations["TwoFactorEndpoints_Get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2377,11 +1853,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_account_two_factor_setup
-         * @description POST_api_account_two_factor_setup
-         */
-        post: operations["POST_api_account_two_factor_setup"];
+        post: operations["Setup"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2397,11 +1869,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_account_two_factor_enable
-         * @description POST_api_account_two_factor_enable
-         */
-        post: operations["POST_api_account_two_factor_enable"];
+        post: operations["Enable"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2417,11 +1885,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_account_two_factor_disable
-         * @description POST_api_account_two_factor_disable
-         */
-        post: operations["POST_api_account_two_factor_disable"];
+        post: operations["Disable"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2437,11 +1901,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * POST_api_account_two_factor_recovery_codes
-         * @description POST_api_account_two_factor_recovery_codes
-         */
-        post: operations["POST_api_account_two_factor_recovery_codes"];
+        post: operations["NewRecoveryCodes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2456,11 +1916,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * PUT_api_account_profile
-         * @description PUT_api_account_profile
-         */
-        put: operations["PUT_api_account_profile"];
+        put: operations["UpdateProfileEndpoint_Put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2707,6 +2163,7 @@ export interface components {
             code_challenge_methods_supported: string[];
             token_endpoint_auth_methods_supported: string[];
             authorization_response_iss_parameter_supported: boolean;
+            client_id_metadata_document_supported: boolean;
         };
         AuthorizeRequest: {
             request: components["schemas"]["AuthorizationRequest"];
@@ -3336,7 +2793,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    POST_api_webhooks_incoming_source: {
+    IncomingWebhookEndpoint_Post: {
         parameters: {
             query?: never;
             header?: never;
@@ -3375,9 +2832,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_todos_id_complete: {
+    CompleteTodoEndpoint_Post: {
         parameters: {
             query?: never;
             header?: never;
@@ -3397,6 +2863,15 @@ export interface operations {
                     "application/json": components["schemas"]["IResult"];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -3404,9 +2879,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_todos: {
+    GetTodosEndpoint_Get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3433,7 +2917,7 @@ export interface operations {
             };
         };
     };
-    POST_api_todos: {
+    CreateTodoEndpoint_Post: {
         parameters: {
             query?: never;
             header?: never;
@@ -3464,9 +2948,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_todos_id_remind: {
+    RemindTodoEndpoint_Post: {
         parameters: {
             query?: never;
             header?: never;
@@ -3506,9 +2999,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_todos_id_attachments_uploads: {
+    StartUpload: {
         parameters: {
             query?: never;
             header?: never;
@@ -3548,9 +3050,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_todos_id_attachments: {
+    FinishUpload: {
         parameters: {
             query?: never;
             header?: never;
@@ -3590,9 +3101,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_todos_id_attachments_attachmentId: {
+    Download: {
         parameters: {
             query?: never;
             header?: never;
@@ -3620,9 +3140,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    DELETE_api_todos_id_attachments_attachmentId: {
+    TodoAttachmentEndpoints_Remove: {
         parameters: {
             query?: never;
             header?: never;
@@ -3648,9 +3177,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_organisation: {
+    CurrentOrganisationEndpoints_Get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3675,9 +3213,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    PUT_api_organisation: {
+    CurrentOrganisationEndpoints_Rename: {
         parameters: {
             query?: never;
             header?: never;
@@ -3713,9 +3260,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    DELETE_api_organisation: {
+    CurrentOrganisationEndpoints_Delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -3731,9 +3287,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_organisation_members: {
+    Members: {
         parameters: {
             query?: never;
             header?: never;
@@ -3758,9 +3323,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    PUT_api_organisation_members_userId_role: {
+    ChangeRole: {
         parameters: {
             query?: never;
             header?: never;
@@ -3798,9 +3372,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    DELETE_api_organisation_members_userId: {
+    CurrentOrganisationEndpoints_Remove: {
         parameters: {
             query?: never;
             header?: never;
@@ -3834,9 +3417,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    PUT_api_organisation_two_factor: {
+    RequireTwoFactor: {
         parameters: {
             query?: never;
             header?: never;
@@ -3872,9 +3464,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    PUT_api_organisation_ai_assistants: {
+    AllowAiAssistants: {
         parameters: {
             query?: never;
             header?: never;
@@ -3901,9 +3502,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_organisation_export: {
+    ExportOrganisationEndpoint_Get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3928,9 +3538,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_organisation_invitations: {
+    InvitationEndpoints_List: {
         parameters: {
             query?: never;
             header?: never;
@@ -3948,9 +3567,18 @@ export interface operations {
                     "application/json": components["schemas"]["PendingInvitation"][];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_organisation_invitations: {
+    InvitationEndpoints_Invite: {
         parameters: {
             query?: never;
             header?: never;
@@ -3979,9 +3607,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    DELETE_api_organisation_invitations_id: {
+    InvitationEndpoints_Revoke: {
         parameters: {
             query?: never;
             header?: never;
@@ -4006,9 +3643,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_join_details: {
+    Details: {
         parameters: {
             query?: never;
             header?: never;
@@ -4037,9 +3683,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_join: {
+    Accept: {
         parameters: {
             query?: never;
             header?: never;
@@ -4077,9 +3732,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_join_register: {
+    JoinOrganisationEndpoints_Register: {
         parameters: {
             query?: never;
             header?: never;
@@ -4117,9 +3781,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    PUT_api_organisation_logo: {
+    OrganisationLogoEndpoints_Put: {
         parameters: {
             query?: never;
             header?: never;
@@ -4153,9 +3826,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    DELETE_api_organisation_logo: {
+    OrganisationLogoEndpoints_Delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -4189,9 +3871,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_organisations: {
+    OrganisationsEndpoints_Get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4216,9 +3907,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_organisations: {
+    OrganisationsEndpoints_Post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4249,9 +3949,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_organisations_switch: {
+    Switch: {
         parameters: {
             query?: never;
             header?: never;
@@ -4289,9 +3998,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_notifications: {
+    NotificationEndpoints_List: {
         parameters: {
             query?: never;
             header?: never;
@@ -4316,9 +4034,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_notifications_id_read: {
+    MarkRead: {
         parameters: {
             query?: never;
             header?: never;
@@ -4336,9 +4063,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_notifications_read_all: {
+    MarkAllRead: {
         parameters: {
             query?: never;
             header?: never;
@@ -4354,9 +4090,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_account_email_preferences: {
+    Preferences: {
         parameters: {
             query?: never;
             header?: never;
@@ -4381,9 +4126,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    PUT_api_account_email_preferences: {
+    UpdatePreferences: {
         parameters: {
             query?: never;
             header?: never;
@@ -4421,9 +4175,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_notifications_unsubscribe: {
+    Unsubscribe: {
         parameters: {
             query?: {
                 token?: string;
@@ -4450,9 +4213,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_legal_options: {
+    LegalOptionsEndpoint_Get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4479,7 +4251,7 @@ export interface operations {
             };
         };
     };
-    GET_api_organisation_api_keys: {
+    ApiKeyEndpoints_List: {
         parameters: {
             query?: never;
             header?: never;
@@ -4506,9 +4278,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_organisation_api_keys: {
+    ApiKeyEndpoints_Create: {
         parameters: {
             query?: never;
             header?: never;
@@ -4539,9 +4320,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_organisation_api_keys_id_rotate: {
+    Rotate: {
         parameters: {
             query?: never;
             header?: never;
@@ -4577,9 +4367,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    DELETE_api_organisation_api_keys_id: {
+    ApiKeyEndpoints_Revoke: {
         parameters: {
             query?: never;
             header?: never;
@@ -4613,9 +4412,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_organisation_ai_activity: {
+    McpToolCallEndpoints_List: {
         parameters: {
             query?: {
                 page?: number | string;
@@ -4635,9 +4443,18 @@ export interface operations {
                     "application/json": components["schemas"]["McpToolCallList"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_well_known_oauth_authorization_server: {
+    Metadata: {
         parameters: {
             query?: never;
             header?: never;
@@ -4664,7 +4481,7 @@ export interface operations {
             };
         };
     };
-    POST_connect_register: {
+    OAuthEndpoints_Register: {
         parameters: {
             query?: never;
             header?: never;
@@ -4693,9 +4510,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_oauth_authorization_request: {
+    Prompt: {
         parameters: {
             query?: never;
             header?: never;
@@ -4717,9 +4543,18 @@ export interface operations {
                     "application/json": components["schemas"]["AuthorizationPrompt"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_oauth_authorize: {
+    Authorize: {
         parameters: {
             query?: never;
             header?: never;
@@ -4741,9 +4576,18 @@ export interface operations {
                     "application/json": components["schemas"]["AuthorizeResponse"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_connect_token: {
+    Token: {
         parameters: {
             query?: never;
             header?: never;
@@ -4768,9 +4612,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_connect_revoke: {
+    OAuthEndpoints_Revoke: {
         parameters: {
             query?: never;
             header?: never;
@@ -4795,9 +4648,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_oauth_connections: {
+    Connections: {
         parameters: {
             query?: never;
             header?: never;
@@ -4822,9 +4684,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    DELETE_api_oauth_connections_id: {
+    Disconnect: {
         parameters: {
             query?: never;
             header?: never;
@@ -4849,9 +4720,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_organisation_secrets: {
+    SecretEndpoints_List: {
         parameters: {
             query?: never;
             header?: never;
@@ -4878,9 +4758,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    PUT_api_organisation_secrets_name: {
+    SecretEndpoints_Set: {
         parameters: {
             query?: never;
             header?: never;
@@ -4911,9 +4800,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    DELETE_api_organisation_secrets_name: {
+    SecretEndpoints_Delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -4947,9 +4845,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_organisation_webhooks_events: {
+    EventTypes: {
         parameters: {
             query?: never;
             header?: never;
@@ -4983,9 +4890,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_organisation_webhooks: {
+    WebhookEndpoints_List: {
         parameters: {
             query?: never;
             header?: never;
@@ -5012,9 +4928,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_organisation_webhooks: {
+    WebhookEndpoints_Create: {
         parameters: {
             query?: never;
             header?: never;
@@ -5045,9 +4970,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    PUT_api_organisation_webhooks_id: {
+    Update: {
         parameters: {
             query?: never;
             header?: never;
@@ -5085,9 +5019,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    DELETE_api_organisation_webhooks_id: {
+    WebhookEndpoints_Delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -5121,9 +5064,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_organisation_webhooks_id_secret: {
+    Secret: {
         parameters: {
             query?: never;
             header?: never;
@@ -5159,9 +5111,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_organisation_webhooks_id_deliveries: {
+    Deliveries: {
         parameters: {
             query?: never;
             header?: never;
@@ -5197,9 +5158,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_organisation_webhooks_id_test: {
+    Test: {
         parameters: {
             query?: never;
             header?: never;
@@ -5233,9 +5203,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_organisation_webhooks_deliveries_deliveryId_resend: {
+    WebhookEndpoints_Resend: {
         parameters: {
             query?: never;
             header?: never;
@@ -5269,9 +5248,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_consent_options: {
+    ConsentOptionsEndpoint_Get: {
         parameters: {
             query?: never;
             header?: never;
@@ -5298,7 +5286,7 @@ export interface operations {
             };
         };
     };
-    GET_api_billing: {
+    BillingEndpoints_Get: {
         parameters: {
             query?: never;
             header?: never;
@@ -5323,9 +5311,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_billing_plans: {
+    Plans: {
         parameters: {
             query?: never;
             header?: never;
@@ -5352,7 +5349,7 @@ export interface operations {
             };
         };
     };
-    POST_api_billing_checkout: {
+    Checkout: {
         parameters: {
             query?: never;
             header?: never;
@@ -5383,9 +5380,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_billing_portal: {
+    Portal: {
         parameters: {
             query?: never;
             header?: never;
@@ -5412,9 +5418,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_billing_webhooks_provider: {
+    Webhook: {
         parameters: {
             query?: never;
             header?: never;
@@ -5441,9 +5456,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_auth_accept_invitation: {
+    AcceptInvitationEndpoint_Post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5474,9 +5498,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_auth_options: {
+    AuthOptionsEndpoint_Get: {
         parameters: {
             query?: never;
             header?: never;
@@ -5503,7 +5536,7 @@ export interface operations {
             };
         };
     };
-    POST_api_auth_confirm_email: {
+    ConfirmEmailEndpoint_Post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5534,7 +5567,7 @@ export interface operations {
             };
         };
     };
-    POST_api_auth_resend_confirmation: {
+    ConfirmEmailEndpoint_Resend: {
         parameters: {
             query?: never;
             header?: never;
@@ -5565,7 +5598,7 @@ export interface operations {
             };
         };
     };
-    GET_api_auth_external_provider: {
+    Start: {
         parameters: {
             query?: {
                 link?: string;
@@ -5587,7 +5620,7 @@ export interface operations {
             };
         };
     };
-    GET_api_auth_external_callback: {
+    Callback: {
         parameters: {
             query?: never;
             header?: never;
@@ -5612,9 +5645,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_auth_forgot_password: {
+    ForgotPasswordEndpoint_Post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5645,7 +5687,7 @@ export interface operations {
             };
         };
     };
-    POST_api_auth_login: {
+    LoginEndpoint_Post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5674,9 +5716,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_auth_logout: {
+    LogoutEndpoint_Post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5696,9 +5747,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_auth_passkey_options: {
+    PasskeyLoginEndpoints_Options: {
         parameters: {
             query?: never;
             header?: never;
@@ -5725,7 +5785,7 @@ export interface operations {
             };
         };
     };
-    POST_api_auth_passkey_login: {
+    Login: {
         parameters: {
             query?: never;
             header?: never;
@@ -5763,9 +5823,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_auth_refresh: {
+    RefreshEndpoint_Post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5794,9 +5863,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_auth_register: {
+    RegisterEndpoint_Post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5825,9 +5903,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_auth_reset_password: {
+    ResetPasswordEndpoint_Post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5856,9 +5943,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_auth_two_factor: {
+    TwoFactorLoginEndpoint_Post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5887,9 +5983,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_admin_dashboard: {
+    AdminDashboardEndpoint_Get: {
         parameters: {
             query?: never;
             header?: never;
@@ -5916,7 +6021,7 @@ export interface operations {
             };
         };
     };
-    GET_api_admin_features: {
+    AdminFeatureEndpoints_List: {
         parameters: {
             query?: never;
             header?: never;
@@ -5941,9 +6046,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    PUT_api_admin_features_feature: {
+    AdminFeatureEndpoints_Set: {
         parameters: {
             query?: never;
             header?: never;
@@ -5981,9 +6095,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_admin_organisations: {
+    AdminOrganisationEndpoints_List: {
         parameters: {
             query?: {
                 search?: string;
@@ -6013,7 +6136,7 @@ export interface operations {
             };
         };
     };
-    GET_api_admin_organisations_id: {
+    AdminOrganisationEndpoints_Get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6040,9 +6163,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    DELETE_api_admin_organisations_id: {
+    AdminOrganisationEndpoints_Delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -6067,9 +6199,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_admin_organisations_id_grant: {
+    Grant: {
         parameters: {
             query?: never;
             header?: never;
@@ -6107,9 +6248,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_admin_organisations_id_suspend: {
+    Suspend: {
         parameters: {
             query?: never;
             header?: never;
@@ -6147,9 +6297,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_admin_organisations_id_unsuspend: {
+    Unsuspend: {
         parameters: {
             query?: never;
             header?: never;
@@ -6174,9 +6333,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    PUT_api_admin_organisations_id_notes: {
+    Notes: {
         parameters: {
             query?: never;
             header?: never;
@@ -6214,9 +6382,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_admin_users_id_organisations: {
+    OfUser: {
         parameters: {
             query?: never;
             header?: never;
@@ -6243,9 +6420,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_admin_failed_messages: {
+    FailedMessageEndpoints_List: {
         parameters: {
             query?: {
                 page?: number | string;
@@ -6274,7 +6460,7 @@ export interface operations {
             };
         };
     };
-    POST_api_admin_failed_messages_replay: {
+    Replay: {
         parameters: {
             query?: never;
             header?: never;
@@ -6312,9 +6498,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_admin_failed_messages_discard: {
+    Discard: {
         parameters: {
             query?: never;
             header?: never;
@@ -6352,9 +6547,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_admin_audit: {
+    AuditLogEndpoint_Get: {
         parameters: {
             query?: {
                 page?: number | string;
@@ -6382,9 +6586,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_admin_users: {
+    ListUsersEndpoint_Get: {
         parameters: {
             query?: {
                 search?: string;
@@ -6414,7 +6627,7 @@ export interface operations {
             };
         };
     };
-    POST_api_admin_users_id_lock: {
+    Lock: {
         parameters: {
             query?: never;
             header?: never;
@@ -6448,9 +6661,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_admin_users_id_unlock: {
+    Unlock: {
         parameters: {
             query?: never;
             header?: never;
@@ -6484,9 +6706,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    PUT_api_admin_users_id_roles: {
+    SetRoles: {
         parameters: {
             query?: never;
             header?: never;
@@ -6524,9 +6755,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_admin_invitations: {
+    ManageUserEndpoints_Invite: {
         parameters: {
             query?: never;
             header?: never;
@@ -6555,9 +6795,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_admin_users_id_end_sessions: {
+    EndSessions: {
         parameters: {
             query?: never;
             header?: never;
@@ -6582,9 +6831,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_admin_users_id_turn_off_two_factor: {
+    TurnOffTwoFactor: {
         parameters: {
             query?: never;
             header?: never;
@@ -6618,9 +6876,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_admin_users_id_resend_confirmation: {
+    ResendConfirmation: {
         parameters: {
             query?: never;
             header?: never;
@@ -6654,9 +6921,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_account_password: {
+    ChangePasswordEndpoint_Post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6694,9 +6970,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_auth_confirm_email_change: {
+    ConfirmEmailChangeEndpoint_Post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6727,7 +7012,7 @@ export interface operations {
             };
         };
     };
-    POST_api_account_delete: {
+    DeleteAccountEndpoint_Post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6763,9 +7048,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_account_export: {
+    ExportDataEndpoint_Get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6792,7 +7086,7 @@ export interface operations {
             };
         };
     };
-    GET_api_account_external_logins: {
+    LinkedLoginsEndpoints_List: {
         parameters: {
             query?: never;
             header?: never;
@@ -6819,7 +7113,7 @@ export interface operations {
             };
         };
     };
-    POST_api_account_external_logins_link_ticket: {
+    LinkTicket: {
         parameters: {
             query?: never;
             header?: never;
@@ -6846,7 +7140,7 @@ export interface operations {
             };
         };
     };
-    DELETE_api_account_external_logins_provider: {
+    LinkedLoginsEndpoints_Remove: {
         parameters: {
             query?: never;
             header?: never;
@@ -6889,7 +7183,7 @@ export interface operations {
             };
         };
     };
-    GET_api_auth_me: {
+    MeEndpoint_Get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6916,7 +7210,7 @@ export interface operations {
             };
         };
     };
-    POST_api_account_passkeys_options: {
+    PasskeyAccountEndpoints_Options: {
         parameters: {
             query?: never;
             header?: never;
@@ -6943,7 +7237,7 @@ export interface operations {
             };
         };
     };
-    GET_api_account_passkeys: {
+    PasskeyAccountEndpoints_List: {
         parameters: {
             query?: never;
             header?: never;
@@ -6970,7 +7264,7 @@ export interface operations {
             };
         };
     };
-    POST_api_account_passkeys: {
+    Add: {
         parameters: {
             query?: never;
             header?: never;
@@ -7008,7 +7302,7 @@ export interface operations {
             };
         };
     };
-    PUT_api_account_passkeys_id: {
+    PasskeyAccountEndpoints_Rename: {
         parameters: {
             query?: never;
             header?: never;
@@ -7048,7 +7342,7 @@ export interface operations {
             };
         };
     };
-    DELETE_api_account_passkeys_id: {
+    PasskeyAccountEndpoints_Remove: {
         parameters: {
             query?: never;
             header?: never;
@@ -7084,7 +7378,7 @@ export interface operations {
             };
         };
     };
-    PUT_api_account_picture: {
+    PictureEndpoints_Put: {
         parameters: {
             query?: never;
             header?: never;
@@ -7120,7 +7414,7 @@ export interface operations {
             };
         };
     };
-    DELETE_api_account_picture: {
+    PictureEndpoints_Delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -7156,7 +7450,7 @@ export interface operations {
             };
         };
     };
-    GET_api_account_preferences: {
+    PreferenceEndpoints_Get: {
         parameters: {
             query?: never;
             header?: never;
@@ -7181,9 +7475,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    PUT_api_account_consent: {
+    SaveConsent: {
         parameters: {
             query?: never;
             header?: never;
@@ -7214,9 +7517,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    PUT_api_account_theme: {
+    SaveTheme: {
         parameters: {
             query?: never;
             header?: never;
@@ -7254,9 +7566,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    PUT_api_account_terms: {
+    AcceptTerms: {
         parameters: {
             query?: never;
             header?: never;
@@ -7287,9 +7608,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    PUT_api_account_product_news: {
+    SaveProductNews: {
         parameters: {
             query?: never;
             header?: never;
@@ -7311,9 +7641,18 @@ export interface operations {
                     "application/json": components["schemas"]["ProductNewsChoice"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    PUT_api_account_language: {
+    SaveLanguage: {
         parameters: {
             query?: never;
             header?: never;
@@ -7344,9 +7683,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    PUT_api_account_time_zone: {
+    SaveTimeZone: {
         parameters: {
             query?: never;
             header?: never;
@@ -7377,9 +7725,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_account_sessions: {
+    SessionEndpoints_List: {
         parameters: {
             query?: never;
             header?: never;
@@ -7397,9 +7754,18 @@ export interface operations {
                     "application/json": components["schemas"]["SessionSummary"][];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_account_sessions_id_sign_out: {
+    SignOut: {
         parameters: {
             query?: never;
             header?: never;
@@ -7444,9 +7810,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    POST_api_account_sessions_sign_out_others: {
+    SignOutOthers: {
         parameters: {
             query?: never;
             header?: never;
@@ -7482,9 +7857,18 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GET_api_account_two_factor: {
+    TwoFactorEndpoints_Get: {
         parameters: {
             query?: never;
             header?: never;
@@ -7511,7 +7895,7 @@ export interface operations {
             };
         };
     };
-    POST_api_account_two_factor_setup: {
+    Setup: {
         parameters: {
             query?: never;
             header?: never;
@@ -7547,7 +7931,7 @@ export interface operations {
             };
         };
     };
-    POST_api_account_two_factor_enable: {
+    Enable: {
         parameters: {
             query?: never;
             header?: never;
@@ -7587,7 +7971,7 @@ export interface operations {
             };
         };
     };
-    POST_api_account_two_factor_disable: {
+    Disable: {
         parameters: {
             query?: never;
             header?: never;
@@ -7625,7 +8009,7 @@ export interface operations {
             };
         };
     };
-    POST_api_account_two_factor_recovery_codes: {
+    NewRecoveryCodes: {
         parameters: {
             query?: never;
             header?: never;
@@ -7665,7 +8049,7 @@ export interface operations {
             };
         };
     };
-    PUT_api_account_profile: {
+    UpdateProfileEndpoint_Put: {
         parameters: {
             query?: never;
             header?: never;

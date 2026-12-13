@@ -66,12 +66,10 @@ builder.Host.UseWolverine(opts =>
     // the entry assembly, which in the tests (xUnit v3 test projects are programs) is the tests'.
     opts.ApplicationAssembly = typeof(Program).Assembly;
 
-    // Each handler of a message gets its own chain, queue, transaction and retries: when an
-    // account or organisation is deleted, each feature's clean-up (AccountDeleted,
-    // OrganisationDeleted) commits, fails and is retried on its own, so one failing doesn't undo
-    // or block the others. (Wolverine 6 combines them into one chain by default; Wolverine 7
-    // removes that mode.)
-    opts.MultipleHandlerBehavior = MultipleHandlerBehavior.Separated;
+    // Each handler of a message gets its own chain, queue, transaction and retries (always, since
+    // Wolverine 7): when an account or organisation is deleted, each feature's clean-up
+    // (AccountDeleted, OrganisationDeleted) commits, fails and is retried on its own, so one
+    // failing doesn't undo or block the others.
 
 #if (IsEfCore)
     opts.UseEfCorePersistence(builder.Configuration);
@@ -183,12 +181,9 @@ app.UseRequiredTwoFactor();
 
 app.MapWolverineEndpoints(opts =>
 {
-    // Run a request's validator before the endpoint; failures return 400 ProblemDetails.
-    opts.UseFluentValidationProblemDetailMiddleware();
-
-    // A query value that doesn't parse (?page=abc for an int) answers 400 ProblemDetails, rather
-    // than running with the parameter's default (Wolverine 7's default).
-    opts.RejectUnparseableQueryValues = true;
+    // Wolverine 7's defaults that the API relies on: a request's validator runs before the
+    // endpoint (UseFluentValidation, above) and failures answer 400 ProblemDetails; so do a query
+    // value that doesn't parse (?page=abc for an int), a header that doesn't, and a missing body.
 #if (Saas)
 
     // Multi-tenancy: each request works in one organisation, found by the app's ITenantResolvers

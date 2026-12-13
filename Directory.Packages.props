@@ -30,11 +30,11 @@
   <ItemGroup>
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
     <PackageVersion Include="Scalar.AspNetCore" Version="3.4.3" />
-    <PackageVersion Include="WolverineFx" Version="6.67.1" />
-    <PackageVersion Include="WolverineFx.Http" Version="6.67.1" />
-    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="6.67.1" />
-    <PackageVersion Include="WolverineFx.Http.FluentValidation" Version="6.67.1" />
-    <PackageVersion Include="WolverineFx.SignalR" Version="6.67.1" />
+    <PackageVersion Include="WolverineFx" Version="7.0.2" />
+    <PackageVersion Include="WolverineFx.Http" Version="7.0.2" />
+    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="7.0.2" />
+    <PackageVersion Include="WolverineFx.Http.FluentValidation" Version="7.0.2" />
+    <PackageVersion Include="WolverineFx.SignalR" Version="7.0.2" />
     <PackageVersion Include="AspNetCore.HealthChecks.NpgSql" Version="9.0.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
@@ -46,15 +46,15 @@
     <PackageVersion Include="AWSSDK.S3" Version="4.1.4" />
     <PackageVersion Include="Azure.Storage.Blobs" Version="12.30.2" />
 <!--#if (IsMarten) -->
-    <PackageVersion Include="Marten" Version="9.64.0" />
-    <PackageVersion Include="Marten.AspNetCore" Version="9.64.0" />
-    <PackageVersion Include="WolverineFx.Marten" Version="6.67.1" />
+    <PackageVersion Include="Marten" Version="10.0.1" />
+    <PackageVersion Include="Marten.AspNetCore" Version="10.0.1" />
+    <PackageVersion Include="WolverineFx.Marten" Version="7.0.2" />
 <!--#endif -->
 <!--#if (IsEfCore) -->
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" />
-    <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="6.67.1" />
-    <PackageVersion Include="WolverineFx.Postgresql" Version="6.67.1" />
+    <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="7.0.2" />
+    <PackageVersion Include="WolverineFx.Postgresql" Version="7.0.2" />
     <!-- Roslyn 5.9: see the note in src/ApiHost/ApiHost.csproj. -->
     <PackageVersion Include="Microsoft.CodeAnalysis" Version="5.9.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Scripting" Version="5.9.0" />

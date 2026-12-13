@@ -13,8 +13,8 @@ namespace ApiHost.Storage;
 //
 // Publish it with IMessageContext.PublishAsync from such a handler. (Under Wolverine 6's
 // combined handler chains, a message returned by one handler of OrganisationDeleted was dropped;
-// each handler now has its own chain, MultipleHandlerBehavior.Separated in Program.cs, but
-// publishing works either way. Covered by PictureTests.)
+// since Wolverine 7 each handler has its own chain, and publishing works either way. Covered by
+// PictureTests.)
 public record DeleteStoredFiles(string Prefix);
 
 public static class DeleteStoredFilesHandler

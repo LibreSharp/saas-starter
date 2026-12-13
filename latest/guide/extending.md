@@ -66,7 +66,7 @@ that file.
 | An account email | A message and a handler like those in `Identity/Email/AccountEmails.cs` |
 | A security email | A value in `SecurityChange`, and return a `SendSecurityNotice` (`Identity/Email/SecurityNotices.cs`) |
 | Data in "Download your data" | An `IPersonalDataSource`, registered with the feature's services ([download your data](./accounts.md#download-your-data)) |
-| Cleaning up when an account is deleted | A handler for `AccountDeleted` (`Features/Todos/DeleteTodosOfDeletedAccountHandler.*.cs`). Each handler runs, commits and retries on its own (`MultipleHandlerBehavior.Separated` in `Program.cs`), so one feature's failure doesn't undo another's clean-up |
+| Cleaning up when an account is deleted | A handler for `AccountDeleted` (`Features/Todos/DeleteTodosOfDeletedAccountHandler.*.cs`). Each handler runs, commits and retries on its own (Wolverine 7 gives each its own chain), so one feature's failure doesn't undo another's clean-up |
 | A back office action | An endpoint with `[Authorize(Roles = AppRoles.Admin)]` that records itself with `IAuditLog.RecordAsync` (`Features/Admin/ManageUserEndpoints.cs`) |
 :::
 

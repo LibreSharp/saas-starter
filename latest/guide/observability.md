@@ -76,7 +76,8 @@ deliveries and Stripe events are recorded and skipped if already done). Give the
 (`wolverine_dead_letters`, the back office's **Failed messages**) an owner:
 
 * Alert when it grows: count its rows (`select count(*) from wolverine_dead_letters`) in your
-  monitoring, and alert on any rows older than a day.
+  monitoring, and alert on any rows older than a day. Wolverine deletes them after 10 days
+  (`opts.Durability.DeadLetterQueueExpiration`), so look at them before then.
 * Read each failure's exception before replaying; replay only once the cause is fixed.
 * A message that is only useful for a short time (a reminder pushed to a browser) is not worth
   replaying late; discard it.

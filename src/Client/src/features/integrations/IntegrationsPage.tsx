@@ -4,8 +4,10 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ErrorText, Notice } from '../../components/Messages'
 import { Section } from '../../components/Section'
+import { appName } from '../../lib/appName'
 import { canManageMembers, useOrganisation } from '../organisations/organisationQueries'
 import {
   scopes,
@@ -165,20 +167,106 @@ function ApiKeysSection() {
   )
 }
 
+// A value to paste into another program, with a button to copy it.
+function CopyBlock({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="mt-1 flex items-start gap-2">
+      <pre className="min-w-0 flex-1 overflow-x-auto rounded-md bg-muted px-3 py-2 text-xs" role="region" aria-label={label} tabIndex={0}>{value}</pre>
+      <CopyButton value={value} label={label} />
+    </div>
+  )
+}
+
+// How to connect an assistant: the address to copy, then the steps for each kind of assistant.
 function McpSection() {
   const url = `${typeof window === 'undefined' ? '' : window.location.origin}/mcp`
-  const config = JSON.stringify({ mcpServers: { todos: { type: 'http', url, headers: { Authorization: 'Bearer sk_…' } } } }, null, 2)
+  const name = appName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app'
+  const command = `claude mcp add --transport http ${name} ${url}`
+  const gemini = JSON.stringify({ mcpServers: { [name]: { httpUrl: url } } }, null, 2)
+  const config = JSON.stringify({ mcpServers: { [name]: { type: 'http', url, headers: { Authorization: 'Bearer sk_…' } } } }, null, 2)
   return (
     <Section
       title="AI assistants (MCP)"
-      description="Assistants that support the Model Context Protocol can list, add and complete this organisation's Todos. Add the server address as a connector and sign in, or give the assistant an API key: a read-only key lets it look but not change anything."
+      description="Connect Claude, ChatGPT or another assistant that supports the Model Context Protocol, and it can list, add and complete this organisation's Todos."
     >
-      <p className="mb-2 text-sm">
-        Server address: <code className="rounded bg-muted px-1">{url}</code>
-      </p>
-      <div className="relative">
-        <pre className="overflow-x-auto rounded-md bg-muted p-3 pr-20 text-xs">{config}</pre>
-        <CopyButton value={config} label="the MCP settings" className="absolute top-2 right-2" />
+      <div className="space-y-4 text-sm">
+        <div>
+          <p className="font-medium">Server address</p>
+          <CopyBlock value={url} label="the server address" />
+        </div>
+        <Tabs defaultValue="claude">
+          <p id="assistant-tabs" className="font-medium">Choose your assistant</p>
+          {/* Wraps to more rows on a narrow screen, so the list and its tabs set no fixed height. */}
+          <TabsList aria-labelledby="assistant-tabs" className="flex-wrap justify-start group-data-horizontal/tabs:h-auto">
+            {[
+              ['claude', 'Claude'],
+              ['claude-code', 'Claude Code'],
+              ['chatgpt', 'ChatGPT'],
+              ['gemini', 'Gemini CLI'],
+              ['vscode', 'VS Code'],
+              ['other', 'Other'],
+            ].map(([value, label]) => (
+              <TabsTrigger key={value} value={value} className="h-7 flex-none px-2.5">
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <TabsContent value="claude">
+            <p>Claude on the web or desktop:</p>
+            <ol className="mt-1 list-decimal space-y-1 pl-5">
+              <li>
+                Open{' '}
+                <a className="underline underline-offset-4" href="https://claude.ai/customize/connectors" target="_blank" rel="noreferrer">
+                  Claude’s Connectors page
+                </a>
+                .
+              </li>
+              <li>Choose “Add”, then “Add custom connector”.</li>
+              <li>Paste the server address, choose “Continue”, keep the sign-in method Claude suggests, and choose “Add”.</li>
+              <li>Choose “Connect”, sign in here, and choose “Allow”.</li>
+            </ol>
+            <p className="mt-1 text-xs text-muted-foreground">
+              On a Claude Team or Enterprise plan, an owner of that plan adds the connector first, under Organization settings → Connectors.
+            </p>
+          </TabsContent>
+          <TabsContent value="claude-code">
+            <p>Run this in a terminal. Then type /mcp in Claude Code and sign in.</p>
+            <CopyBlock value={command} label="the Claude Code command" />
+          </TabsContent>
+          <TabsContent value="chatgpt">
+            <p>ChatGPT on the web:</p>
+            <ol className="mt-1 list-decimal space-y-1 pl-5">
+              <li>
+                Open{' '}
+                <a className="underline underline-offset-4" href="https://chatgpt.com/plugins" target="_blank" rel="noreferrer">
+                  ChatGPT’s Plugins page
+                </a>
+                .
+              </li>
+              <li>Choose “+”, then “Add custom MCP server”.</li>
+              <li>Give it a name, paste the server address as the “Server URL”, and keep “OAuth” as the sign-in.</li>
+              <li>Tick “I understand and want to continue”, choose “Create as a plugin”, and install it.</li>
+              <li>Sign in here and choose “Allow”. In a chat, type @ to use it.</li>
+            </ol>
+            <p className="mt-1 text-xs text-muted-foreground">Your ChatGPT plan or workspace settings may not allow custom servers.</p>
+          </TabsContent>
+          <TabsContent value="gemini">
+            <p>Add this to ~/.gemini/settings.json. Then type /mcp auth {name} in Gemini CLI and sign in.</p>
+            <CopyBlock value={gemini} label="the Gemini CLI settings" />
+          </TabsContent>
+          <TabsContent value="vscode">
+            <p>Run “MCP: Add Server” from the Command Palette, choose HTTP, paste the server address and sign in.</p>
+          </TabsContent>
+          <TabsContent value="other">
+            <p>Add the server address as a remote MCP server (some call it a connector), then sign in.</p>
+          </TabsContent>
+        </Tabs>
+        <details>
+          <summary className="cursor-pointer font-medium">Use an API key instead of signing in</summary>
+          <p className="mt-2">Create a key above and put it in place of sk_… in these settings. A read-only key lets the assistant look but not change anything.</p>
+          <CopyBlock value={config} label="the MCP settings" />
+        </details>
+        <p className="text-xs text-muted-foreground">To disconnect an assistant you signed in to, go to Settings → Security → Connected apps.</p>
       </div>
     </Section>
   )

@@ -47,6 +47,22 @@ describe('IntegrationsPage', () => {
     expect(within(section).getByText('Failed: There is no Todo with id 1.')).toBeInTheDocument()
   })
 
+  it('says how to connect an assistant, with the address to copy', async () => {
+    server.use(organisation('Owner'))
+    const user = userEvent.setup()
+    renderIntegrations()
+
+    const section = (await screen.findByRole('heading', { name: 'AI assistants (MCP)' })).closest('section')!
+    const url = `${window.location.origin}/mcp`
+    await user.click(within(section).getByRole('button', { name: /^Copy ?the server address$/ }))
+    expect(await navigator.clipboard.readText()).toBe(url)
+    // One assistant's instructions at a time.
+    expect(within(section).getByRole('link', { name: 'Claude’s Connectors page' })).toBeInTheDocument()
+    await user.click(within(section).getByRole('tab', { name: 'Claude Code' }))
+    expect(within(section).queryByRole('link', { name: 'Claude’s Connectors page' })).not.toBeInTheDocument()
+    expect(within(section).getByLabelText('the Claude Code command').textContent).toMatch(new RegExp(`^claude mcp add --transport http \\S+ ${url}$`))
+  })
+
   it('creates an API key and shows it once', async () => {
     let created: unknown
     server.use(

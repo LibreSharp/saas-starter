@@ -181,6 +181,14 @@ app.UseRequiredTwoFactor();
 
 app.MapWolverineEndpoints(opts =>
 {
+    // A body that can't be read (malformed, empty or the wrong type) is a bad request like the
+    // others: 400, where Wolverine's own default is 422.
+    opts.InvalidRequestBodyStatusCode = StatusCodes.Status400BadRequest;
+
+    // The retry rules of UseWolverine are for messages. Applied to requests as well, one could run
+    // twice, or hold the caller while it waits to retry.
+    opts.ApplyGlobalErrorPolicies = false;
+
     // Wolverine 7's defaults that the API relies on: a request's validator runs before the
     // endpoint (UseFluentValidation, above) and failures answer 400 ProblemDetails; so do a query
     // value that doesn't parse (?page=abc for an int), a header that doesn't, and a missing body.

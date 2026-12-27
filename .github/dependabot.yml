@@ -28,6 +28,10 @@ updates:
       # (npm run gen:api) needs. Remove this once openapi-typescript supports TypeScript 7.
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
+      # Vitest can't read the bytes of a jsdom 31.3 Blob, so the file upload tests fail. Remove this
+      # once a later Vitest or jsdom fixes it.
+      - dependency-name: jsdom
+        versions: ["31.3.0"]
 
   - package-ecosystem: docker-compose
     directories: [/, /deploy]

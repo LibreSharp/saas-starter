@@ -25,7 +25,7 @@ var database = postgres.AddDatabase("Postgres", databaseName: "apihost");
 
 // Catches every email the app sends; open it from the dashboard.
 var mailpit = builder.AddMailPit("mailpit")
-    .WithImageTag("v1.34.1");
+    .WithImageTag("v1.35.1");
 var smtp = mailpit.GetEndpoint("smtp");
 #endif
 

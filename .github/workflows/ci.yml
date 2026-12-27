@@ -180,7 +180,7 @@ jobs:
           --health-retries 10
       # Catches the published app's emails, which the end-to-end tests read (confirmation links).
       mailpit:
-        image: axllent/mailpit:v1.34.1
+        image: axllent/mailpit:v1.35.1
         ports:
           - 1025:1025
           - 8025:8025

@@ -67,7 +67,9 @@ SDK, Apache-2.0), so assistants such as Claude can use the organisation's Todos:
 `add_todo` and `complete_todo` (in `Integrations/Mcp/TodoTools.cs`). `list_todos` searches by
 title and by whether a Todo is complete, and answers with the newest 50 (100 at most) and the
 total. It accepts an API key, or a
-token from the app's own sign-in (below); a user's login isn't accepted. With an API key:
+token from the app's own sign-in (below); a user's login isn't accepted. The Integrations page
+gives the server address to copy and the steps for Claude, ChatGPT, Gemini CLI, VS Code and
+other assistants. With an API key:
 
 ```json
 {

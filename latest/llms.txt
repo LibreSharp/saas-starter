@@ -4,9 +4,7 @@
 
 A dotnet new template with organisations, billing, accounts and a back office, on WolverineFx, PostgreSQL and React, deployed as one ASP.NET Core app.
 
-## Table of Contents
-
-### Start here
+## Start here
 
 - [Generate an app](/saas-starter/latest/guide/generate.md)
 - [A generated app](/saas-starter/latest/guide/overview.md)
@@ -15,7 +13,7 @@ A dotnet new template with organisations, billing, accounts and a back office, o
 - [Architecture](/saas-starter/latest/guide/architecture.md)
 - [Troubleshooting](/saas-starter/latest/guide/troubleshooting.md)
 
-### Guides
+## Guides
 
 - [Accounts](/saas-starter/latest/guide/accounts.md)
 - [Plans, trials and limits](/saas-starter/latest/guide/billing.md)
@@ -27,7 +25,7 @@ A dotnet new template with organisations, billing, accounts and a back office, o
 - [Observability](/saas-starter/latest/guide/observability.md)
 - [Deployment](/saas-starter/latest/guide/deployment.md)
 
-### How-to guides
+## How-to guides
 
 - [Add a feature](/saas-starter/latest/guide/how-to/add-a-feature.md)
 - [Give a feature MCP tools](/saas-starter/latest/guide/how-to/add-mcp-tools.md)
@@ -44,20 +42,21 @@ A dotnet new template with organisations, billing, accounts and a back office, o
 - [Change the JWT signing key](/saas-starter/latest/guide/how-to/rotate-the-signing-key.md)
 - [Sign in from a mobile or desktop app](/saas-starter/latest/guide/how-to/sign-in-from-a-mobile-app.md)
 
-### Reference
+## Reference
 
 - [Configuration](/saas-starter/latest/guide/reference/configuration.md)
 - [HTTP endpoints](/saas-starter/latest/guide/reference/endpoints.md)
 - [Messages](/saas-starter/latest/guide/reference/messages.md)
 
-### Production
+## Production
 
 - [Deploying ApiHost to a small server](/saas-starter/latest/guide/deploy-to-a-server.md)
 
-### Upgrading
+## Upgrading
 
 - [Upgrading an app](/saas-starter/latest/upgrading.md)
 - [Versioning](/saas-starter/latest/upgrading/versioning.md)
+- [Upgrading to v0.15.1](/saas-starter/latest/upgrading/v0.15.1.md)
 - [Upgrading to v0.15.0](/saas-starter/latest/upgrading/v0.15.0.md)
 - [Upgrading to v0.14.0](/saas-starter/latest/upgrading/v0.14.0.md)
 - [Upgrading to v0.13.1](/saas-starter/latest/upgrading/v0.13.1.md)
@@ -67,9 +66,10 @@ A dotnet new template with organisations, billing, accounts and a back office, o
 - [Upgrading to v0.10.1](/saas-starter/latest/upgrading/v0.10.1.md)
 - [Upgrading to v0.10.0](/saas-starter/latest/upgrading/v0.10.0.md)
 
-### Release notes
+## Release notes
 
 - [Release notes](/saas-starter/latest/releases.md)
+- [v0.15.1](/saas-starter/latest/releases/v0.15.1.md)
 - [v0.15.0](/saas-starter/latest/releases/v0.15.0.md)
 - [v0.14.0](/saas-starter/latest/releases/v0.14.0.md)
 - [v0.13.1](/saas-starter/latest/releases/v0.13.1.md)
@@ -86,7 +86,7 @@ A dotnet new template with organisations, billing, accounts and a back office, o
 - [v0.4.1](/saas-starter/latest/releases/v0.4.1.md)
 - [v0.4.0](/saas-starter/latest/releases/v0.4.0.md)
 
-### Other
+## Other
 
 - [Built with the template](/saas-starter/latest/built-with.md)
 - [Features](/saas-starter/latest/features.md)

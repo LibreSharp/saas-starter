@@ -16,7 +16,7 @@
     "@fontsource-variable/geist": "^6.0.1",
     "@microsoft/signalr": "^11.0.0",
     "@tailwindcss/vite": "^4.3.2",
-    "@tanstack/react-query": "^5.108.11",
+    "@tanstack/react-query": "^5.109.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "i18next": "^27.2.17",
@@ -46,7 +46,7 @@
     "jsdom": "~31.2.0",
     "msw": "^3.0.13",
     "openapi-typescript": "^7.13.0",
-    "oxlint": "^1.99.0",
+    "oxlint": "^1.100.0",
     "typescript": "~6.0.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

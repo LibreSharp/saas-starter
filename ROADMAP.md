@@ -122,6 +122,10 @@ likely order, most-needed first.
 
 Needed by six or more of the apps:
 
+- [ ] **Organisations out of sight for a single person:** consumer apps have people who never share.
+      The switcher now shows only with more than one organisation, and "New organisation" is in
+      Settings. Still wanted: hide the Organisation page and the word "organisation" until they turn
+      sharing on. Needed by Hairy Notes, for families and children.
 - [ ] **AI, metered per organisation:** a chat client behind Microsoft.Extensions.AI's
       `IChatClient` (MIT), so the provider (OpenAI, Anthropic, Azure OpenAI, a local Ollama) is
       configuration; AI credits counted by the existing usage counters and plan limits; an
@@ -193,6 +197,17 @@ Found while building an app on the template (each needed for real, not planned):
       organisation as a personal workspace has to add the message to `OrganisationStore` by hand.
       Document the pattern with it: an app's own details of an organisation go in a document keyed
       by the organisation's id, not as properties on `Organisation`, so upgrades don't touch them.
+- [ ] **A membership-removed message,** published when a member leaves or is removed from an
+      organisation, through the outbox like `OrganisationCreated` and `OrganisationDeleted`.
+      Features that keep their own data per person per organisation have nothing to clean it up
+      with today. Hairy Notes' leaderboard opt-ins (one player, one scope, such as a workspace or
+      a board) kept a departed member showing on a workspace's leaderboard until every read was
+      changed to filter its candidates against current membership as well as the opt-in; a found
+      security review, not something a first read of the code suggested. Filtering at read time
+      still worked without the message, but a feature that forgets to (or one where filtering is
+      more expensive) has no other way to find out someone's left.
+      `IOrganisationStore.RemoveMembershipAsync` (and `RemoveAsync`'s loop over an organisation's
+      memberships, for a deleted organisation) are the natural place to publish it.
 - [ ] **One home page for signed-in users:** `/todos` is written into the route guard, the
       invitation, join and external sign-in pages, leaving or deleting an organisation, the home
       page's button and their tests. An app whose main page isn't the Todos changes nine places,
@@ -262,10 +277,27 @@ Found while building an app on the template (each needed for real, not planned):
       key and runs `docker compose pull app && docker compose up -d app`. Include a rollback by
       tag and a note on what a restart does to open SignalR connections. Each app then deploys
       itself from its own CI.
+      Its CI must not ignore `**/*.md`: the posts in `content/` are pages (Hairy Notes did).
 - [ ] **A fuller sales page:** `HomePage` is a promise, three benefits and one button. Give it the
       shape a product page needs, with the words left for the app to write: a promise and who it's
       for, the idea in a few lines, how it works in three steps, the features, an About section, a
       closing call to action, and the pricing page linked.
+- [ ] **Billing tests that survive an app's own words:** v0.14.0's tests in `billing.test.tsx`
+      look for the template's button text, and one renders `HomePage`, so an app that has rewritten
+      either (Hairy Notes has) must edit them when upgrading. Look for the words through the locale
+      file and keep the home page test apart. The `it.each` over two elements also gives two
+      `jsx-key` lint warnings in every generated app.
+- [ ] **A public header with room for more links:** content sections with pages are linked only from
+      the footer, and the header can't wrap, so adding links to it overflows on a phone. Hairy Notes
+      needed How-to and Blog in the top navigation.
+- [ ] **Forms opened in a page header, on a phone:** `PageHeader`'s actions can't shrink
+      (`shrink-0`), so a `Reveal` form there with any long text runs off a narrow screen. Hairy Notes
+      needed it for "New board" with a description of the chosen template.
+- [ ] **Covers and thumbnails on content pages:** a post's `image:` only reaches link previews.
+      Hairy Notes needed it shown on the page and in the list (with `imageAlt:`).
+- [x] **Instructions for connecting an AI assistant:** the Integrations page showed only JSON for
+      an API key, so Hairy Notes' owner couldn't tell how to add the app to Claude. It now has the
+      address with a copy button and steps for Claude, ChatGPT and other assistants.
 
 Not for the template, though several of the apps share them:
 

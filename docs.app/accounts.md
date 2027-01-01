@@ -469,8 +469,9 @@ Data belongs to organisations, the app's tenants. The code is in `src/ApiHost/Or
 (the endpoints); the pages are in `src/Client/src/features/organisations/`.
 
 - **Everyone has one.** A new account gets its own organisation, named after the user ("Ada's
-  organisation"). Users can create more, and be invited into others; the switcher at the top of the
-  sidebar picks the current one.
+  organisation"). Users can create more, and be invited into others. With more than one, a switcher at
+  the top of the sidebar picks the current one; with only one, the app's name is there instead.
+  "New organisation" is in Settings → Preferences.
 - **The access token names the organisation** (the `org` claim), chosen when the token is issued:
   the one the session was in, or the one the user used last. Switching issues new tokens.
   Every request checks that the user is still a member, so removing someone, or deleting the

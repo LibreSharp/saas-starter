@@ -37,6 +37,14 @@ const member = (userId: string, email: string, role: string) => ({ userId, email
 describe('OrganisationSwitcher', () => {
   beforeEach(signIn)
 
+  it('is only the app’s name for someone with one organisation', async () => {
+    server.use(http.get('*/api/organisations', () => HttpResponse.json([organisations[0]])))
+    renderWithAuth([{ path: '/', element: <OrganisationSwitcher /> }])
+
+    expect(await screen.findByRole('link')).toHaveAttribute('href', '/')
+    expect(screen.queryByRole('button', { name: /^Organisation:/ })).not.toBeInTheDocument()
+  })
+
   it('switches to another organisation with the session in the cookie', async () => {
     let switchedWith: unknown
     server.use(

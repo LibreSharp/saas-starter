@@ -9,9 +9,10 @@ test('a teammate joins from the invitation email and shares the organisation’s
   await signUp(owner)
 
   const team = `Team ${Date.now()}`
-  // A new organisation, from the switcher's menu.
-  await owner.getByRole('button', { name: /^Organisation:/ }).click()
-  await owner.getByRole('menuitem', { name: 'New organisation' }).click()
+  // A second organisation, from Settings: with only one there's no switcher yet.
+  await openFromNav(owner, 'Settings')
+  await openTab(owner, 'Settings', 'Preferences')
+  await owner.getByRole('link', { name: 'New organisation' }).click()
   await owner.getByLabel('New organisation name').fill(team)
   await owner.getByRole('button', { name: 'Create' }).click()
   await expect(owner.getByRole('button', { name: `Organisation: ${team}` })).toBeVisible()

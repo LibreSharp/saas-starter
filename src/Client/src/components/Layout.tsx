@@ -132,7 +132,7 @@ function MobileNavigation({ nav }: { nav: ReactNode }) {
   )
 }
 
-function AppName() {
+export function AppName() {
   return (
     <Link to="/" className="truncate px-2.5 font-semibold">
       {appName}
